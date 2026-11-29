@@ -35,6 +35,14 @@
 //                                              as the game last sent it). Meter 2.0.96 on also
 //                                              cooldownReduction: the stat page's cooldown reduction in
 //                                              percent (4.3 for -4.3%), null until the game sent your stats
+//                                              Meter 2.1.7 on: contentAdded ({ "<entry id>": ms }: the
+//                                              time items such as a Rift Stone added to a time entry,
+//                                              apart from its basic time; 3, 9, 13 the Lower, Middle and
+//                                              Outer Abyss), and with the "events:inventory" permission
+//                                              inventory: the bag's and personal warehouse's stacks,
+//                                              [{ item, count, place: "bag" | "warehouse", expires }]
+//                                              (expires unix ms, or null for an item that doesn't end),
+//                                              from each login and each change since; null until a login
 //   a2.on("bossMap", ({ map, bosses }) => ...) a map the player just opened, its field bosses as
 //                                              a2.bossTimers gives them (permission
 //                                              "feed:boss-timers", meter 2.0.65 on)
@@ -152,6 +160,14 @@
 //   await a2.storage.get("state")              the plugin's own saved data
 //   await a2.storage.set("state", value)
 //   a2.notify("Text")                          a short message in the plugin's window
+//   await a2.characterSheets()                 each character the meter has seen: [{ key, name, serverId,
+//                                              class, level, combatPower, gearScore, stats (by EStat id),
+//                                              statsAt, genus, genusAt, seenAt, code }], kept across
+//                                              restarts; code is the character code ("A2TOOLS_CHAR_V1:...")
+//                                              sites such as aion2lab.dev read. Genus comes when the
+//                                              player opens the game's Genus window (permission
+//                                              "events:stats", meter 2.1.7 on). The "characterSheets"
+//                                              event brings the same list each time one changes.
 //   await a2.bossTimers(serverId)              a server's field boss timers, as players' meters
 //                                              share them through a2tools.app (permission
 //                                              "feed:boss-timers", meter 2.0.65 on): { bosses: { <id>:
@@ -308,6 +324,8 @@
     now: () => Date.now() + clockOffset,
     notify: (text) => call("notify", [String(text)]),
     bossTimers: (server) => call("bossTimers", [Number(server)]),
+    // Meter 2.1.7 on: each character's kept sheet, with its character code.
+    characterSheets: () => call("characterSheets", []),
     // Meter 2.0.72 on: the server's Abyss siege (artifact holders, cores).
     abyssSiege: (server) => call("abyssSiege", [Number(server)]),
     followBosses: (server, bosses) => call("bossTimers.follow", [Number(server), (bosses || []).map(String)]),

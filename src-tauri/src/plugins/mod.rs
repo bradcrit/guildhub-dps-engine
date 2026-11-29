@@ -135,7 +135,7 @@ const PLUGIN_SURFACE_COMMANDS: &[&str] = &[
     // The dock's Edit layout button (crate::layout checks it is the dock's:
     // a plugin's own window is refused there).
     "dock_close", "dock_fold", "dock_hello", "layout_edit_start", "meter_shown", "open_settings_at", "open_settings_window",
-    "open_url", "plugin_abyss_siege", "plugin_boss_follow", "plugin_boss_timers", "plugin_close",
+    "open_url", "plugin_abyss_siege", "plugin_boss_follow", "plugin_boss_timers", "plugin_character_sheets", "plugin_close",
     "plugin_fps_admin", "plugin_fps_watch", "plugin_hello", "plugin_screenshot", "plugin_set_docked", "plugin_storage_get",
     "plugin_storage_set", "plugin_widget_area", "plugin_widget_close", "plugin_widget_drag",
     "plugin_widget_hello", "plugin_widget_open", "plugin_widget_place", "plugin_widget_post",
@@ -552,6 +552,26 @@ fn character(app: &tauri::AppHandle) -> Option<Value> {
             // is as the game last sent it: it counts down only while in use,
             // and the game sends the change. Theirs the same way.
             "contentTimes": Some(list.times).filter(|t| theirs && !t.is_empty()),
+            // What items (Rift Stones) added to a time entry, ms by id
+            // (meter 2.1.7 on): the "Added Usage Time" beside the basic.
+            "contentAdded": Some(list.added).filter(|a| theirs && !a.is_empty()),
+            // The bag's and personal warehouse's stacks (meter 2.1.7 on),
+            // from each login's list and each change since: `{ item, count,
+            // place: "bag" | "warehouse", expires }`, expires unix ms or
+            // null. Null until a login's list came. Only for plugins with
+            // the "events:inventory" permission (pluginFrame.js takes it
+            // out for the rest).
+            "inventory": list.inventory.filter(|_| theirs).map(|stacks| {
+                stacks
+                    .iter()
+                    .map(|st| serde_json::json!({
+                        "item": st.item,
+                        "count": st.count,
+                        "place": if st.place == crate::capture::inventory::WAREHOUSE { "warehouse" } else { "bag" },
+                        "expires": st.expires,
+                    }))
+                    .collect::<Vec<_>>()
+            }),
             "cooldownReduction": cdr,
         })
     })
@@ -695,6 +715,7 @@ impl PluginHost {
                 let mut market_seq = 0u64;
                 let mut kda_seq = 0u64;
                 let mut stats_seq = 0u64;
+                let mut sheets_seq = 0u64;
                 loop {
                     // Woken by each queued event; the timeout lets settling
                     // events go once their wait is over.
@@ -804,6 +825,14 @@ impl PluginHost {
                                 host.queue_permitted("events:stats", "stats", crate::clock::now_ms(), stats_event(&sheet));
                             }
                         }
+                    }
+                    // Each character's kept sheet (stats, Genus), when one changes
+                    // (`character_sheets`), with its character code.
+                    if let Some((next, sheets)) = crate::character_sheets::since(sheets_seq) {
+                        sheets_seq = next;
+                        let now = crate::clock::now_ms();
+                        let list: Vec<Value> = sheets.iter().map(|s| crate::character_sheets::for_plugin(s, now)).collect();
+                        host.tell_permitted(&app, "events:stats", "characterSheets", Value::Array(list));
                     }
                     // The ping to the game server, at each reading (about every
                     // 10 s), with its jitter, to every plugin: a ping widget
@@ -1140,6 +1169,11 @@ fn window_plugin(window: &tauri::WebviewWindow, plugin: Option<&str>) -> Result<
     dock::plugin_of_call(window.label(), plugin, &docked)
 }
 
+/// Whether plugin `id` is installed and on (a developer copy counts).
+pub fn plugin_on(app: &tauri::AppHandle, id: &str) -> bool {
+    host(app).is_ok_and(|h| !h.on_ids(|l| l.manifest.id == id).is_empty())
+}
+
 fn host(app: &tauri::AppHandle) -> Result<Arc<PluginHost>, String> {
     app.try_state::<Arc<PluginHost>>().map(|h| Arc::clone(&h)).ok_or_else(|| "plugins are not available".into())
 }
@@ -1360,6 +1394,7 @@ struct PromptTexts {
     perm_window: String,
     perm_widgets: String,
     perm_character: String,
+    perm_inventory: String,
     perm_decoder: String,
     perm_fps: String,
     perm_death_recap: String,
@@ -1434,6 +1469,7 @@ fn prompt_texts(data_dir: Option<&Path>, lang: &str) -> PromptTexts {
         perm_window: perm("permWindow", "Show and hide its own window, without taking focus from the game"),
         perm_widgets: perm("permWidgets", "Show small windows of its own, which you can move anywhere and lock in place"),
         perm_character: perm("permCharacter", "See your character's name, server, class and level"),
+        perm_inventory: perm("permInventory", "See the items in your character's bag and personal warehouse"),
         perm_decoder: perm("permDecoder", "Read selected game fields (may include other players): {name}"),
         perm_fps: perm("permFps", "Show the game's frame rate (on Windows, the meter asks to run as administrator for it)"),
         perm_death_recap: perm("permDeathRecap", "After a player kills you: who they were and the damage they did to you"),
@@ -1462,6 +1498,7 @@ fn describe_permission(t: &PromptTexts, permission: &str) -> String {
         "events:black-market" => t.perm_black_market.clone(),
         "events:kda" => t.perm_kda.clone(),
         "events:stats" => t.perm_stats.clone(),
+        "events:inventory" => t.perm_inventory.clone(),
         "screenshot" => t.perm_screenshot.clone(),
         p => match p.strip_prefix("decoder:") {
             Some(name) => t.perm_decoder.replace("{name}", name),
@@ -2623,6 +2660,17 @@ pub async fn plugin_boss_timers(app: tauri::AppHandle, window: tauri::WebviewWin
         return Err("not a server id".into());
     }
     boss_timers(&app, server).await
+}
+
+/// Each character's sheet the meter kept (`character_sheets`): who they
+/// are, their stats and Genus, and their character code. For plugins with
+/// `events:stats`. Meter 2.1.7 on.
+#[tauri::command]
+pub fn plugin_character_sheets(app: tauri::AppHandle, window: tauri::WebviewWindow, plugin: Option<String>) -> Result<Vec<Value>, String> {
+    let id = window_plugin(&window, plugin.as_deref())?;
+    require(&app, &id, "events:stats")?;
+    let now = crate::clock::now_ms();
+    Ok(crate::character_sheets::all().iter().map(|s| crate::character_sheets::for_plugin(s, now)).collect())
 }
 
 /// A server's Abyss siege as players' meters see it (a2tools.app,

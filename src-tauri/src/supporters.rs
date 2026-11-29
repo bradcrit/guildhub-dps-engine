@@ -457,6 +457,7 @@ mod tests {
             max_hp_from_spawn: None,
             player_stats: None,
             track: None,
+            player_genus: None,
         }
     }
 

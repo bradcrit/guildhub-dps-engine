@@ -407,8 +407,8 @@ pub struct LocalProfile {
     pub server_id: u16,
     pub class: Option<JobClass>,
     pub level: Option<u32>,
-    /// Equipment item level: your own entry in the party roster, else the last
-    /// self record's.
+    /// Equipment item level: as the game last sent it (`1d 56`, the self
+    /// record), else your own entry in the party roster.
     pub gear_score: Option<i32>,
     /// Combat power, from the same two places.
     pub combat_power: Option<i64>,
@@ -1046,10 +1046,21 @@ pub struct DataStorage {
     death_recaps: Mutex<DeathRecaps>,
     /// Dice Roll loot as read (`capture::loot_rolls`), for plugins.
     loot_rolls: Mutex<crate::capture::loot_rolls::LootRolls>,
+    /// Your Genus (`capture::genus`) with the character it was read for, and
+    /// a number that moves on each change. The game sends it only when the
+    /// Genus window opens; the app seeds it from what it kept
+    /// (`character_sheets`), so a fight has it from the login on.
+    genus: Mutex<(u64, Option<(Option<String>, crate::capture::genus::Genus)>)>,
+    /// Your skills' levels and chosen specialities (`capture::skills`), with
+    /// the character they were read for and a number that moves on each
+    /// change. The game sends both at login and on each map load.
+    skills: Mutex<(u64, Option<(Option<String>, OwnSkills)>)>,
     /// Items gained and gathers (`capture::loot`), for plugins.
     loot: Mutex<crate::capture::loot::Loot>,
     /// Gathering skills and finished gathers, for the shared gathering stats.
     gathering: Mutex<crate::capture::gathering::Tracker>,
+    /// Your combat power's changes, to share (`power_changes`).
+    power: Mutex<crate::power_changes::PowerLog>,
     /// The Black Cloud Merchant's stock as read (`capture::black_market`),
     /// for plugins.
     black_markets: Mutex<crate::capture::black_market::BlackMarkets>,
@@ -1099,9 +1110,9 @@ struct Inner {
     /// Healing done per (healer actor) -> (skill_code, is_hot) -> aggregate.
     heal_storage: HashMap<i32, HashMap<(i32, bool), HealSkillData>>,
     /// Spawn-time / observed-peak MAX HP per entity (denominator for the HP bar).
-    mob_hp_data: HashMap<i32, i32>,
+    mob_hp_data: HashMap<i32, i64>,
     /// Live CURRENT HP per entity, from the in-place `8D <id> 02 01 00 <u32>` feed.
-    mob_current_hp: HashMap<i32, i32>,
+    mob_current_hp: HashMap<i32, i64>,
     known_player_ids: HashSet<i32>,
     /// Ids whose nickname came from an authoritative source (a 45/44 36 player
     /// spawn or the account char-list). Lower-confidence parsers may not steal
@@ -1371,6 +1382,14 @@ struct Inner {
     /// was seen (unix ms). An Abyss passage's usage time left (ms), the times
     /// of others. Gone again as a count.
     content_times: std::collections::BTreeMap<u32, (u64, i64)>,
+    /// The time items added to each time entry (ms), by id (see
+    /// `content_entry_at`): the Abyss zones' Rift Stone hours.
+    content_added: std::collections::BTreeMap<u32, u64>,
+    /// The character's stacks in the bag and the personal warehouse, by
+    /// instance (`capture::inventory`), and whether a login's list came: the
+    /// list at each login, then each change. Odyle energy's owner.
+    inventory: std::collections::BTreeMap<u32, crate::capture::inventory::Stack>,
+    inventory_known: bool,
 
     // Local player
     local_player_id: Option<i64>,
@@ -1561,6 +1580,9 @@ impl DataStorage {
                 login_abyss_points: None,
                 daily_duty: None,
                 content_times: Default::default(),
+                content_added: Default::default(),
+                inventory: Default::default(),
+                inventory_known: false,
                 local_player_id: None,
                 supporters: std::sync::Arc::new(crate::supporters::Roster::default()),
                 local_character_name: None,
@@ -1594,8 +1616,11 @@ impl DataStorage {
             entry: Mutex::new(Default::default()),
             death_recaps: Mutex::new(DeathRecaps::default()),
             loot_rolls: Mutex::new(Default::default()),
+            genus: Mutex::new((0, None)),
+            skills: Mutex::new((0, None)),
             loot: Mutex::new(Default::default()),
             gathering: Mutex::new(Default::default()),
+            power: Mutex::new(Default::default()),
             black_markets: Mutex::new(Default::default()),
             flight_powers: Mutex::new(Default::default()),
             kda: Mutex::new(Kda::default()),
@@ -2613,6 +2638,7 @@ impl DataStorage {
         let known = inner.odyle_energy.is_some()
             || !inner.content_counts.is_empty()
             || !inner.content_times.is_empty()
+            || inner.inventory_known
             || inner.daily_duty.is_some()
             || !inner.shop_limits.is_empty()
             || !inner.craft_counts.is_empty()
@@ -2988,6 +3014,65 @@ impl DataStorage {
         }
     }
 
+    /// Your gear score as the game sent it on a change (`1d 56`), for the
+    /// character you are playing (as `note_own_combat_power`).
+    pub fn note_own_gear_score(&self, gear_score: i32) {
+        let name = {
+            let mut inner = self.inner.write();
+            let Some(name) = inner.local_character_name.clone() else { return };
+            inner.self_gear_score = Some((name.clone(), gear_score));
+            name
+        };
+        let stats_since = |from: i64| self.abnormals.lock().timeline.stat_changes_since(from);
+        let profile = self.local_profile();
+        let ctx = crate::power_changes::Context { stats_since: &stats_since, class: profile.class.map(|c| format!("{c:?}")), level: profile.level };
+        self.power.lock().gear_score(name.trim(), now_ms(), gear_score, ctx);
+    }
+
+    /// Your combat power as the game worked it out again (`56 36`), for the
+    /// character you are playing. Before the meter knows who that is, the
+    /// self record that names you brings it.
+    pub fn note_own_combat_power(&self, combat_power: i64) {
+        let name = {
+            let mut inner = self.inner.write();
+            let Some(name) = inner.local_character_name.clone() else { return };
+            let was = inner.self_combat_power.as_ref().filter(|(n, _)| n.trim() == name.trim()).map(|(_, cp)| *cp);
+            match was {
+                Some(w) if w != combat_power => tracing::info!("Combat power {combat_power} ({:+})", combat_power - w),
+                None => tracing::info!("Combat power {combat_power}"),
+                _ => {}
+            }
+            inner.self_combat_power = Some((name.clone(), combat_power));
+            name
+        };
+        let now = now_ms();
+        let stats_since = |from: i64| self.abnormals.lock().timeline.stat_changes_since(from);
+        let profile = self.local_profile();
+        let ctx = crate::power_changes::Context { stats_since: &stats_since, class: profile.class.map(|c| format!("{c:?}")), level: profile.level };
+        self.power.lock().combat_power(name.trim(), now, combat_power, ctx);
+    }
+
+    /// Combat power changes waiting to be shared: how many, and the oldest's
+    /// time (unix s).
+    pub fn power_changes_waiting(&self) -> Option<(usize, i64)> {
+        self.power.lock().waiting()
+    }
+
+    /// The changes whose item packets are all in.
+    pub fn take_power_changes(&self) -> Vec<crate::power_changes::PowerChange> {
+        self.power.lock().take(now_ms())
+    }
+
+    /// An item packet (`power_changes::ITEM_OPCODES`), for the changes
+    /// around it.
+    pub fn note_power_packet(&self, packet: &[u8]) {
+        self.power.lock().packet(now_ms(), packet);
+    }
+
+    pub fn put_back_power_changes(&self, changes: Vec<crate::power_changes::PowerChange>) {
+        self.power.lock().put_back(changes);
+    }
+
     /// Who you are playing, as far as the game has said: name, server, class
     /// and level. Class falls back to the one your skills show, for a meter
     /// started before the self record came; level has no such fallback.
@@ -3005,14 +3090,14 @@ impl DataStorage {
         if class.is_none() {
             class = inner.local_player_id.and_then(|id| inner.actor_jobs.get(&(id as i32)).copied());
         }
-        // The roster's is the fresher while in a party (it follows gear
-        // changes); the self record's is from the last teleport.
+        // Yours as the game last sent it (`1d 56`, `56 36`: on every change)
+        // comes first; the party roster's when none was read.
         let me = name.as_deref().map(str::trim);
         let roster = me.and_then(|n| inner.party_members.get(n));
         let gear_score =
-            roster.map(|m| m.gear_score).filter(|&g| g > 0).or_else(|| stated_for(&inner.self_gear_score, me));
+            stated_for(&inner.self_gear_score, me).or_else(|| roster.map(|m| m.gear_score).filter(|&g| g > 0));
         let combat_power =
-            roster.map(|m| m.combat_power).filter(|&c| c > 0).or_else(|| stated_for(&inner.self_combat_power, me));
+            stated_for(&inner.self_combat_power, me).or_else(|| roster.map(|m| m.combat_power).filter(|&c| c > 0));
         LocalProfile { name, server_id: server, class, level, gear_score, combat_power }
     }
 
@@ -3118,6 +3203,91 @@ impl DataStorage {
         inner.local_player_id = id;
     }
 
+    /// Genus read from the game, for the character playing now. Read before
+    /// the meter knows who that is (a meter started mid-session learns the
+    /// name later), it waits for the name: Genus comes from the playing
+    /// character's own window.
+    pub fn note_genus(&self, genus: crate::capture::genus::Genus) {
+        let name = self.inner.read().local_character_name.clone();
+        let mut held = self.genus.lock();
+        if held.1.as_ref() != Some(&(name.clone(), genus.clone())) {
+            tracing::info!("Genus: {} insights, preset {}", genus.insights.len(), genus.preset);
+            *held = (held.0 + 1, Some((name, genus)));
+        }
+    }
+
+    /// Your skills' levels (`00 51`), for the character playing now.
+    pub fn note_skill_levels(&self, levels: Vec<crate::capture::skills::SkillLevel>) {
+        self.note_skills(|s| s.levels = levels);
+    }
+
+    /// Your skills' chosen specialities (`00 39`), for the character playing now.
+    pub fn note_specialities(&self, specialities: Vec<crate::capture::skills::Specialities>) {
+        self.note_skills(|s| s.specialities = specialities);
+    }
+
+    fn note_skills(&self, change: impl FnOnce(&mut OwnSkills)) {
+        let name = self.inner.read().local_character_name.clone();
+        let mut held = self.skills.lock();
+        let mut next = match &held.1 {
+            Some((n, s)) if *n == name || n.is_none() => s.clone(),
+            _ => OwnSkills::default(),
+        };
+        change(&mut next);
+        if held.1.as_ref().map(|(_, s)| s) != Some(&next) {
+            *held = (held.0 + 1, Some((name, next)));
+        }
+    }
+
+    /// The skills held since `seq`, with whose they are (once known): the
+    /// next `seq` with them.
+    pub fn skills_since(&self, seq: u64) -> Option<(u64, String, OwnSkills)> {
+        let now_name = self.inner.read().local_character_name.clone();
+        let mut held = self.skills.lock();
+        let at = held.0;
+        (at != seq).then_some(())?;
+        let (name, skills) = held.1.as_mut()?;
+        if name.is_none() {
+            *name = now_name;
+        }
+        Some((at, name.clone()?, skills.clone()))
+    }
+
+    /// Genus kept from before (`character_sheets`), for `name`: taken only
+    /// while none was read for them since.
+    pub fn seed_genus(&self, name: &str, genus: crate::capture::genus::Genus) {
+        let mut held = self.genus.lock();
+        if held.1.as_ref().and_then(|(n, _)| n.as_deref()) != Some(name) {
+            *held = (held.0 + 1, Some((Some(name.to_string()), genus)));
+        }
+    }
+
+    /// The held Genus with whose it is, a nameless one given the name the
+    /// meter has now.
+    fn named_genus(&self) -> Option<(String, crate::capture::genus::Genus)> {
+        let now = self.inner.read().local_character_name.clone();
+        let mut held = self.genus.lock();
+        let (name, genus) = held.1.as_mut()?;
+        if name.is_none() {
+            *name = now;
+        }
+        Some((name.clone()?, genus.clone()))
+    }
+
+    /// Your Genus, when it is the playing character's.
+    pub fn own_genus(&self) -> Option<crate::capture::genus::Genus> {
+        let me = self.inner.read().local_character_name.clone()?;
+        self.named_genus().filter(|(n, _)| n.trim() == me.trim()).map(|(_, g)| g)
+    }
+
+    /// The Genus held since `seq`, with whose it is (once known): the next
+    /// `seq` with them.
+    pub fn genus_since(&self, seq: u64) -> Option<(u64, String, crate::capture::genus::Genus)> {
+        let now = self.genus.lock().0;
+        (now != seq).then_some(())?;
+        self.named_genus().map(|(n, g)| (now, n, g))
+    }
+
     pub fn local_player_id(&self) -> Option<i64> {
         self.inner.read().local_player_id
     }
@@ -3137,7 +3307,7 @@ impl DataStorage {
     /// The game's entry counts, without the energy or times (see
     /// `set_entry_list`).
     pub fn set_content_counts(&self, counts: crate::capture::stream_processor::ContentCounts, whole_list: bool) {
-        let entries = crate::capture::stream_processor::ContentEntries { counts, times: Vec::new() };
+        let entries = crate::capture::stream_processor::ContentEntries { counts, times: Vec::new(), added: Vec::new() };
         self.set_entry_list(entries, None, whole_list, now_ms());
     }
 
@@ -3155,7 +3325,7 @@ impl DataStorage {
         whole_list: bool,
         now: i64,
     ) {
-        let crate::capture::stream_processor::ContentEntries { counts, times } = entries;
+        let crate::capture::stream_processor::ContentEntries { counts, times, added } = entries;
         let mut inner = self.inner.write();
         own_list(&mut inner, whole_list);
         if let Some((basic, charged)) = energy.filter(|&e| inner.odyle_energy != Some(e)) {
@@ -3181,6 +3351,10 @@ impl DataStorage {
             inner.kinah_today = None;
             inner.abyss_points = None;
             inner.content_times.clear();
+            inner.content_added.clear();
+            // The new character's items come in their own list just after.
+            inner.inventory.clear();
+            inner.inventory_known = false;
             let list: Vec<String> = counts.iter().map(|(id, v)| format!("{id}={}+{}", v[0], v[1])).collect();
             tracing::debug!("Content counts: {}", list.join(" "));
         }
@@ -3200,6 +3374,36 @@ impl DataStorage {
                     inner.content_times.insert(id, (time, now));
                 }
             }
+        }
+        for (id, ms) in added {
+            if ms == 0 {
+                inner.content_added.remove(&id);
+            } else if inner.content_added.insert(id, ms) != Some(ms) {
+                tracing::info!("Content time {id}: {ms} added");
+            }
+        }
+    }
+
+    /// The character's items, a login's whole list (`whole`) or the stacks
+    /// that changed: a stack used up, or gone from the bag and the warehouse
+    /// (worn, sold), leaves.
+    pub fn set_inventory(&self, stacks: impl IntoIterator<Item = crate::capture::inventory::Stack>, whole: bool) {
+        use crate::capture::inventory::{BAG, WAREHOUSE};
+        let mut inner = self.inner.write();
+        own_list(&mut inner, false);
+        if whole {
+            inner.inventory.clear();
+            inner.inventory_known = true;
+        }
+        for s in stacks {
+            if s.count == 0 || (s.place != BAG && s.place != WAREHOUSE) {
+                inner.inventory.remove(&s.instance);
+            } else {
+                inner.inventory.insert(s.instance, s);
+            }
+        }
+        if whole {
+            tracing::info!("Items: {} stacks in the bag and warehouse", inner.inventory.len());
         }
     }
 
@@ -3228,6 +3432,8 @@ impl DataStorage {
             kinah_today: kinah_today_of(&inner, now),
             abyss_points: abyss_points_of(&inner, now),
             times: inner.content_times.clone(),
+            added: inner.content_added.clone(),
+            inventory: inner.inventory_known.then(|| inner.inventory.values().copied().collect()),
         }
     }
 
@@ -3746,12 +3952,12 @@ impl DataStorage {
     }
 
     /// The max HP an entity's spawn record gave, if one came.
-    pub fn spawn_max_hp(&self, id: i32) -> Option<i32> {
+    pub fn spawn_max_hp(&self, id: i32) -> Option<i64> {
         let inner = self.inner.read();
         inner.spawn_hp_ids.contains(&id).then(|| inner.mob_hp_data.get(&id).copied()).flatten()
     }
 
-    pub fn append_mob_hp(&self, mid: i32, hp: i32) {
+    pub fn append_mob_hp(&self, mid: i32, hp: i64) {
         if hp > 0 {
             let mut inner = self.inner.write();
             inner.mob_hp_data.insert(mid, hp);
@@ -4069,6 +4275,27 @@ impl DataStorage {
     /// name their owner by.
     pub fn note_local_dbid(&self, dbid: u64) {
         self.inner.write().local_dbid = Some(dbid);
+    }
+
+    /// Your character's id from the login record, when read this run.
+    pub fn local_dbid(&self) -> Option<u64> {
+        self.inner.read().local_dbid
+    }
+
+    /// The timed abnormals (buffs and debuffs) on your character now, by
+    /// abnormal id: what the stat records include while they last.
+    pub fn own_timed_abnormals(&self) -> Vec<u32> {
+        let Some(me) = self.local_player_id().and_then(|v| i32::try_from(v).ok()) else { return Vec::new() };
+        let now = now_ms();
+        let mut ids: Vec<u32> = self
+            .abnormal_instances(now, now)
+            .into_iter()
+            .filter(|i| i.entity == me && !i.endless && i.end_ms.is_none())
+            .map(|i| i.abnormal)
+            .collect();
+        ids.sort_unstable();
+        ids.dedup();
+        ids
     }
 
     /// Drops seen (`1E 56`), kept for plugins: each with its monster's NPC
@@ -5028,11 +5255,11 @@ impl DataStorage {
         self.inner.read().known_player_ids.contains(&id)
     }
 
-    pub fn get_mob_hp_data(&self) -> HashMap<i32, i32> {
+    pub fn get_mob_hp_data(&self) -> HashMap<i32, i64> {
         self.inner.read().mob_hp_data.clone()
     }
 
-    pub fn get_mob_hp(&self, id: i32) -> Option<i32> {
+    pub fn get_mob_hp(&self, id: i32) -> Option<i64> {
         self.inner.read().mob_hp_data.get(&id).copied()
     }
 
@@ -5040,7 +5267,7 @@ impl DataStorage {
     /// feed). Also seeds/raises the entity's MAX HP from the observed peak, so a
     /// boss whose spawn packet was missed still gets a usable denominator (current
     /// HP never exceeds max in-game, so taking the max never overstates it).
-    pub fn set_mob_current_hp(&self, id: i32, hp: i32) {
+    pub fn set_mob_current_hp(&self, id: i32, hp: i64) {
         if hp < 0 {
             return;
         }
@@ -5117,7 +5344,7 @@ impl DataStorage {
     /// Whether `hp` is a dungeon boss coming back to full after a real part of
     /// its HP went. Everyone dead isn't asked: a party all at 0 HP for a second
     /// got up and won (aion2-combat-meter's capture); the boss's HP says it.
-    fn boss_reset_by(&self, id: i32, hp: i32) -> bool {
+    fn boss_reset_by(&self, id: i32, hp: i64) -> bool {
         let inner = self.inner.read();
         if !is_dungeon_boss(&inner, id) {
             return false;
@@ -5130,7 +5357,7 @@ impl DataStorage {
         let max = i64::from(max);
         max > 0
             && hp > before
-            && i64::from(hp) * 100 >= max * BOSS_BACK_PERCENT
+            && hp * 100 >= max * BOSS_BACK_PERCENT
             && fight.total_damage * 100 >= max * BOSS_RESET_MIN_DAMAGE_PERCENT
     }
 
@@ -5141,7 +5368,7 @@ impl DataStorage {
         self.inner.read().hp_reset_dummy_ids.contains(&id)
     }
 
-    pub fn get_mob_current_hp(&self, id: i32) -> Option<i32> {
+    pub fn get_mob_current_hp(&self, id: i32) -> Option<i64> {
         self.inner.read().mob_current_hp.get(&id).copied()
     }
 
@@ -5684,6 +5911,10 @@ pub struct EntryList {
     pub abyss_points: Option<(u64, u64)>,
     /// `(time, seen at unix ms)` by id.
     pub times: std::collections::BTreeMap<u32, (u64, i64)>,
+    /// The time items added (ms) by id, where any.
+    pub added: std::collections::BTreeMap<u32, u64>,
+    /// The bag's and personal warehouse's stacks, once a login's list came.
+    pub inventory: Option<Vec<crate::capture::inventory::Stack>>,
 }
 
 /// The shop's limits at `now` (`DataStorage::shop_limits_at`).
@@ -6176,6 +6407,13 @@ fn is_mob(inner: &Inner, id: i32) -> bool {
         && !inner.summon_storage.contains_key(&id)
         && !inner.known_player_ids.contains(&id)
         && !inner.nickname_storage.contains_key(&id)
+}
+
+/// Your skills as last read (`capture::skills`).
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct OwnSkills {
+    pub levels: Vec<crate::capture::skills::SkillLevel>,
+    pub specialities: Vec<crate::capture::skills::Specialities>,
 }
 
 #[cfg(test)]
@@ -6880,7 +7118,7 @@ mod tests {
         s.set_mob_current_hp(900, 1000);
         crate::clock::set_override(Some(1_000));
         s.append_damage(hit(5, 900, 1_000, 1000 - hp, false));
-        s.set_mob_current_hp(900, hp);
+        s.set_mob_current_hp(900, i64::from(hp));
         s
     }
 
@@ -7543,6 +7781,24 @@ mod tests {
     /// zone's entity (2026-10-09: two and a half minutes, a boss fight saved
     /// with your row a masked `#id`). The `4A 36` records about your own stats
     /// name the new entity from the first seconds.
+    #[test]
+    fn genus_read_before_the_name_is_known_goes_to_the_character_named_next() {
+        let s = DataStorage::new();
+        let genus = crate::capture::genus::parse(include_bytes!("../capture/genus_sample.bin")).unwrap();
+        s.note_genus(genus.clone());
+        assert_eq!(s.own_genus(), None, "no character yet");
+        s.set_local_character_name(Some("Naicha".into()));
+        assert_eq!(s.own_genus(), Some(genus.clone()));
+        let (_, who, _) = s.genus_since(0).unwrap();
+        assert_eq!(who, "Naicha");
+        // Another character's login: not theirs, and a kept one for them
+        // is taken.
+        s.set_local_character_name(Some("Alt".into()));
+        assert_eq!(s.own_genus(), None);
+        s.seed_genus("Alt", genus.clone());
+        assert_eq!(s.own_genus(), Some(genus));
+    }
+
     #[test]
     fn own_stats_records_follow_you_past_a_missed_self_record() {
         let s = DataStorage::new();

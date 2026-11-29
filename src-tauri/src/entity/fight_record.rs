@@ -13,7 +13,7 @@ pub struct FightRecord {
     pub target_id: i32,
     pub start_time_ms: i64,
     pub duration_ms: i64,
-    pub total_damage: i32,
+    pub total_damage: i64,
     /// HP loss observed on an open-world boss, including damage whose hits
     /// the server did not send. An aggregate only, never attributed to skills
     /// or actors. Absent in older fights and when no matching reading exists.
@@ -91,6 +91,11 @@ pub struct FightRecord {
     /// spot was told.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub track: Option<crate::combat::fight_track::FightTrack>,
+    /// The recording player's Genus (`capture::genus`) as last read for them,
+    /// in this session or kept from an earlier one, for deriving later.
+    /// `None` before 2.1.7 and while the meter has never seen it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub player_genus: Option<crate::capture::genus::Genus>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -101,7 +106,7 @@ pub struct FightSummary {
     pub target_id: i32,
     pub start_time_ms: i64,
     pub duration_ms: i64,
-    pub total_damage: i32,
+    pub total_damage: i64,
     /// Optional observed aggregate for display; `total_damage` remains the
     /// recorded hits used by personal bests and derived fights.
     #[serde(default, skip_serializing_if = "Option::is_none")]

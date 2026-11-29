@@ -387,6 +387,29 @@ impl StreamProcessor {
         if let Some(matchup) = crate::capture::matchup::parse(packet) {
             crate::capture::matchup::note(matchup);
         }
+        // Your combat power, each time the game works it out again.
+        if let Some(cp) = combat_power_update(packet) {
+            self.data_storage.note_own_combat_power(cp);
+        }
+        // Item packets, kept with the combat power changes around them.
+        if crate::power_changes::is_item_packet(packet) {
+            self.data_storage.note_power_packet(packet);
+        }
+        // Your gear score, at login and each time it changes (an enhance).
+        if let Some(gs) = gear_score_update(packet) {
+            self.data_storage.note_own_gear_score(gs);
+        }
+        // Your skills' levels and specialities, at login and each map load.
+        if let Some(levels) = crate::capture::skills::parse_levels(packet) {
+            self.data_storage.note_skill_levels(levels);
+        }
+        if let Some(chosen) = crate::capture::skills::parse_specialities(packet) {
+            self.data_storage.note_specialities(chosen);
+        }
+        // Your Genus, when its window opens (`capture::genus`).
+        if let Some(genus) = crate::capture::genus::parse(packet) {
+            self.data_storage.note_genus(genus);
+        }
         // The field bosses on a map the player opened (boss timers).
         if let Some(map) = crate::capture::boss_map::parse(packet, crate::clock::now_ms()) {
             self.data_storage.note_boss_map(map);
@@ -436,6 +459,15 @@ impl StreamProcessor {
             self.data_storage.note_gather_skills(change);
         } else if let Some(start) = crate::capture::gathering::start(packet) {
             self.data_storage.note_gather_start(start);
+        }
+        // The character's bag and personal warehouse: the whole list at
+        // login, then each stack that changed.
+        if let Some(stacks) = crate::capture::inventory::list(packet) {
+            self.data_storage.set_inventory(stacks.into_values(), true);
+        } else if let Some(stacks) = crate::capture::inventory::changes(packet) {
+            if !stacks.is_empty() {
+                self.data_storage.set_inventory(stacks, false);
+            }
         }
         // Items gained (pickups, rewards), gathers and drops, for drop rates.
         if let Some(entries) = crate::capture::loot::item_entries(packet) {
@@ -1152,7 +1184,7 @@ impl StreamProcessor {
 
         // Always store HP — the entity may not be in mob_data yet if spawn
         // packet arrived before the capture started
-        self.data_storage.append_mob_hp(actor_id, hp_max_info.value);
+        self.data_storage.append_mob_hp(actor_id, hp_max_info.value as i64);
         // A party member's HP reaching 0 is how their death shows (Details'
         // DPS chart marks it).
         self.data_storage.note_party_hp(actor_id, hp_info.value, hp_max_info.value);
@@ -1240,8 +1272,8 @@ impl StreamProcessor {
                 // (Watcher Kaira and Argo 810 million) and sent no live HP
                 // until under 100 million, about 12% left (#70).
                 let bound = self.data_storage.spawn_max_hp(id_info.value).unwrap_or(0).max(100_000_000);
-                if cur <= bound as u32 {
-                    self.data_storage.set_mob_current_hp(id_info.value, cur as i32);
+                if cur as i64 <= bound {
+                    self.data_storage.set_mob_current_hp(id_info.value, cur as i64);
                     // The same record carries players' HP, your own included
                     // (`1b 92` has only the party's): their deaths and revives.
                     self.data_storage.note_player_hp(id_info.value, cur as i32);
@@ -1922,9 +1954,13 @@ impl StreamProcessor {
         let hp_end = std::cmp::min(packet.len().saturating_sub(2), hp_scan + 64);
         while hp_scan < hp_end {
             if packet[hp_scan] == 0x01 {
-                let current_hp = read_varint(packet, hp_scan + 1);
+                // 64-bit: KR/TW's party-scaled bosses passed 2^31 HP on
+                // 2026-11-11 (Deltras and Triton for ten, 2.18 to 2.71 billion),
+                // which a 32-bit read turned negative and skipped, leaving a
+                // stale max HP and their logs refused as more damage than health.
+                let current_hp = read_varint64(packet, hp_scan + 1);
                 if current_hp.length > 0 && current_hp.value > 0 {
-                    let max_hp = read_varint(packet, hp_scan + 1 + current_hp.length as usize);
+                    let max_hp = read_varint64(packet, hp_scan + 1 + current_hp.length as usize);
                     if max_hp.length > 0 && max_hp.value >= current_hp.value {
                         self.data_storage.append_mob_hp(real_actor_id, max_hp.value);
                         // A boss's HP now, too: one that comes back into sight
@@ -3000,6 +3036,34 @@ pub fn varint_ending_at(
     fallback
 }
 
+/// A varint of up to 64 bits (`value`, and its `length` in bytes; 0 when
+/// it can't be read), for values past `read_varint`'s 32: boss HP.
+pub struct VarInt64 {
+    pub value: i64,
+    pub length: i32,
+}
+
+pub fn read_varint64(bytes: &[u8], offset: usize) -> VarInt64 {
+    let mut value: u64 = 0;
+    let mut shift = 0;
+    let mut count = 0;
+    loop {
+        let Some(&byte) = bytes.get(offset + count) else { return VarInt64 { value: 0, length: 0 } };
+        count += 1;
+        value |= u64::from(byte & 0x7F) << shift;
+        if byte & 0x80 == 0 {
+            return match i64::try_from(value) {
+                Ok(value) => VarInt64 { value, length: count as i32 },
+                Err(_) => VarInt64 { value: 0, length: 0 },
+            };
+        }
+        shift += 7;
+        if shift >= 64 {
+            return VarInt64 { value: 0, length: 0 };
+        }
+    }
+}
+
 pub fn read_varint(bytes: &[u8], offset: usize) -> VarIntResult {
     let mut value: i32 = 0;
     let mut shift = 0;
@@ -3072,17 +3136,24 @@ pub type ContentTimes = Vec<(u32, u64)>;
 pub struct ContentEntries {
     pub counts: ContentCounts,
     pub times: ContentTimes,
+    /// A time entry's added time (ms), by id: what items put in, apart from
+    /// the basic time (`times`). 0 for one sent without it.
+    pub added: Vec<(u32, u64)>,
 }
 
-/// One entry: a count, or a time (id, u64).
+/// One entry: a count, or a time (id, basic u64, added u64).
 enum Entry {
     Count(ContentEntry),
-    Time(u32, u64),
+    Time(u32, u64, u64),
 }
 
 /// One entry of the entry counts read as the game lays it out, `<kind> <id
 /// u32 LE> <values>`: kind `00` no value (both 0), `01` a u64 (a time, not a
-/// count), `02` the second u64 alone, `03` two u64, `04` the first value, `08` the second, `0c` both (varints). Odyle
+/// count), `02` the second u64, `03` both, `04` the first value, `08` the
+/// second, `0c` both (varints). A time's two are as the game's usage window
+/// shows them (2026-11-29, Lower Abyss: "Basic Usage Time 04:53:12/07:00:00",
+/// "Added Usage Time 00:00:00/07:00:00"): the basic time, and the time items
+/// such as a Rift Stone added (ms). Odyle
 /// energy is id 60000001 (`01 87 93 03`), Shugo Festival keys id 1. Returns
 /// the entry and where the next begins. Ids seen run from 1 to 90000006 and
 /// counts stay in the thousands, so an id of 0 or past 99999999, or a count
@@ -3098,22 +3169,17 @@ fn content_entry_at(body: &[u8], at: usize) -> Option<(Entry, usize)> {
     let value = |o: &mut usize| try_read_varint(body, o).filter(|&n| n <= 1_000_000).map(|n| n as u32);
     match kind {
         0x00 => {}
-        0x01 => {
+        0x01 | 0x02 => {
             let time = u64::from_le_bytes(body.get(o..o + 8)?.try_into().ok()?);
-            return Some((Entry::Time(id, time), o + 8));
+            let (basic, added) = if kind == 0x01 { (time, 0) } else { (0, time) };
+            return Some((Entry::Time(id, basic, added), o + 8));
         }
-        // Id 3 came as two u64 on 2026-10-29 (23768000, 3600000): its time,
-        // and a second one not read.
+        // Id 3 came as two u64 on 2026-10-29 (23768000, 3600000): its basic
+        // time, and an hour a Rift Stone added.
         0x03 => {
             let time = u64::from_le_bytes(body.get(o..o + 8)?.try_into().ok()?);
-            body.get(o + 8..o + 16)?;
-            return Some((Entry::Time(id, time), o + 16));
-        }
-        // The second u64 alone: the first time left out, so 0 — id 3 with
-        // 3199000 (0:53:19) and its basic time used up, 2026-11-16.
-        0x02 => {
-            body.get(o..o + 8)?;
-            return Some((Entry::Time(id, 0), o + 8));
+            let added = u64::from_le_bytes(body.get(o + 8..o + 16)?.try_into().ok()?);
+            return Some((Entry::Time(id, time, added), o + 16));
         }
         0x04 => v[0] = value(&mut o)?,
         0x08 => v[1] = value(&mut o)?,
@@ -3130,7 +3196,10 @@ impl ContentEntries {
     fn push(&mut self, entry: Entry) {
         match entry {
             Entry::Count(count) => self.counts.push(count),
-            Entry::Time(id, time) => self.times.push((id, time)),
+            Entry::Time(id, time, added) => {
+                self.times.push((id, time));
+                self.added.push((id, added));
+            }
         }
     }
 }
@@ -4176,6 +4245,37 @@ fn self_combat_power(rest: &[u8]) -> Option<i64> {
         let (cp, other) = (u64_at(p)?, u64_at(p + 8)?);
         ((1..100_000_000).contains(&cp) && (1..100_000_000).contains(&other)).then_some(cp as i64)
     })
+}
+
+/// `<len> 56 36 <u64 combat power> <u64 highest combat power>`: yours, each
+/// time the game works it out again: at login as it builds up (90,039, then
+/// 96,147, then 111,741), and on every change (2026-11-28: a soulbind +28;
+/// a line taken off -11 and the skill put on +100, 68 ms apart). The second
+/// only goes up.
+fn combat_power_update(packet: &[u8]) -> Option<i64> {
+    let len = read_varint(packet, 0);
+    let at = usize::try_from(len.length).ok().filter(|&n| n > 0)?;
+    if packet.get(at..at + 2)? != [0x56, 0x36] || packet.len() != at + 18 {
+        return None;
+    }
+    let u64_at = |o: usize| u64::from_le_bytes(packet[o..o + 8].try_into().unwrap());
+    let (cp, highest) = (u64_at(at + 2), u64_at(at + 10));
+    ((1..100_000_000).contains(&cp) && highest >= cp && highest < 100_000_000).then_some(cp as i64)
+}
+
+/// `<len> 1d 56 <u32 gear score> <u32 highest gear score>`: yours, at login
+/// and on each change (as combat power's `56 36`): +1 for each enhance from
+/// +4 to +11 on 2026-11-28 (1,693 to 1,700, each a new highest); 1,656 of
+/// 1,702 with a piece off.
+fn gear_score_update(packet: &[u8]) -> Option<i32> {
+    let len = read_varint(packet, 0);
+    let at = usize::try_from(len.length).ok().filter(|&n| n > 0)?;
+    if packet.get(at..at + 2)? != [0x1D, 0x56] || packet.len() != at + 10 {
+        return None;
+    }
+    let u32_at = |o: usize| u32::from_le_bytes(packet[o..o + 4].try_into().unwrap());
+    let (gs, highest) = (u32_at(at + 2), u32_at(at + 6));
+    ((1..=100_000).contains(&gs) && (gs..=100_000).contains(&highest)).then_some(gs as i32)
 }
 
 fn masked_records(data: &[u8]) -> Vec<MaskedRecord> {
@@ -6833,6 +6933,43 @@ mod tests {
         let me = storage.local_profile();
         assert_eq!(me.name.as_deref(), Some("Nully"));
         assert_eq!((me.level, me.gear_score, me.combat_power), (Some(35), Some(426), Some(27_564)));
+    }
+
+    #[test]
+    fn a_boss_hp_past_two_to_the_31_is_read_and_kept() {
+        // Triton for ten on KR/TW since 2026-11-11: 2,714,400,000 HP. Read in
+        // 32 bits it came out negative and was dropped.
+        let bytes = hex("80eaa98e0a");
+        let v = read_varint64(&bytes, 0);
+        assert_eq!((v.value, v.length), (2_714_400_000, 5));
+        assert_eq!(read_varint64(&bytes[..4], 0).length, 0);
+        let storage = Arc::new(DataStorage::new());
+        storage.append_mob_hp(25_839, 2_714_400_000);
+        storage.set_mob_current_hp(25_839, 2_500_000_000);
+        assert_eq!(storage.get_mob_hp(25_839), Some(2_714_400_000));
+        assert_eq!(storage.get_mob_current_hp(25_839), Some(2_500_000_000));
+    }
+
+    #[test]
+    fn the_gear_score_update_is_read() {
+        // 2026-11-28 12:23:06: 1,656 with a piece off, the highest 1,702.
+        let packet = hex("0e1d5678060000a6060000");
+        assert_eq!(gear_score_update(&packet), Some(1656));
+        let mut above = packet.clone();
+        above[3] = 0xa7; // 1,703: above the highest
+        assert_eq!(gear_score_update(&above), None);
+        assert_eq!(gear_score_update(&packet[..10]), None);
+    }
+
+    #[test]
+    fn the_combat_power_update_is_read() {
+        // 2026-11-28: 111,758 after a soulbind line came off, highest 111,769.
+        let packet = hex("1656368eb401000000000099b4010000000000");
+        assert_eq!(combat_power_update(&packet), Some(111_758));
+        assert_eq!(combat_power_update(&packet[..18]), None);
+        let mut other = packet.clone();
+        other[2] = 0x37;
+        assert_eq!(combat_power_update(&other), None);
     }
 
     /// The end of Nullception's self record while in a legion (2026-10-14):

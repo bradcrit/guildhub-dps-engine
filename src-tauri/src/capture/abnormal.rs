@@ -7,8 +7,8 @@
 //! <len> 2b 38 <entity> <flags u8> <instance> ... the same from <abnormal> on              changed
 //! <len> 2c 38 <entity> <n u8> (<kind u8> <instance> <reason u8>
 //!             [kind 7: <by entity> <skill u32> <skill effect u32>])*                      removed
-//! <len> 4a 36 <entity> <n u8> (<stat u16> <value i32>)* <8 bytes>                         stats changed
-//! <len> 49 36 <2 bytes> <n u8> (<stat u16> <value i32>)* <8 bytes>                        all stats
+//! <len> 4a 36 <entity> <n varint> (<stat u16> <value i32>)* <8 bytes>                         stats changed
+//! <len> 49 36 <2 bytes> <n varint> (<stat u16> <value i32>)* <8 bytes>                        all stats
 //! <len> 41 36 | 45 36 | 33 36 <entity> ... <n u8> (<entry>)* 07 02 | 0f ...              on at spawn
 //!   entry: <flags u8> <instance> <abnormal u32> <length i64> <end i64>
 //!          [flags & 1: <caster>] <level u8> [flags & 2: <skill u32>] [<u8>] <x f32> <y f32> <z f32>
@@ -216,8 +216,9 @@ pub fn parse(packet: &[u8]) -> Option<Record> {
                 r.bytes::<2>()?;
                 None
             };
-            let n = r.u8()?;
-            let mut values = Vec::with_capacity(n as usize);
+            // A varint: `80 01` for the 128 stats of a sheet past 127 (2026-11-28).
+            let n = usize::try_from(r.varint()?).ok().filter(|&n| n <= 1024)?;
+            let mut values = Vec::with_capacity(n);
             for _ in 0..n {
                 let stat = u16::from_le_bytes(r.bytes()?);
                 values.push((stat, i32::from_le_bytes(r.bytes()?)));
@@ -421,6 +422,10 @@ pub struct StatEvent {
 pub struct StatSheet {
     pub entity: Option<i32>,
     pub values: BTreeMap<u16, i32>,
+    /// Whether a whole sheet (`49 36`, at login) is under the values; when
+    /// the meter started after login they are only the stats changed since.
+    #[serde(skip)]
+    pub whole: bool,
 }
 
 impl StatSheet {
@@ -428,7 +433,11 @@ impl StatSheet {
     /// start it anew when they are about another character (a switch).
     pub fn apply(&mut self, e: &StatEvent) {
         if e.whole_sheet {
+            // A login sheet names no character: the change records after it
+            // do (each second), and must not take it for another's and clear it.
             self.values = e.values.iter().copied().collect();
+            self.whole = true;
+            self.entity = None;
             return;
         }
         if let Some(id) = e.entity
@@ -436,6 +445,7 @@ impl StatSheet {
         {
             if self.entity.is_some() {
                 self.values.clear();
+                self.whole = false;
             }
             self.entity = Some(id);
         }
@@ -801,6 +811,30 @@ impl Timeline {
         sheet
     }
 
+    /// The stats the change records from `from_ms` on changed: `EStat` id,
+    /// the value before (None when not read before), and now. Only the ones
+    /// those records name, so a sheet not read whole adds nothing unchanged.
+    pub fn stat_changes_since(&self, from_ms: i64) -> Vec<(u16, Option<i32>, i32)> {
+        let named: std::collections::BTreeSet<u16> = self
+            .stats
+            .iter()
+            .filter(|s| s.ms >= from_ms && !s.whole_sheet)
+            .flat_map(|s| s.values.iter().map(|&(id, _)| id))
+            .collect();
+        if named.is_empty() {
+            return Vec::new();
+        }
+        let (before, now) = (self.stat_sheet_at(from_ms - 1), self.stat_sheet_at(i64::MAX));
+        named
+            .into_iter()
+            .filter_map(|id| {
+                let after = *now.values.get(&id)?;
+                let was = before.values.get(&id).copied();
+                (was != Some(after)).then_some((id, was, after))
+            })
+            .collect()
+    }
+
     /// Your stats from `start_ms` to `end_ms`: the sheet at the start and
     /// the records in between. None when no stat record was read yet.
     pub fn fight_stats(&self, start_ms: i64, end_ms: i64) -> Option<FightStats> {
@@ -1110,6 +1144,34 @@ mod tests {
     }
 
     #[test]
+    fn a_sheet_of_more_than_127_stats_is_read() {
+        // As 2026-11-28's: `49 36 00 00 80 01`, 128 stats, the 8-byte tail.
+        let mut body = vec![0x49, 0x36, 0x00, 0x00, 0x80, 0x01];
+        for stat in 1..=128u16 {
+            body.extend(stat.to_le_bytes());
+            body.extend(i32::from(stat).to_le_bytes());
+        }
+        body.extend([0; STATS_TAIL]);
+        // The length counts itself: 782 + 2 = 784, `90 06`.
+        let mut packet = vec![0x90, 0x06];
+        packet.extend(body);
+        assert_eq!(packet.len(), 784);
+        let Some(Record::Stats { entity: None, values }) = parse(&packet) else { panic!("not read") };
+        assert_eq!((values.len(), values[127]), (128, (128, 128)));
+    }
+
+    #[test]
+    fn the_login_sheet_after_a_switch_is_kept_with_the_changes_after_it() {
+        let mut sheet = StatSheet::default();
+        sheet.apply(&StatEvent { ms: 0, entity: Some(1), whole_sheet: false, values: vec![(215, 300)] });
+        assert!(!sheet.whole);
+        sheet.apply(&StatEvent { ms: 1, entity: None, whole_sheet: true, values: vec![(1, 21), (215, 100)] });
+        sheet.apply(&StatEvent { ms: 2, entity: Some(2), whole_sheet: false, values: vec![(56, 74)] });
+        assert_eq!(sheet.values.into_iter().collect::<Vec<_>>(), vec![(1, 21), (56, 74), (215, 100)]);
+        assert_eq!((sheet.entity, sheet.whole), (Some(2), true));
+    }
+
+    #[test]
     fn a_record_cut_short_or_running_long_is_not_read() {
         let mut long = hex(BENEDICTION_ON);
         long.push(0);
@@ -1181,6 +1243,17 @@ mod tests {
         t.note(1_791_346_533_279, &hex("342b3888fd0213a502c5c49e09581b000000000000cefe9214a1010000fc7a0d6c47f6000242f9b6c7d97b2dc700c43d46"));
         let i = &t.all_instances()[0];
         assert_eq!((i.instance, i.caster, i.start_ms, i.server_end_ms), (293, 15740, 1_791_346_533_238, Some(1_791_346_540_238)));
+    }
+
+    #[test]
+    fn the_stats_a_change_moved_have_their_values_before_and_after() {
+        let mut t = Timeline::default();
+        t.note(1_000, &hex(STATS_ON));
+        t.note(5_000, &hex(STATS_OFF));
+        assert_eq!(t.stat_changes_since(4_800), [(65, Some(1900), 900), (76, Some(1000), 0), (379, Some(4100), 2100), (380, Some(2000), 0)]);
+        assert_eq!(t.stat_changes_since(6_000), []);
+        // Not read before the window: no value before.
+        assert_eq!(t.stat_changes_since(0)[0], (65, None, 900));
     }
 
     #[test]
