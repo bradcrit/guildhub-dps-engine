@@ -283,6 +283,26 @@ fn trigger(mods: u32, vk: u32) -> Option<String> {
         0x28 => "Down".into(),
         0x2D => "Insert".into(),
         0x2E => "Delete".into(),
+        0x7C..=0x87 => format!("F{}", vk - 0x6F),
+        0x60..=0x69 => format!("KP_{}", vk - 0x60),
+        0x6A => "KP_Multiply".into(),
+        0x6B => "KP_Add".into(),
+        0x6D => "KP_Subtract".into(),
+        0x6E => "KP_Decimal".into(),
+        0x6F => "KP_Divide".into(),
+        0x13 => "Pause".into(),
+        0x91 => "Scroll_Lock".into(),
+        0xBA => "semicolon".into(),
+        0xBB => "equal".into(),
+        0xBC => "comma".into(),
+        0xBD => "minus".into(),
+        0xBE => "period".into(),
+        0xBF => "slash".into(),
+        0xC0 => "grave".into(),
+        0xDB => "bracketleft".into(),
+        0xDC => "backslash".into(),
+        0xDD => "bracketright".into(),
+        0xDE => "apostrophe".into(),
         _ => return None,
     };
     let mut parts: Vec<&str> = Vec::new();
@@ -658,6 +678,11 @@ mod tests {
         assert_eq!(trigger(0x0002 | 0x0001, 0x26).as_deref(), Some("CTRL+ALT+Up"));
         assert_eq!(trigger(0x0002 | 0x0004, 0x74).as_deref(), Some("CTRL+SHIFT+F5"));
         assert_eq!(trigger(0x0008, 0x31).as_deref(), Some("LOGO+1"));
-        assert_eq!(trigger(0x0002, 0xBA), None);
+        assert_eq!(trigger(0x0002, 0xBA).as_deref(), Some("CTRL+semicolon"));
+        assert_eq!(trigger(0x0001, 0x61).as_deref(), Some("ALT+KP_1"));
+        assert_eq!(trigger(0, 0x7C).as_deref(), Some("F13"));
+        assert_eq!(trigger(0, 0xDC).as_deref(), Some("backslash"));
+        // A key Settings won't save (Print Screen): no suggestion.
+        assert_eq!(trigger(0x0002, 0x2C), None);
     }
 }
