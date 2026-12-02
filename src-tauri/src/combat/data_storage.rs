@@ -12,7 +12,7 @@ use crate::combat::death_recap::{self, DeathRecaps};
 use crate::combat::kda::{Kda, KdaEvent, Kind as KdaKind};
 use crate::combat::stagger::{End, Outcome, StaggerHit, StaggerLog, StaggerWindow};
 
-use crate::capture::objects::{is_hidden_cube, ObjectRecord, HIDDEN_CUBE_KEY};
+use crate::capture::objects::{is_hidden_cube, is_large_hidden_cube, ObjectRecord, HIDDEN_CUBE_KEY};
 use crate::capture::positions::{Position, Spotted};
 use crate::capture::resources::{self, Resources};
 use crate::capture::skill_casts;
@@ -689,6 +689,8 @@ pub struct HiddenCube {
     pub age_ms: Option<i64>,
     /// Someone is opening it: Some(true) you, Some(false) someone else.
     pub opening_by_you: Option<bool>,
+    /// A Large Hidden Cube (five keys an open).
+    pub large: bool,
 }
 
 /// Your spot as best known (`DataStorage::self_fix`).
@@ -722,6 +724,7 @@ struct CubeInRange {
     created_ms: Option<i64>,
     /// Who started to open it, and whether that is you.
     opening: Option<(i32, bool)>,
+    large: bool,
 }
 
 /// A field boss's HP for the sender (`take_boss_hp`).
@@ -1940,8 +1943,9 @@ impl DataStorage {
                 if is_hidden_cube(code) {
                     // Every cube, so a log tells whether the game sent it.
                     let age = created_ms.map_or(String::new(), |at| format!(", there for {} s", (now_ms() - at).max(0) / 1000));
-                    tracing::info!("Hidden Cube {id} in range ({}{age})", away(&pos));
-                    inner.hidden_cubes.insert(id, CubeInRange { pos, created_ms, opening: None });
+                    let large = is_large_hidden_cube(code);
+                    tracing::info!("{} {id} in range ({}{age})", if large { "Large Hidden Cube" } else { "Hidden Cube" }, away(&pos));
+                    inner.hidden_cubes.insert(id, CubeInRange { pos, created_ms, opening: None, large });
                 } else if inner.object_codes_logged.insert(code) {
                     // Each other code once a map: an object not known yet
                     // (the Elyos cube) shows up by where it stands.
@@ -2017,6 +2021,7 @@ impl DataStorage {
                 spot: me.map(|me| (me.metres_to(&cube.pos), (cube.pos.z - me.z) / 100.0)),
                 age_ms: cube.created_ms.map(|at| (now - at).max(0)),
                 opening_by_you: cube.opening.map(|(_, you)| you),
+                large: cube.large,
             })
             .collect();
         let far = |c: &HiddenCube| c.spot.map_or(f32::MAX, |s| s.0);

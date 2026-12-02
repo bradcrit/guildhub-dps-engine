@@ -146,7 +146,7 @@
 //! (`[{"npc","x","y","at"}]`) are the mobs in sight that died in the last
 //! MOB_KILLS_SHOWN_MS, where (same metres) and when (unix ms) — the pet
 //! tracker's respawn timers.
-//! `cubes` (`{"cubes":[{"metres","above","age","opening"}],"opened"}`) on
+//! `cubes` (`{"cubes":[{"metres","above","age","opening","large"}],"opened"}`) on
 //! every change and once on connecting: the Hidden Cubes in range
 //! (`capture::objects`), closest first, from when the game sends one until it
 //! goes out of range, is opened or a zone load. `metres` is how far it is on
@@ -861,7 +861,7 @@ impl Engine {
                 // Whole minutes past the first: the JSON changes only that often.
                 let age = cube.age_ms.map(|ms| if ms < 60_000 { 0 } else { ms / 60_000 * 60 });
                 let opening = cube.opening_by_you.map(|you| if you { "you" } else { "other" });
-                serde_json::json!({ "metres": metres, "above": above, "age": age, "opening": opening })
+                serde_json::json!({ "metres": metres, "above": above, "age": age, "opening": opening, "large": cube.large })
             })
             .collect();
         serde_json::json!({ "cubes": cubes, "opened": self.storage.cubes_opened() }).to_string()

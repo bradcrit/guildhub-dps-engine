@@ -40,12 +40,25 @@ use super::stream_processor::read_varint;
 /// captures) and 1301200 (`E_D1_HiddenCube_02`, by the game data's names).
 pub const HIDDEN_CUBES: &[u32] = &[1_200_039, 1_200_040, 1_200_041, 1_301_199, 1_301_200];
 
+/// The Large Hidden Cubes (five keys an open, new 2026-12): 1301466 in
+/// Altgard, opened with five keys in our capture of 2026-12-02 11:08 — the
+/// open's `3A 36` says the key with count 1 all the same, the key stack went
+/// to 0 (`1B 56` 02), and the reward came as ~45 single stack changes rather
+/// than a `15 57` list. The Elyos side's code isn't known yet (the engine
+/// logs it as "Object … used up" right before such a reward).
+pub const LARGE_HIDDEN_CUBES: &[u32] = &[1_301_466];
+
 /// The item a Hidden Cube's open takes: its key.
 pub const HIDDEN_CUBE_KEY: u32 = 630_900_003;
 
 /// Whether an object code is a Hidden Cube's.
 pub fn is_hidden_cube(code: u32) -> bool {
-    HIDDEN_CUBES.contains(&code)
+    HIDDEN_CUBES.contains(&code) || is_large_hidden_cube(code)
+}
+
+/// Whether an object code is a Large Hidden Cube's (five keys).
+pub fn is_large_hidden_cube(code: u32) -> bool {
+    LARGE_HIDDEN_CUBES.contains(&code)
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -165,6 +178,7 @@ mod tests {
         assert!(is_hidden_cube(1_301_199) && is_hidden_cube(1_200_039) && is_hidden_cube(1_200_041));
         // Other objects of either side, and the wrong guess.
         assert!(!is_hidden_cube(1_300_865) && !is_hidden_cube(1_200_865) && !is_hidden_cube(1_201_199));
+        assert!(is_hidden_cube(1_301_466) && is_large_hidden_cube(1_301_466) && !is_large_hidden_cube(1_301_199));
     }
 
     #[test]
