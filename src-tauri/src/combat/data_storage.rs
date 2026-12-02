@@ -679,6 +679,14 @@ const BOSS_HP_KEEP_ALIVE_MS: i64 = 60_000;
 /// out of range, or left alone until it recovered).
 const RESET_RISE: u8 = 5;
 
+/// At most this many cube codes are learnt (a stray key open can't grow it without end).
+const MAX_LEARNED_CUBE_CODES: usize = 32;
+
+/// A Hidden Cube's code: a known one (`capture::objects`) or one learnt.
+fn is_cube_code(inner: &Inner, code: u32) -> bool {
+    is_hidden_cube(code) || inner.learned_cube_codes.contains(&code)
+}
+
 /// A Hidden Cube in range, as `DataStorage::hidden_cubes` tells it.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct HiddenCube {
@@ -1212,6 +1220,11 @@ struct Inner {
     hidden_cubes: HashMap<i32, CubeInRange>,
     /// The Hidden Cubes you opened (a key used) since the engine started.
     cubes_opened: u32,
+    /// Object codes learnt to be Hidden Cubes beyond HIDDEN_CUBES: an object
+    /// anyone opened with a Hidden Cube Key (the Elyos Large Hidden Cube, and
+    /// any the game adds) — kept for the next session (`learned_cube_codes_since`).
+    learned_cube_codes: HashSet<u32>,
+    learned_cube_seq: u64,
     /// Every object in range: entity -> (code, spot), and the codes logged on
     /// this map — to find an object's code from a log (`note_object`).
     objects_in_range: HashMap<i32, (u32, Position)>,
@@ -1523,6 +1536,8 @@ impl DataStorage {
                 entity_positions: HashMap::new(),
                 hidden_cubes: HashMap::new(),
                 cubes_opened: 0,
+                learned_cube_codes: HashSet::new(),
+                learned_cube_seq: 0,
                 objects_in_range: HashMap::new(),
                 gathered_nodes: VecDeque::new(),
                 gathering_since: None,
@@ -1940,7 +1955,7 @@ impl DataStorage {
         match record {
             ObjectRecord::InRange(id, code, pos, created_ms) => {
                 note_came_in(&mut inner, code, pos, created_ms);
-                if is_hidden_cube(code) {
+                if is_cube_code(&inner, code) {
                     // Every cube, so a log tells whether the game sent it.
                     let age = created_ms.map_or(String::new(), |at| format!(", there for {} s", (now_ms() - at).max(0) / 1000));
                     let large = is_large_hidden_cube(code);
@@ -1957,7 +1972,7 @@ impl DataStorage {
                 let by_you = inner.local_player_id == Some(actor as i64);
                 if by_you {
                     note_at_object(&mut inner, id);
-                    if let Some(&(code, _)) = inner.objects_in_range.get(&id).filter(|(code, _)| !is_hidden_cube(*code)) {
+                    if let Some(&(code, _)) = inner.objects_in_range.get(&id).filter(|(code, _)| !is_cube_code(&inner, *code)) {
                         if inner.gathering_since.is_none() {
                             inner.gathering_since = Some(now_ms());
                             tracing::info!("Gathering started (node {code})");
@@ -1979,7 +1994,20 @@ impl DataStorage {
                 if by_you {
                     note_at_object(&mut inner, id);
                 }
-                // The key says a cube even where its code isn't known (yet).
+                // The key says a cube even where its code isn't known (yet):
+                // learn the code, and the others of it in range are cubes too.
+                if item == HIDDEN_CUBE_KEY {
+                    if let Some(code) = inner.objects_in_range.get(&id).map(|&(code, _)| code).filter(|&code| !is_cube_code(&inner, code)) {
+                        if inner.learned_cube_codes.len() < MAX_LEARNED_CUBE_CODES && inner.learned_cube_codes.insert(code) {
+                            inner.learned_cube_seq += 1;
+                            tracing::info!("Hidden Cube code {code} learnt (opened with a key, map {:?})", inner.current_map_id);
+                            let more: Vec<_> = inner.objects_in_range.iter().filter(|&(&other, &(c, _))| c == code && other != id).map(|(&other, &(_, pos))| (other, pos)).collect();
+                            for (other, pos) in more {
+                                inner.hidden_cubes.insert(other, CubeInRange { pos, created_ms: None, opening: None, large: false });
+                            }
+                        }
+                    }
+                }
                 if item == HIDDEN_CUBE_KEY && by_you {
                     inner.cubes_opened += 1;
                     let code = inner.objects_in_range.get(&id).map(|&(code, _)| code);
@@ -2032,6 +2060,25 @@ impl DataStorage {
     /// The Hidden Cubes you opened (a key used) since the engine started.
     pub fn cubes_opened(&self) -> u32 {
         self.inner.read().cubes_opened
+    }
+
+    /// The cube codes learnt (see `learned_cube_codes`), when any came since
+    /// `seq`: (the new seq, all of them) — to keep for the next session.
+    pub fn learned_cube_codes_since(&self, seq: u64) -> Option<(u64, Vec<u32>)> {
+        let inner = self.inner.read();
+        (inner.learned_cube_seq != seq).then(|| {
+            let mut codes: Vec<_> = inner.learned_cube_codes.iter().copied().collect();
+            codes.sort_unstable();
+            (inner.learned_cube_seq, codes)
+        })
+    }
+
+    /// The cube codes kept from an earlier session (`learned_cube_codes_since`).
+    pub fn set_learned_cube_codes(&self, codes: Vec<u32>) {
+        let mut inner = self.inner.write();
+        for code in codes.into_iter().filter(|&c| c != 0 && !is_hidden_cube(c)).take(MAX_LEARNED_CUBE_CODES) {
+            inner.learned_cube_codes.insert(code);
+        }
     }
 
     /// Your last known spot and how long ago it was told (ms).
@@ -6547,6 +6594,36 @@ mod tests {
         storage.note_zone_change();
         assert_eq!(storage.gathering_since(), None);
         crate::clock::set_override(None);
+    }
+
+    #[test]
+    fn a_cube_code_is_learnt_from_a_key_open() {
+        let storage = DataStorage::new();
+        let spot = Position { x: 100_000.0, y: 0.0, z: 15_000.0 };
+        storage.set_local_player_id(Some(14159));
+        // An unknown object (an Elyos Large Hidden Cube, say) and another of its code.
+        storage.note_object(ObjectRecord::InRange(90, 1_200_777, spot, None));
+        storage.note_object(ObjectRecord::InRange(91, 1_200_777, spot, None));
+        assert!(storage.hidden_cubes(60_000).is_empty());
+        // Gathered without a key: nothing learnt.
+        storage.note_object(ObjectRecord::Opened(90, 999, 0));
+        assert_eq!(storage.learned_cube_codes_since(0), None);
+        // Someone opens it with a key: the code is a cube's, the other one in range too.
+        storage.note_object(ObjectRecord::Opened(90, 999, HIDDEN_CUBE_KEY));
+        assert_eq!(storage.learned_cube_codes_since(0), Some((1, vec![1_200_777])));
+        storage.note_object(ObjectRecord::Gone(90, true));
+        assert_eq!(storage.hidden_cubes(60_000).len(), 1);
+        assert_eq!(storage.cubes_opened(), 0);
+        // A known cube's code isn't learnt again; a new session starts knowing it.
+        storage.note_object(ObjectRecord::InRange(92, 1_301_199, spot, None));
+        storage.note_object(ObjectRecord::Opened(92, 14159, HIDDEN_CUBE_KEY));
+        assert_eq!(storage.learned_cube_codes_since(1), None);
+        assert_eq!(storage.cubes_opened(), 1);
+        let next = DataStorage::new();
+        next.set_learned_cube_codes(vec![1_200_777, 1_301_199, 0]);
+        next.note_object(ObjectRecord::InRange(93, 1_200_777, spot, None));
+        assert_eq!(next.hidden_cubes(60_000).len(), 1);
+        assert_eq!(next.learned_cube_codes_since(0), None);
     }
 
     #[test]

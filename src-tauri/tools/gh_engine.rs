@@ -279,6 +279,10 @@ const CUBE_POS_MAX_AGE_MS: i64 = 5_000;
 /// starts knowing them. Written at most this often, when it learnt more.
 const SIGHT_RADII_FILE: &str = "sight_radii.json";
 const SIGHT_RADII_SAVE_EVERY: Duration = Duration::from_secs(60);
+/// Object codes learnt to be Hidden Cubes (opened with a key, beyond the
+/// known ones: `DataStorage::learned_cube_codes_since`), kept for the next
+/// session in `<data-dir>/cube_codes.json` (`[code, …]`), written when one is learnt.
+const CUBE_CODES_FILE: &str = "cube_codes.json";
 /// How often field boss HP is looked at: only bosses whose percent moved
 /// go out, so a fight shows live on the radar without idle traffic.
 const BOSS_HP_EVERY: Duration = Duration::from_secs(1);
@@ -1356,6 +1360,10 @@ async fn run(args: Args, token: String) -> std::process::ExitCode {
     if let Some(radii) = std::fs::read_to_string(&sight_radii_path).ok().and_then(|text| serde_json::from_str(&text).ok()) {
         storage.set_sight_radii(radii);
     }
+    let cube_codes_path = args.data_dir.join(CUBE_CODES_FILE);
+    if let Some(codes) = std::fs::read_to_string(&cube_codes_path).ok().and_then(|text| serde_json::from_str(&text).ok()) {
+        storage.set_learned_cube_codes(codes);
+    }
     let ping = Arc::new(PingTracker::with_perf_clock(platform::clock::perf_clock()));
     let port_detector = Arc::new(CombatPortDetector::new());
     let calculator = DpsCalculator::new(storage.clone(), skills.clone(), npcs.clone(), ping.clone());
@@ -1651,6 +1659,7 @@ async fn run(args: Args, token: String) -> std::process::ExitCode {
             let mut map_seq = 0u64;
             let mut last_hp = std::time::Instant::now();
             let (mut sight_seq, mut sight_saved) = (0u64, std::time::Instant::now());
+            let mut cube_codes_seq = 0u64;
             // (server, map) -> when sent, and what it said.
             let mut maps_sent: HashMap<(u16, u32), (i64, String)> = HashMap::new();
             loop {
@@ -1676,6 +1685,13 @@ async fn run(args: Args, token: String) -> std::process::ExitCode {
                 let cubes = engine.cubes_json();
                 if **engine.cubes.borrow() != *cubes {
                     engine.cubes.send_replace(Arc::from(cubes));
+                }
+                // Cube codes learnt, for the next session (CUBE_CODES_FILE).
+                if let Some((seq, codes)) = engine.storage.learned_cube_codes_since(cube_codes_seq) {
+                    cube_codes_seq = seq;
+                    if let Ok(text) = serde_json::to_string(&codes) {
+                        let _ = std::fs::write(&cube_codes_path, text);
+                    }
                 }
                 // How far each mob leaves sight, for the next session (SIGHT_RADII_FILE).
                 if sight_saved.elapsed() >= SIGHT_RADII_SAVE_EVERY {
