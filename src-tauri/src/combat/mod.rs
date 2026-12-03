@@ -8,6 +8,7 @@ pub mod fight_track;
 pub mod kda;
 pub mod nearby_players;
 pub mod ping_tracker;
+pub mod ranking_points;
 pub mod skill_timers;
 pub mod stagger;
 

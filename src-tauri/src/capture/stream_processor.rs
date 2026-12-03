@@ -323,6 +323,7 @@ impl StreamProcessor {
         self.parse_daily_duty_packet(packet);
         self.parse_shop_and_craft_packet(packet);
         self.parse_kinah_and_abyss_points_packet(packet);
+        self.parse_ranking_points_packet(packet);
         self.parse_arena_roster_packet(packet);
         self.parse_stagger_gauge_packet(packet);
         self.parse_self_stats_packet(packet);
@@ -871,6 +872,26 @@ impl StreamProcessor {
                 }
             }
             _ => {}
+        }
+    }
+
+    // ===== RANKING POINTS (73 E2) =====
+
+    /// Your ranking points (`combat::ranking_points`), sent as they change:
+    /// `00 <total u64>`. As mgauna-ar/aion2-combat-meter (MIT) found it.
+    fn parse_ranking_points_packet(&self, packet: &[u8]) {
+        let length_info = read_varint(packet, 0);
+        if length_info.length <= 0 {
+            return;
+        }
+        let offset = length_info.length as usize;
+        if packet.get(offset..offset + 2) != Some(&[0x73, 0xE2]) {
+            return;
+        }
+        let body = packet.get(offset + 2..).unwrap_or_default();
+        if let Some(total) = ranking_points_body(body) {
+            let now = self.override_timestamp.unwrap_or_else(crate::clock::now_ms);
+            self.data_storage.note_ranking_points(total, now);
         }
     }
 
@@ -1540,6 +1561,11 @@ impl StreamProcessor {
                 }
                 if let Some(cp) = self_combat_power(data.get(after..).unwrap_or_default()).or(record.combat_power) {
                     self.data_storage.note_self_combat_power(&sanitized, cp);
+                }
+                if let Some(total) = record.ranking_points {
+                    let now = self.override_timestamp.unwrap_or_else(crate::clock::now_ms);
+                    tracing::debug!("self record: ranking points {total}");
+                    self.data_storage.note_self_ranking_points(&sanitized, total, now);
                 }
             } else {
                 tracing::debug!("player record: '{}' -> entity {}", sanitized, id);
@@ -4258,6 +4284,51 @@ struct MaskedRecord {
     profile: Option<(u16, Option<JobClass>)>,
     /// Your combat power, in a self record — see `self_record_combat_power`.
     combat_power: Option<i64>,
+    /// Your ranking points, in a self record — see `self_record_ranking_points`.
+    ranking_points: Option<u64>,
+}
+
+/// `73 E2`'s body: `00 <total u64>`, nothing after.
+fn ranking_points_body(body: &[u8]) -> Option<u64> {
+    if body.len() != 9 || body[0] != 0 {
+        return None;
+    }
+    let total = u64::from_le_bytes(body[1..].try_into().unwrap());
+    (total <= crate::combat::ranking_points::MAX_TOTAL).then_some(total)
+}
+
+/// Your ranking points in your self record whose opcode is at `opcode_at`:
+/// the u64 after the one `f4 cb 1f` tag in the record's last 256 bytes,
+/// 150 to 185 bytes from its end in every own record of
+/// mgauna-ar/aion2-combat-meter's captures (MIT, 2026-12-03), where it
+/// matched the `73 E2` before it. The record's end from its length varint
+/// right before the opcode; None where that doesn't frame it (a self
+/// record inside a `1d 37` one), or there's no such tag, or more than one.
+fn self_record_ranking_points(data: &[u8], opcode_at: usize) -> Option<u64> {
+    const TAG: [u8; 3] = [0xF4, 0xCB, 0x1F];
+    const WINDOW: usize = 256;
+    let end = (1..=3usize).find_map(|n| {
+        let at = opcode_at.checked_sub(n)?;
+        let len = read_varint(data, at);
+        if len.length != n as i32 {
+            return None;
+        }
+        let end = at + super::framing::frame_size(len.value, len.length)?;
+        (end <= data.len() && end > opcode_at + 2).then_some(end)
+    })?;
+    let record = &data[opcode_at..end];
+    let window = &record[record.len().saturating_sub(WINDOW)..];
+    let mut tags = (0..window.len().saturating_sub(2)).filter(|&i| window[i..i + 3] == TAG);
+    let at = tags.next()?;
+    if tags.next().is_some() {
+        return None;
+    }
+    let from_end = window.len() - at;
+    if !(140..=200).contains(&from_end) {
+        return None;
+    }
+    let total = u64::from_le_bytes(window.get(at + 3..at + 11)?.try_into().ok()?);
+    (total <= crate::combat::ranking_points::MAX_TOTAL).then_some(total)
 }
 
 /// Your combat power in your self record (`33 36`), searched from its name
@@ -4377,7 +4448,7 @@ fn masked_records(data: &[u8]) -> Vec<MaskedRecord> {
         // and keeping the previous character's name would be wrong.
         if is_self && is_placeholder_name(raw) {
             i = field.end;
-            out.push(MaskedRecord { id: id.value, field, name: None, profile: None, combat_power: None });
+            out.push(MaskedRecord { id: id.value, field, name: None, profile: None, combat_power: None, ranking_points: None });
             continue;
         }
         // The whole field must be one clean name; otherwise we landed
@@ -4401,8 +4472,9 @@ fn masked_records(data: &[u8]) -> Vec<MaskedRecord> {
             None
         };
         let combat_power = if is_self { self_record_combat_power(data, field.end) } else { None };
+        let ranking_points = if is_self { self_record_ranking_points(data, i) } else { None };
         i = field.end;
-        out.push(MaskedRecord { id: id.value, field, name: Some(sanitized), profile, combat_power });
+        out.push(MaskedRecord { id: id.value, field, name: Some(sanitized), profile, combat_power, ranking_points });
     }
     out
 }
@@ -5143,6 +5215,41 @@ mod tests {
         let mut differs = bradcrit.clone();
         differs[15] = 0xDC;
         assert_eq!(self_record_combat_power(&differs, 0), None);
+    }
+
+    /// `73 E2`: a 00, then the total; anything else is not it.
+    #[test]
+    fn ranking_points_from_73_e2() {
+        let body = |lead: u8, total: u64| [vec![lead], total.to_le_bytes().to_vec()].concat();
+        assert_eq!(ranking_points_body(&body(0, 2_562_734)), Some(2_562_734));
+        assert_eq!(ranking_points_body(&body(1, 2_562_734)), None);
+        assert_eq!(ranking_points_body(&[body(0, 5), vec![0]].concat()), None);
+        assert_eq!(ranking_points_body(&body(0, crate::combat::ranking_points::MAX_TOTAL + 1)), None);
+    }
+
+    /// A self record framed by its length: the u64 after its one tag, 160
+    /// bytes from its end; with a second tag, or unframed, none.
+    #[test]
+    fn ranking_points_in_the_self_record() {
+        let record = |tags: usize| {
+            let mut body = vec![0x33, 0x36];
+            body.extend(vec![0x11; 400]);
+            for _ in 1..tags {
+                body.extend([0xF4, 0xCB, 0x1F, 0x22]);
+            }
+            body.extend([0xF4, 0xCB, 0x1F]);
+            body.extend(123_456u64.to_le_bytes());
+            body.extend(vec![0x22; 149]);
+            let len = super::super::framing::length_value(body.len());
+            let mut out = vec![(len & 0x7F) as u8 | 0x80, (len >> 7) as u8];
+            out.extend(body);
+            out
+        };
+        assert_eq!(self_record_ranking_points(&record(1), 2), Some(123_456));
+        assert_eq!(self_record_ranking_points(&record(2), 2), None);
+        // Cut short: the length says more than there is.
+        let cut = record(1);
+        assert_eq!(self_record_ranking_points(&cut[..cut.len() - 1], 2), None);
     }
 
     #[test]

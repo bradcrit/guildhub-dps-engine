@@ -75,7 +75,10 @@
 //! skill, everyone's damage and how many others hit them, in the 15 s before);
 //! `abyssPoints` the Abyss Points you gained lately (`{"at","amount"}`, oldest
 //! first: each rise of the total the game sends, from any source — not the
-//! first total after a start or a character switch); `arena` the last arena
+//! first total after a start or a character switch); `rankingPoints` your
+//! ranking points (`{"total","changes":[{"at","change","total"}]}`, oldest
+//! first: the total null before the game sent it, each change + for a kill,
+//! - for a death; `combat::ranking_points`); `arena` the last arena
 //! match (`{"map","enteredAt","leftAt","finished","team","opponent":{"name",
 //! "class","itemLevel","combatPower","serverId"},"won","lost","rounds":[{"start","end",
 //! "winner","dealt","taken"}],"myTeam","players":[{"name","team","class",
@@ -1181,7 +1184,13 @@ impl Engine {
             .into_iter()
             .filter_map(|e| (e.kind == KdaKind::Points).then(|| serde_json::json!({ "at": e.at, "amount": e.amount })))
             .collect();
-        serde_json::json!({ "players": players, "abyss": self.storage.in_abyss(), "death": death, "kills": kills, "abyssPoints": abyss_points, "arena": self.arena_json() })
+        // Ranking points (`combat::ranking_points`): the total and each change of it.
+        let (ranking_total, ranking_changes) = self.storage.ranking_points();
+        let ranking_points = serde_json::json!({
+            "total": ranking_total,
+            "changes": ranking_changes.iter().map(|c| serde_json::json!({ "at": c.at, "change": c.change, "total": c.total })).collect::<Vec<_>>(),
+        });
+        serde_json::json!({ "players": players, "abyss": self.storage.in_abyss(), "death": death, "kills": kills, "abyssPoints": abyss_points, "rankingPoints": ranking_points, "arena": self.arena_json() })
             .to_string()
     }
 

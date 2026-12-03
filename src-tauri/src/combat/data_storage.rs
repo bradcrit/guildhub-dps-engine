@@ -1109,6 +1109,8 @@ pub struct DataStorage {
     flight_powers: Mutex<crate::capture::flight_power::FlightPowers>,
     /// Your kills, assists and deaths (see `combat::kda`). Its own lock.
     kda: Mutex<Kda>,
+    /// Your ranking points (see `combat::ranking_points`). Its own lock.
+    ranking_points: Mutex<crate::combat::ranking_points::RankingPoints>,
     /// The entity you selected (Tab or a click; `34 38`), None after Esc
     /// (`34 38` with id 0) or a zone load. Its own lock.
     selected_target: Mutex<Option<i32>>,
@@ -1699,6 +1701,7 @@ impl DataStorage {
             black_markets: Mutex::new(Default::default()),
             flight_powers: Mutex::new(Default::default()),
             kda: Mutex::new(Kda::default()),
+            ranking_points: Mutex::new(Default::default()),
             selected_target: Mutex::new(None),
         }
     }
@@ -4486,6 +4489,23 @@ impl DataStorage {
     /// count to ask with next time; None when there are none.
     pub fn kda_since(&self, seq: u64) -> Option<(u64, Vec<KdaEvent>)> {
         self.kda.lock().since(seq)
+    }
+
+    /// Your ranking points as the game just sent them (`73 E2`).
+    pub fn note_ranking_points(&self, total: u64, at: i64) {
+        tracing::debug!("Ranking points: {total}");
+        self.ranking_points.lock().total_sent(total, at);
+    }
+
+    /// Your ranking points in your self record (`33 36`) of `owner`.
+    pub fn note_self_ranking_points(&self, owner: &str, total: u64, at: i64) {
+        self.ranking_points.lock().self_record(owner, total, at);
+    }
+
+    /// Your ranking points: the total as last seen and its changes kept, oldest first.
+    pub fn ranking_points(&self) -> (Option<u64>, Vec<crate::combat::ranking_points::Change>) {
+        let rp = self.ranking_points.lock();
+        (rp.total(), rp.changes())
     }
 
     /// The death recaps made since `seq` was read, and the count to ask with
