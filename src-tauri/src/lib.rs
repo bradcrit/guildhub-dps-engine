@@ -42,6 +42,8 @@ mod tray;
 #[cfg(feature = "online")]
 mod boss_report;
 #[cfg(feature = "online")]
+mod feedback;
+#[cfg(feature = "online")]
 mod update_check;
 #[cfg(feature = "online")]
 mod supply_report;
@@ -62,6 +64,8 @@ pub mod character_sheets;
 pub mod share;
 #[cfg(feature = "online")]
 pub mod stream_overlay;
+#[cfg(feature = "online")]
+pub mod backup;
 #[cfg(feature = "desktop")]
 mod npcap_setup;
 
@@ -69,6 +73,10 @@ mod npcap_setup;
 mod app;
 #[cfg(feature = "desktop")]
 mod fp_pin;
+#[cfg(feature = "desktop")]
+mod damage_numbers;
+#[cfg(feature = "desktop")]
+mod game_menus;
 #[cfg(feature = "desktop")]
 mod layout;
 #[cfg(feature = "desktop")]

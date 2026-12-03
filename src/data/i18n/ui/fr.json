@@ -1,7 +1,7 @@
 {
   "header": {
     "title": "A2Tools DPS Meter",
-"pluginDock": "Dock des plugins",
+    "pluginDock": "Dock des plugins",
     "display": {
       "dps": "DPS",
       "total": "DGT",
@@ -447,6 +447,7 @@
     "showDpsSuffix": "Ajouter /s au DPS",
     "autoHideMeter": "Masquer quand AION2 n'est pas au premier plan",
     "hideWhenGameClosed": "Masquer le compteur quand AION2 est fermé",
+    "hideForGameMenus": "Masquer les superpositions quand un menu du jeu est ouvert",
     "closeWithGame": "Fermer le compteur quand AION2 se ferme",
     "hideWhenSolo": "Afficher seulement en groupe",
     "hideOutOfCombat": {
@@ -490,7 +491,13 @@
       "reconnecting": "Reconnexion au meter…",
       "player": "Joueur",
       "displayName": "Ton nom en stream",
-      "displayNamePlaceholder": "Nom de ton personnage"
+      "displayNamePlaceholder": "Nom de ton personnage",
+      "sources": "Autres sources navigateur",
+      "sourcesHelp": "Chaque élément que le compteur affiche par-dessus le jeu a sa propre URL. La disposition complète les montre tous là où ils se trouvent à l'écran : donnez à cette source la taille de votre capture du jeu et placez-la par-dessus.",
+      "sourceLayout": "Disposition complète (étirée sur le jeu)",
+      "sourceFpPin": "Repère de puissance de vol",
+      "sourceDamageNumbers": "Nombres flottants",
+      "sourceWidget": "Widget : {name}"
     },
     "version": "Version",
     "update": {
@@ -560,6 +567,7 @@
       }
     },
     "textureOffset": "Décaler les textures",
+    "textureMine": "Seulement sur ma barre",
     "barTexture": {
       "label": "Texture des barres",
       "supportersOnly": "Pour les soutiens : connectez-vous ci-dessus, dans Compte A2 Tools, pour l'utiliser.",
@@ -644,7 +652,9 @@
       "restoreDefaults": "Rétablir par défaut",
       "hint": "Cliquez sur un raccourci, puis appuyez sur 1 à 3 touches. Échap annule.",
       "lock": "Verrouiller/déverrouiller l'overlay",
-      "openDesktop": "Raccourcis du bureau"
+      "openDesktop": "Raccourcis du bureau",
+      "pluginsGroup": "Plugins",
+      "clear": "Effacer"
     },
     "defaultMeterMode": {
       "label": "Mode de cible au démarrage"
@@ -669,6 +679,12 @@
       "label": "Limite de temps d'entraînement",
       "options": {
         "off": "Aucune limite"
+      }
+    },
+    "trainAutoReset": {
+      "label": "Réinitialisation auto du mode entraînement",
+      "options": {
+        "off": "Désactivée"
       }
     },
     "historyLimit": {
@@ -742,8 +758,10 @@
       "partyStat": "Le nombre à côté du nom de chaque joueur, dans le compteur et dans les détails. Seuls les membres de votre groupe en ont un.",
       "barTexture": "Un motif sur les barres du compteur. Un merci pour votre soutien à A2 Tools.",
       "textureOffset": "Chaque barre commence sa texture à un endroit différent, pour qu'elles ne se ressemblent pas toutes.",
+      "textureMine": "Seule votre barre porte la texture ; celles des autres restent unies.",
       "trainingMode": "En mode entraînement, quels mannequins la fenêtre Détails affiche : tous ensemble, ou seulement celui que tu frappes le plus.",
       "trainTimeLimit": "En mode Entraînement, les coups sur les mannequins comptent pendant cette durée après votre premier. Le compteur s'arrête ensuite jusqu'à ce que vous appuyiez sur Actualiser, qui relance le temps.",
+      "trainAutoReset": "En mode entraînement, frapper de nouveau un mannequin d'entraînement après ce délai sans en frapper commence un nouveau combat. Le dernier combat reste affiché jusque-là.",
       "historyLimit": "Le nombre de combats gardés dans l'historique. Les plus anciens sont supprimés quand de nouveaux sont enregistrés, sauf ceux qui détiennent un record personnel. Un combat fait environ 70 Ko, donc 5 000 environ 350 Mo. Baisser la limite supprime au prochain enregistrement les combats les plus anciens au-delà.",
       "allTargetsWindow": "En mode Toutes les cibles, le compteur additionne chaque cible touchée dans ce délai avant le dernier coup.",
       "updateRate": "À quelle fréquence les chiffres du compteur se rafraîchissent. Plus rapide affiche les coups plus tôt mais utilise plus de CPU.",
@@ -755,6 +773,7 @@
       "showMeter": "Désactivé : seuls vos plugins s'affichent. Le meter continue d'enregistrer les combats et de les envoyer en arrière-plan. Réaffichez-le ici, avec le raccourci afficher/masquer, ou avec le bouton meter d'une fenêtre de plugin.",
       "clearOnZone": "Quand le dernier combat quitte le compteur après un changement de zone. Chaque combat reste dans l'Historique dans tous les cas.",
       "hideWhenGameClosed": "Le compteur se masque quand le jeu n'est pas lancé et réapparaît à son démarrage.",
+      "hideForGameMenus": "Le compteur et toutes les superpositions se masquent tant qu’un menu du jeu, l’inventaire ou la carte est ouvert, et reviennent à la fermeture. Maintenir Alt pour le curseur les masque aussi.",
       "closeWithGame": "Le compteur se ferme de lui-même environ 10 secondes après AION2. Lancé avant le jeu, il l'attend.",
       "hidePins": "Le raccourci ci-dessus masque aussi les icônes et épingles des plugins, en plus de leurs fenêtres et du dock. Les nouvelles restent masquées jusqu'au prochain appui.",
       "hideWhenSolo": "Le compteur se masque tant que vous n'êtes pas en groupe et réapparaît quand vous en rejoignez un. Le raccourci Afficher/Masquer le fait toujours apparaître.",
@@ -825,6 +844,7 @@
       "showMeter": "Afficher le compteur",
       "hideClosed": "Masquer quand AION2 est fermé",
       "hideUnfocused": "Masquer quand AION2 n'est pas au premier plan",
+      "hideInMenus": "Masquer quand les menus du jeu sont ouverts (avec le compteur)",
       "inDock": "Dans le dock des plugins (désactivé : sa propre fenêtre)",
       "search": "Rechercher",
       "noMatch": "Aucun plugin ne correspond.",
@@ -838,6 +858,7 @@
       "permStats": "Voir les statistiques de votre personnage, comme la réduction du temps de recharge",
       "permInventory": "Voir les objets du sac et de l'entrepôt personnel de votre personnage",
       "permScreenshot": "Faire des captures de sa propre fenêtre, dans le presse-papiers et votre dossier de captures",
+      "permHotkeys": "Utiliser les raccourcis que vous lui attribuez dans Paramètres → Raccourcis (il n'est informé que de ceux-là)",
       "testHint": "Des versions précoces que tout le monde peut essayer, signées comme les autres. Elles peuvent changer ou avoir des défauts : dis-nous ce que tu trouves.",
       "testTitle": "Plugins de test",
       "autoUpdate": "Mise à jour auto des plugins",
@@ -862,6 +883,178 @@
         "middle": "Centre",
         "bottom": "Bas"
       }
+    },
+    "damageNumbers": {
+      "title": "Nombres flottants",
+      "hint": "Vos coups en chiffres au-dessus du jeu, avec l’icône de la compétence et ses étiquettes de coup. Placez-les avec l’éditeur de disposition.",
+      "enabled": "Afficher les nombres flottants",
+      "preview": "Aperçu",
+      "place": "Placer à l’écran",
+      "reset": "Réinitialiser les options",
+      "tabs": {
+        "skills": "Compétences",
+        "display": "Affichage",
+        "appearance": "Apparence"
+      },
+      "hidden": {
+        "hint": "Désactivez une compétence pour masquer ses chiffres. Les compétences utilisées avec les nombres flottants activés sont marquées.",
+        "none": "Aucune compétence pour cette classe.",
+        "used": "utilisée",
+        "active": "Dégâts",
+        "other": "Autres",
+        "healing": "Soins"
+      },
+      "merge": {
+        "label": "Un chiffre par lancement",
+        "tip": "Les coups d’une compétence qui tombent ensemble s’affichent en un seul chiffre."
+      },
+      "dot": {
+        "label": "Dégâts sur la durée",
+        "tip": "Affiche les ticks des compétences de dégâts sur la durée, plus petits et plus pâles."
+      },
+      "style": {
+        "label": "Style",
+        "tip": "Arc : les chiffres tombent en courbe. Colonne : tout droit. Unique : un chiffre à la fois, sur place.",
+        "options": {
+          "arc": "Arc",
+          "column": "Colonne",
+          "single": "Unique"
+        }
+      },
+      "side": {
+        "label": "Courbe vers",
+        "tip": "De quel côté l’arc se bombe.",
+        "options": {
+          "right": "Droite",
+          "left": "Gauche"
+        }
+      },
+      "distance": {
+        "label": "Distance",
+        "tip": "La distance parcourue par un chiffre pendant sa durée."
+      },
+      "curve": {
+        "label": "Courbure",
+        "tip": "À quel point l’arc se bombe."
+      },
+      "count": {
+        "label": "Chiffres à la fois",
+        "tip": "Au plus ce nombre à l’écran. Les coups plus rapides attendent leur tour, les plus faibles sont abandonnés."
+      },
+      "duration": {
+        "label": "Durée d’affichage",
+        "tip": "Combien de temps un chiffre reste. Les gros critiques restent un peu plus."
+      },
+      "icon": {
+        "label": "Icône de compétence"
+      },
+      "name": {
+        "label": "Nom de compétence"
+      },
+      "tags": {
+        "label": "Étiquettes de coup",
+        "tip": "Critique, Dos, Parfait, Coup double et le nombre de coups sous chaque chiffre."
+      },
+      "dps": {
+        "label": "Vos DPS",
+        "tip": "Vos dégâts par seconde au-dessus des chiffres, depuis votre premier coup après une pause."
+      },
+      "numbers": {
+        "label": "Chiffres",
+        "options": {
+          "short": "Court (12.3K)",
+          "full": "Complet (12 345)"
+        }
+      },
+      "look": {
+        "label": "Aspect",
+        "options": {
+          "classic": "Classique",
+          "clean": "Épuré",
+          "neon": "Néon",
+          "ink": "BD"
+        }
+      },
+      "size": {
+        "label": "Taille"
+      },
+      "critSize": {
+        "label": "Taille des critiques",
+        "tip": "À quel point un critique est plus grand qu’un coup normal."
+      },
+      "bigCritSize": {
+        "label": "Taille des gros critiques",
+        "tip": "À quel point un gros critique est plus grand qu’un coup normal."
+      },
+      "bigCritTop": {
+        "label": "Gros critiques : meilleurs coups",
+        "tip": "Un critique parmi cette part de vos meilleurs coups récents est un gros critique."
+      },
+      "color": {
+        "label": "Couleur"
+      },
+      "critColor": {
+        "label": "Couleur des critiques"
+      },
+      "bigCritColor": {
+        "label": "Couleur des gros critiques"
+      },
+      "outline": {
+        "label": "Contour",
+        "tip": "Un bord sombre, pour lire les chiffres sur des effets lumineux."
+      },
+      "effects": {
+        "label": "Effets",
+        "tip": "Le rebond, la secousse et l’éclair à l’apparition. Désactivés : les chiffres apparaissent puis s’estompent.",
+        "options": {
+          "full": "Complets",
+          "subtle": "Discrets",
+          "off": "Désactivés"
+        }
+      },
+      "font": {
+        "label": "Police",
+        "options": {
+          "meter": "Compteur"
+        }
+      },
+      "fps": {
+        "label": "Images par seconde de l’animation",
+        "tip": "Plus bas utilise moins de CPU et de GPU pendant que les chiffres bougent, par pas plus grands.",
+        "options": {
+          "15": "15 fps",
+          "30": "30 fps",
+          "60": "60 fps"
+        }
+      },
+      "heals": {
+        "label": "Afficher les soins",
+        "tip": "Vos soins aussi en chiffres verts, boucliers et vol de vie compris. Désactivé par défaut."
+      }
+    },
+    "backup": {
+      "title": "Sauvegarde",
+      "label": "Tout sauvegarder sur A2 Tools",
+      "promo": "Soutenez A2 Tools par un don (5 $ par an) pour tout sauvegarder : vos réglages, l’historique des combats et les données de chaque plugin (PvP, récolte, artisanat), en privé dans votre compte A2 Tools.",
+      "support": "Soutenir A2 Tools",
+      "now": "Sauvegarder maintenant",
+      "auto": "Sauvegarder automatiquement",
+      "autoHint": "Après l’enregistrement d’un combat et au démarrage du compteur, au plus une fois par heure.",
+      "slices": "Inclure les tranches d’envoi (volumineuses)",
+      "slicesHint": "Les paquets servant à envoyer ou vérifier chaque combat : environ 0,5 Mo par combat. Utiles seulement pour renvoyer des combats plus tard.",
+      "restore": "Restaurer une sauvegarde",
+      "restoreHint": "Le compteur redémarre et la met en place. Les fichiers remplacés sont gardés dans le dossier restore-previous.",
+      "snapshot": "Sauvegarde",
+      "restoreButton": "Restaurer",
+      "delete": "Supprimer la sauvegarde",
+      "last": "Dernière sauvegarde : {when} ({files} fichiers)",
+      "never": "Pas encore de sauvegarde depuis ce PC.",
+      "used": "{used} sur {quota} Mo utilisés",
+      "readOnly": "Votre statut de soutien a pris fin : la restauration reste possible, mais aucune nouvelle sauvegarde n’est faite.",
+      "running": "Sauvegarde en cours…",
+      "restoreConfirm": "Appuyez encore pour restaurer",
+      "deleteConfirm": "Appuyez encore pour supprimer",
+      "restoring": "Téléchargement de la sauvegarde… le compteur redémarre ensuite."
     }
   },
   "support": {
@@ -1041,7 +1234,6 @@
     "policy": "Politique de confidentialité",
     "continue": "Continuer"
   },
-
   "layout": {
     "title": "Modifier la disposition",
     "hint": "Fais glisser chaque élément en place. Lâché près d'un bord, il s'y aimante.",
@@ -1084,6 +1276,26 @@
     "none": "Pas encore de notes de version.",
     "failed": "Impossible de charger les notes de version. Elles sont aussi sur GitHub, ci-dessous."
   },
+  "feedback": {
+    "title": "Avis",
+    "intro": "Un bug ou une idée ? Dites-le au développeur. Seul ce que vous écrivez ici est envoyé, avec la version du compteur et votre système (par exemple Windows) : aucun journal, aucun nom de personnage.",
+    "message": "Message",
+    "messagePlaceholder": "Que s'est-il passé, ou qu'aimeriez-vous voir ?",
+    "contact": "Contact (facultatif)",
+    "contactPlaceholder": "E-mail ou nom Discord",
+    "contactHint": "Utilisé uniquement pour vous répondre. Laissez vide pour envoyer anonymement.",
+    "send": "Envoyer",
+    "sending": "Envoi...",
+    "sent": "Envoyé. Merci !",
+    "empty": "Écrivez d'abord un message.",
+    "tooLong": "Le message est trop long : {max} caractères au maximum.",
+    "contactTooLong": "Le contact est trop long.",
+    "rateLimited": "Cela fait beaucoup d'avis en une heure. Réessayez un peu plus tard.",
+    "unavailable": "Les avis ne peuvent pas être reçus pour le moment. Réessayez plus tard.",
+    "offline": "Impossible de joindre a2tools.app. Vérifiez votre connexion et réessayez.",
+    "invalid": "a2tools.app ne l'a pas accepté : {error}",
+    "failed": "Envoi impossible. Réessayez plus tard."
+  },
   "footerMenu": {
     "tip": "Choisissez ce qu'affiche le pied",
     "ttk": "Temps de kill estimé",
@@ -1092,7 +1304,8 @@
     "ping": "Ping",
     "jitter": "Gigue : {ms} ms",
     "fpTimer": "Temps de recharge du vol",
-    "fpPin": "Énergie de vol en épingle"
+    "fpPin": "Énergie de vol en épingle",
+    "fpDetailed": "Minuteur de vol détaillé"
   },
   "chatCopy": {
     "title": "Copier votre résultat pour le chat du jeu",
@@ -1104,5 +1317,30 @@
   "fpTimer": {
     "tip": "Énergie de vol : {now} / {max} ({pct} %), pleine dans {time}",
     "tipFlying": "Énergie de vol : {now} / {max} ({pct} %), {time} de vol restant"
+  },
+  "damageNumbers": {
+    "title": "Nombres flottants",
+    "dps": "DPS",
+    "tags": {
+      "crit": "Critique",
+      "back": "Dos",
+      "perfect": "Parfait",
+      "double": "Coup double"
+    }
+  },
+  "fpPin": {
+    "forward": "Avant",
+    "glide": "Plané",
+    "sprint": "Sprint",
+    "flying": "Vol",
+    "refilling": "Recharge",
+    "of": "sur {time}",
+    "seconds": "{n} s"
+  },
+  "backupPrompt": {
+    "title": "Sauvegarder les données du compteur ?",
+    "text": "En tant que soutien, vos réglages, l’historique des combats et les données des plugins (PvP, récolte, artisanat) peuvent être sauvegardés automatiquement et en privé dans votre compte A2 Tools, au plus une fois par heure. Modifiable dans Paramètres → Compte A2 Tools.",
+    "later": "Plus tard",
+    "on": "Activer la sauvegarde"
   }
 }

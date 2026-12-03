@@ -16,6 +16,7 @@ pub mod catalog;
 pub mod decoder;
 pub mod dock;
 pub mod fps;
+pub mod hotkeys;
 pub mod widgets;
 #[cfg(feature = "online")]
 pub mod boss_live;
@@ -72,6 +73,13 @@ pub const HIDE_CLOSED_KEY: &str = "dpsMeter.pluginsHideClosed";
 /// array of ids, whether or not the meter itself hides then. Off by default:
 /// an alert's icon is most use while the game isn't in front.
 pub const HIDE_UNFOCUSED_KEY: &str = "dpsMeter.pluginsHideUnfocused";
+/// Plugins whose windows and widgets stay up while a game menu is open, when
+/// the overlays hide for menus (`game_menus`), a JSON array of ids: a ledger
+/// to read with the inventory open, say.
+pub const SHOW_IN_MENUS_KEY: &str = "dpsMeter.pluginsShowInMenus";
+/// `SHOW_IN_MENUS_KEY` until the player changes it: Shugo's Ledger, read
+/// with the inventory open.
+const SHOW_IN_MENUS_DEFAULT: &[&str] = &["pet-souls"];
 /// Whether AION2 is open, as the plugin event loop last looked.
 static GAME_OPEN: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(true);
 
@@ -82,12 +90,19 @@ fn hidden_for_game() -> &'static Mutex<std::collections::HashSet<String>> {
     HIDDEN.get_or_init(Default::default)
 }
 
-/// The plugins listed under a setting (`HIDE_CLOSED_KEY`, `HIDE_UNFOCUSED_KEY`).
+/// The plugins listed under a setting (`HIDE_CLOSED_KEY`, `HIDE_UNFOCUSED_KEY`,
+/// `SHOW_IN_MENUS_KEY`, which has a default until first set).
 fn listed(app: &tauri::AppHandle, key: &str) -> Vec<String> {
     app.try_state::<AppState>()
         .and_then(|s| s.settings.get(key))
         .and_then(|s| serde_json::from_str(&s).ok())
-        .unwrap_or_default()
+        .unwrap_or_else(|| {
+            if key == SHOW_IN_MENUS_KEY {
+                SHOW_IN_MENUS_DEFAULT.iter().map(|s| s.to_string()).collect()
+            } else {
+                Vec::new()
+            }
+        })
 }
 
 /// Whether any plugin hides when AION2 isn't in front.
@@ -105,6 +120,13 @@ fn hide_closed(app: &tauri::AppHandle) -> Vec<String> {
 /// shown in it does.
 pub fn hides_unfocused(app: &tauri::AppHandle, label: &str) -> bool {
     all_listed(&window_plugins(app, label), &listed(app, HIDE_UNFOCUSED_KEY))
+}
+
+/// Whether the window `label` stays up while a game menu is open: its
+/// plugin is set to, or for the dock, any plugin shown in it.
+pub fn shows_in_menus(app: &tauri::AppHandle, label: &str) -> bool {
+    let list = listed(app, SHOW_IN_MENUS_KEY);
+    window_plugins(app, label).iter().any(|id| list.contains(id))
 }
 
 /// The plugin a window belongs to: its main window or one of its widgets.
@@ -218,6 +240,10 @@ pub fn sync_game_hiding(app: &tauri::AppHandle) {
 const MAX_STORED: usize = 1024 * 1024;
 /// Most storage keys one plugin may keep (#131); the busiest keeps seven.
 const MAX_STORED_KEYS: usize = 256;
+/// Most bytes one plugin may keep in all: 256 keys of 1 MB allowed 256 MB.
+/// The busiest (Shugo's Ledger, its gather pages double-buffered) keeps
+/// about 3 MB; a death-recap sound clip set up to 4 MB.
+const MAX_STORED_TOTAL: u64 = 32 * 1024 * 1024;
 /// How long a decoded event waits before it is stamped with the character and
 /// sent. At login the game sends some data (the pet list) a few records
 /// before the one that says which character is playing; the wait lets that
@@ -249,6 +275,10 @@ pub struct Manifest {
     pub permissions: Vec<String>,
     #[serde(default, skip_serializing)]
     pub decoders: Vec<DecoderSpec>,
+    /// Global hotkeys the player can set for it (permission "hotkeys",
+    /// meter 2.1.10 on; `hotkeys`). Older meters ignore the field.
+    #[serde(default)]
+    pub hotkeys: Vec<hotkeys::HotkeySpec>,
     #[serde(default)]
     pub ui: Option<Value>,
 }
@@ -291,6 +321,8 @@ pub struct PluginsView {
     pub hide_closed: Vec<String>,
     /// Ids of the plugins that hide with the meter when AION2 isn't in front.
     pub hide_unfocused: Vec<String>,
+    /// Ids of the plugins that stay up while a game menu is open.
+    pub show_in_menus: Vec<String>,
     /// Ids of the plugins in a window of their own, not the dock.
     pub own_window: Vec<String>,
 }
@@ -306,6 +338,7 @@ fn view(app: &tauri::AppHandle, host: &PluginHost) -> PluginsView {
         disabled: disabled(app),
         hide_closed: hide_closed(app),
         hide_unfocused: listed(app, HIDE_UNFOCUSED_KEY),
+        show_in_menus: listed(app, SHOW_IN_MENUS_KEY),
         own_window: listed(app, dock::OWN_WINDOW_KEY),
     }
 }
@@ -329,6 +362,8 @@ fn set_disabled(app: &tauri::AppHandle, id: &str, off: bool) {
     if let Ok(host) = host(app) {
         host.set_off(app, id, off);
     }
+    // Its hotkeys go with it, or come back.
+    crate::app::sync_plugin_hotkeys(app);
 }
 
 /// Turn a plugin on (it starts now and with every start of the meter) or off
@@ -366,7 +401,8 @@ pub async fn plugin_set_enabled(app: tauri::AppHandle, id: String, enabled: bool
 
 /// Hide a plugin's windows and widgets while AION2 is closed (`when`
 /// "closed"), or with the meter while AION2 isn't in front ("unfocused"), or
-/// not.
+/// not; or keep them up while a game menu is open ("menus": `hide` false
+/// keeps them up).
 #[tauri::command]
 pub fn plugin_set_hide(app: tauri::AppHandle, id: String, when: String, hide: bool) -> Result<PluginsView, String> {
     if !valid_id(&id) {
@@ -375,12 +411,14 @@ pub fn plugin_set_hide(app: tauri::AppHandle, id: String, when: String, hide: bo
     let key = match when.as_str() {
         "closed" => HIDE_CLOSED_KEY,
         "unfocused" => HIDE_UNFOCUSED_KEY,
-        _ => return Err("closed or unfocused".into()),
+        "menus" => SHOW_IN_MENUS_KEY,
+        _ => return Err("closed, unfocused or menus".into()),
     };
     let state = app.try_state::<AppState>().ok_or("no app state")?;
     let mut ids = listed(&app, key);
     ids.retain(|x| x != &id);
-    if hide {
+    // The menus list holds the plugins that don't hide.
+    if hide != (when == "menus") {
         ids.push(id.clone());
     }
     state.settings.set(key, &serde_json::to_string(&ids).unwrap_or_default());
@@ -628,6 +666,7 @@ fn load_folder(dir: &Path) -> Result<Loaded, String> {
         }
         decoders.push(decoder);
     }
+    hotkeys::check(&manifest.hotkeys, &manifest.permissions)?;
     Ok(Loaded { manifest, dir: dir.to_path_buf(), decoders, reviewed: false })
 }
 
@@ -696,6 +735,8 @@ impl PluginHost {
         *self.loaded.write().unwrap_or_else(|p| p.into_inner()) = loaded;
         *self.errors.write().unwrap_or_else(|p| p.into_inner()) = errors;
         *self.off.write().unwrap_or_else(|p| p.into_inner()) = disabled(app).into_iter().collect();
+        // An install, update or uninstall may bring or take hotkeys.
+        crate::app::sync_plugin_hotkeys(app);
 
         if !self.flusher.swap(true, Ordering::SeqCst) {
             let host = Arc::clone(self);
@@ -1410,6 +1451,7 @@ struct PromptTexts {
     perm_kda: String,
     perm_stats: String,
     perm_screenshot: String,
+    perm_hotkeys: String,
 }
 
 /// The `stats` event: your stat sheet by `EStat` id, and the cooldown
@@ -1485,6 +1527,7 @@ fn prompt_texts(data_dir: Option<&Path>, lang: &str) -> PromptTexts {
         perm_kda: perm("permKda", "Count your kills, assists and deaths against players, naming the players you kill or help kill"),
         perm_stats: perm("permStats", "See your character's stats, such as cooldown reduction"),
         perm_screenshot: perm("permScreenshot", "Take screenshots of its own window, to the clipboard and your screenshot folder"),
+        perm_hotkeys: perm("permHotkeys", "Use keybinds you set for it in Settings → Keybinds (it is told only of those)"),
     }
 }
 
@@ -1506,6 +1549,7 @@ fn describe_permission(t: &PromptTexts, permission: &str) -> String {
         "events:stats" => t.perm_stats.clone(),
         "events:inventory" => t.perm_inventory.clone(),
         "screenshot" => t.perm_screenshot.clone(),
+        "hotkeys" => t.perm_hotkeys.clone(),
         p => match p.strip_prefix("decoder:") {
             Some(name) => t.perm_decoder.replace("{name}", name),
             None => p.to_string(),
@@ -2758,13 +2802,33 @@ pub fn plugin_storage_set(app: tauri::AppHandle, window: tauri::WebviewWindow, p
         return Err("value larger than 1 MB".into());
     }
     let file = data_file(&app, &id, &key)?;
+    // `set(key, null)` removes the key: reads back as null all the same, and
+    // no longer counts against the limits (a "null" file did).
+    if value == "null" {
+        return match std::fs::remove_file(&file) {
+            Err(e) if e.kind() != std::io::ErrorKind::NotFound => Err(e.to_string()),
+            _ => Ok(()),
+        };
+    }
     if let Some(dir) = file.parent() {
         std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
-        if !file.exists() && std::fs::read_dir(dir).map_or(0, |d| d.count()) >= MAX_STORED_KEYS {
+        let mut keys = 0usize;
+        let mut others = 0u64;
+        for entry in std::fs::read_dir(dir).map_err(|e| e.to_string())?.flatten() {
+            keys += 1;
+            if entry.path() != file {
+                others += entry.metadata().map_or(0, |m| m.len());
+            }
+        }
+        if !file.exists() && keys >= MAX_STORED_KEYS {
             return Err(format!("at most {MAX_STORED_KEYS} storage keys"));
         }
+        if others + value.len() as u64 > MAX_STORED_TOTAL {
+            return Err(format!("plugin storage full ({} MB at most)", MAX_STORED_TOTAL / (1024 * 1024)));
+        }
     }
-    std::fs::write(file, value).map_err(|e| e.to_string())
+    // Whole or not at all: a crash mid-write left a plugin's file cut short.
+    crate::atomic_file::write(&file, value.as_bytes()).map_err(|e| e.to_string())
 }
 
 // ── The plugin files ───────────────────────────────────────────────────────

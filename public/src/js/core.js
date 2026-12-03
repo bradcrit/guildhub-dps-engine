@@ -15,6 +15,7 @@ const SETTING_CHOICES = {
   // How long hits on training dummies count after your first (app.rs
   // TRAIN_TIME_LIMIT_KEY); "0" for no limit. Only the refresh starts it again.
   trainTimeLimitMs: { allowed: ["0", "30000", "60000", "120000", "180000", "300000"], fallback: "0" },
+  trainAutoResetMs: { allowed: ["0", "10000", "20000", "30000", "60000"], fallback: "0" },
   // How many fights the history keeps (history/fight_history.rs HISTORY_LIMITS).
   historyLimit: { allowed: ["500", "1000", "2000", "5000", "unlimited"], fallback: "500" },
   // The figure beside each player's name, in the meter and in Details.
@@ -58,6 +59,7 @@ const FOOTER_DISPLAYS = [
   ["showOdyle", "footerMenu.odyle", "Odyle energy"],
   ["showFpTimer", "footerMenu.fpTimer", "Flight power refill time"],
   ["showFpPin", "footerMenu.fpPin", "Flight power as a pin"],
+  ["fpDetailed", "footerMenu.fpDetailed", "Detailed flight timer"],
   ["showPing", "footerMenu.ping", "Ping"],
 ];
 
@@ -81,6 +83,7 @@ const REMOTE_APPLIED_SETTING_CONTROLS = {
   "dpsMeter.bossNameSize": ".bossNameSizeInput",
   "dpsMeter.showSupporterColors": ".showSupporterColorsCheckbox",
   "dpsMeter.barTextureOffset": ".textureOffsetCheckbox",
+  "dpsMeter.barTextureMine": ".textureMineCheckbox",
   "dpsMeter.showSuspendBtn": ".showSuspendBtnCheckbox",
   "dpsMeter.showLockBtn": ".showLockBtnCheckbox",
   "dpsMeter.showDockBtn": ".showDockBtnCheckbox",
@@ -114,11 +117,13 @@ class DpsApp {
       updateRateMs: "dpsMeter.updateRateMs",
       trainSelectionMode: "dpsMeter.trainSelectionMode",
       trainTimeLimitMs: "dpsMeter.trainTimeLimitMs",
+      trainAutoResetMs: "dpsMeter.trainAutoResetMs",
       historyLimit: "dpsMeter.historyLimit",
       partyStat: "dpsMeter.partyStat",
       clearOnZone: "dpsMeter.clearOnZone",
       barTexture: "dpsMeter.barTexture",
       barTextureOffset: "dpsMeter.barTextureOffset",
+      barTextureMine: "dpsMeter.barTextureMine",
       meterAnchor: "dpsMeter.meterAnchor",
       meterFillOpacity: "dpsMeter.meterFillOpacity",
       meterFillSaturation: "dpsMeter.meterFillSaturation",
@@ -146,6 +151,7 @@ class DpsApp {
       odyleLast: "dpsMeter.odyleLast",
       showFpTimer: "dpsMeter.showFpTimer",
       showFpPin: "dpsMeter.showFpPin",
+      fpDetailed: "dpsMeter.fpDetailed",
       fpMaxLast: "dpsMeter.fpMaxLast",
       showTtk: "dpsMeter.showTtk",
       extraMetrics: "dpsMeter.extraMetrics",
@@ -164,6 +170,9 @@ class DpsApp {
       font: "dpsMeter.font",
       autoHideMeter: "dpsMeter.autoHideMeter",
       hideWhenGameClosed: "dpsMeter.hideWhenGameClosed",
+      hideForGameMenus: "dpsMeter.hideForGameMenus",
+      backupAuto: "dpsMeter.backupAuto",
+      backupSlices: "dpsMeter.backupSlices",
       closeWithGame: "dpsMeter.closeWithGame",
       pluginWindowsHidePins: "dpsMeter.pluginWindowsHidePins",
       hideWhenSolo: "dpsMeter.hideWhenSolo",
@@ -551,6 +560,9 @@ class DpsApp {
     // Or as a pin over the game (fp_pin.rs), dragged anywhere.
     this.showFpPin = this.safeGetSetting(this.storageKeys.showFpPin) === "true";
     if (this.showFpPin && window.A2_VIEW === "main") window.javaBridge?.setFpPin?.(true);
+    // The detailed flight timer: the way of flying and the other ways' times,
+    // on the pin (which reads the setting itself) and in the footer's tip.
+    this.fpDetailed = this.safeGetSetting(this.storageKeys.fpDetailed) === "true";
     this.flightPower = null;
     // Time to kill beside the battle timer, for bosses; on unless turned off.
     this.showTtk = this.safeGetSetting(this.storageKeys.showTtk) !== "false";
@@ -711,6 +723,7 @@ class DpsApp {
     }
     this.setupConsoleDebugging();
     this.bindNativeHotkeyBridge();
+    this.startStreamLookSync();
 
     try {
       const extras = JSON.parse(this.safeGetStorage(this.storageKeys.extraMetrics) || "[]");
@@ -1737,8 +1750,8 @@ class DpsApp {
       }
       this.elBossName.classList.toggle("isAllTargets", targetMode === "allTargets");
     }
-    this.updateBossHpBar(targetMaxHp, targetTotalDamage, targetCurrentHp, targetStaggerPct);
-    this.updateTtk(targetIsBoss, targetId, battleTimeMs, targetMaxHp, targetTotalDamage, targetCurrentHp);
+    this.guarded("boss HP bar", () => this.updateBossHpBar(targetMaxHp, targetTotalDamage, targetCurrentHp, targetStaggerPct));
+    this.guarded("time to kill", () => this.updateTtk(targetIsBoss, targetId, battleTimeMs, targetMaxHp, targetTotalDamage, targetCurrentHp));
     if (
       nextTargetLabel !== this._lastRenderedTargetLabel ||
       previousTargetName !== targetName ||
@@ -1772,9 +1785,57 @@ class DpsApp {
     }
     this.latestRowsById = new Map(rowsToRender.map((row) => [String(row.id), row]));
     this.hoverTooltipCacheByRowId.clear();
-    this.updateMeterTotalBar(rowsToRender);
-    this.meterUI.updateFromRows(rowsToRender);
-    if (targetChanged) this.refreshHoverTooltipForTarget(rowsToRender);
+    this.guarded("total bar", () => this.updateMeterTotalBar(rowsToRender));
+    this.guarded("rows", () => this.meterUI.updateFromRows(rowsToRender));
+    if (targetChanged) this.guarded("tooltip", () => this.refreshHoverTooltipForTarget(rowsToRender));
+    this.watchForBlank(rowsToRender.length);
+  }
+
+  // One part of a meter update: an error is logged (once) and the rest of
+  // the update still runs.
+  guarded(what, fn) {
+    try {
+      fn();
+    } catch (err) {
+      window.reportUiError?.(`Meter ${what} failed`, err?.stack?.split("\n").slice(0, 3).join(" | ") || err?.message || String(err));
+    }
+  }
+
+  // Rows sent but none on screen for 2 s: say what the list looks like in
+  // debug.log, and build the rows again (Kodo's meter showed its target and
+  // no rows until restarted, 2026-12-02, Linux Mint).
+  watchForBlank(sent) {
+    if (!(sent > 0)) {
+      this._blankSince = 0;
+      return;
+    }
+    const list = typeof document?.querySelector === "function" ? document.querySelector(".list") : null;
+    if (!list || typeof list.querySelectorAll !== "function" || this.isCollapse || this._windowHidden) return;
+    const shown = [...list.querySelectorAll(".item")].filter((el) => el.style.display !== "none" && el.offsetHeight > 0).length;
+    if (shown > 0) {
+      this._blankSince = 0;
+      return;
+    }
+    const now = Date.now();
+    if (!this._blankSince) {
+      this._blankSince = now;
+      return;
+    }
+    if (now - this._blankSince < 2000) return;
+    this._blankSince = 0;
+    const items = list.querySelectorAll(".item").length;
+    const style = getComputedStyle(list);
+    window.javaBridge?.logToDebug?.(
+      `Meter blank with ${sent} rows sent: ${items} row elements, list ${list.clientWidth}x${list.clientHeight}` +
+        ` (scroll ${list.scrollTop}/${list.scrollHeight}, display ${style.display}, visibility ${style.visibility},` +
+        ` hasRows ${list.classList.contains("hasRows")}); rows built again`
+    );
+    this.guarded("rebuild", () => {
+      const rows = this.lastSnapshot;
+      this.meterUI.onResetMeterUi?.();
+      list.scrollTop = 0;
+      if (rows?.length) this.meterUI.updateFromRows(rows);
+    });
   }
 
   buildRowsFromPayload(raw) {
@@ -2978,6 +3039,134 @@ class DpsApp {
     this.setAccountState(label);
   }
 
+  // Supporter backups (backup.rs). Everyone sees what a donation ($5 a year)
+  // gets; a supporter (or one lapsed, read-only) gets the controls, the
+  // account's snapshots and this PC's last backup.
+  paintBackup(signedIn) {
+    const t = (key, fallback, vars) =>
+      (vars ? window.i18n?.format?.(key, vars, fallback) : window.i18n?.t?.(key, fallback)) || fallback;
+    const status = document.querySelector(".backupStatus");
+    const nowBtn = document.querySelector(".backupNowBtn");
+    const supportBtn = document.querySelector(".backupSupportBtn");
+    const promo = document.querySelector(".backupPromo");
+    const restoreRow = document.querySelector(".backupRestoreRow");
+    const select = document.querySelector(".backupSnapshotSelect");
+    const show = (mode) => {
+      const supporter = mode === "active";
+      for (const el of document.querySelectorAll(".backupSupporterOnly")) el.style.display = supporter ? "" : "none";
+      if (nowBtn) nowBtn.style.display = supporter ? "" : "none";
+      if (supportBtn) supportBtn.style.display = supporter ? "none" : "";
+      if (promo) promo.style.display = supporter ? "none" : "";
+      if (restoreRow) restoreRow.style.display = mode === "active" || mode === "read_only" ? "" : "none";
+    };
+    if (status) status.textContent = "";
+    show("none");
+    if (!signedIn) return;
+    const seq = (this._backupSeq = (this._backupSeq || 0) + 1);
+    window.javaBridge?.backupStatus?.().then((b) => {
+      if (seq !== this._backupSeq || !b) return;
+      show(b.mode);
+      const mb = (n) => (Number(n || 0) / (1024 * 1024)).toFixed(Number(n || 0) > 100 * 1024 * 1024 ? 0 : 1);
+      const lines = [];
+      const last = b.local?.lastBackupMs;
+      if (b.mode === "active" || b.mode === "read_only") {
+        const when = last ? new Date(last).toLocaleString() : "";
+        const files = b.local?.lastFiles || 0;
+        lines.push(
+          last
+            ? t("settings.backup.last", `Last backup: ${when} (${files} files)`, { when, files })
+            : t("settings.backup.never", "Not backed up from this PC yet.")
+        );
+        const used = mb(b.used_bytes);
+        const quota = mb(b.quota_bytes);
+        lines.push(t("settings.backup.used", `${used} of ${quota} MB used`, { used, quota }));
+      }
+      if (b.mode === "read_only") {
+        lines.push(t("settings.backup.readOnly", "Your supporter status has ended: you can still restore, but no new backups are made."));
+      }
+      if (b.local?.lastError && b.mode === "active") lines.push(b.local.lastError);
+      if (status) status.textContent = lines.join(" · ");
+      if (select) {
+        select.replaceChildren(
+          ...(b.snapshots || []).map((s) => {
+            const o = document.createElement("option");
+            o.value = s.id;
+            o.textContent = `${new Date(s.created_at).toLocaleString()} · ${s.files} · ${mb(s.bytes)} MB`;
+            return o;
+          })
+        );
+        const none = !select.options.length;
+        document.querySelector(".backupRestoreBtn")?.toggleAttribute("disabled", none);
+        document.querySelector(".backupDeleteBtn")?.toggleAttribute("disabled", none);
+      }
+    }).catch((err) => {
+      if (seq !== this._backupSeq) return;
+      if (status) status.textContent = typeof err === "string" ? err : err?.message || "";
+    });
+  }
+
+  initBackup() {
+    const t = (key, fallback) => window.i18n?.t?.(key, fallback) || fallback;
+    const say = (text) => {
+      const status = document.querySelector(".backupStatus");
+      if (status) status.textContent = text;
+    };
+    const error = (err) => say(typeof err === "string" ? err : err?.message || String(err));
+    const autoBox = document.querySelector(".backupAutoCheckbox");
+    if (autoBox) {
+      autoBox.checked = this.safeGetSetting(this.storageKeys.backupAuto) === "true";
+      autoBox.addEventListener("change", (e) => this.safeSetSetting(this.storageKeys.backupAuto, String(!!e.target?.checked)));
+    }
+    const slicesBox = document.querySelector(".backupSlicesCheckbox");
+    if (slicesBox) {
+      slicesBox.checked = this.safeGetSetting(this.storageKeys.backupSlices) === "true";
+      slicesBox.addEventListener("change", (e) => this.safeSetSetting(this.storageKeys.backupSlices, String(!!e.target?.checked)));
+    }
+    // The site's Support page: the perks, $5 a year, the claim code, Ko-fi and Patreon.
+    document.querySelector(".backupSupportBtn")?.addEventListener("click", () => this.openExternalLink("https://a2tools.app/support"));
+    const nowBtn = document.querySelector(".backupNowBtn");
+    nowBtn?.addEventListener("click", () => {
+      nowBtn.disabled = true;
+      say(t("settings.backup.running", "Backing up…"));
+      window.javaBridge?.backupNow?.()
+        .then(() => this.paintBackup(true))
+        .catch(error)
+        .finally(() => {
+          nowBtn.disabled = false;
+        });
+    });
+    // Restore and delete ask twice: the first press arms the button for 4 s.
+    const armed = (btn, confirmKey, confirmText, run) => {
+      if (!btn) return;
+      let timer = null;
+      let label = "";
+      btn.addEventListener("click", () => {
+        if (!timer) {
+          label = btn.textContent;
+          btn.textContent = t(confirmKey, confirmText);
+          timer = setTimeout(() => {
+            btn.textContent = label;
+            timer = null;
+          }, 4000);
+          return;
+        }
+        clearTimeout(timer);
+        timer = null;
+        btn.textContent = label;
+        run();
+      });
+    };
+    armed(document.querySelector(".backupRestoreBtn"), "settings.backup.restoreConfirm", "Press again to restore", () => {
+      const id = document.querySelector(".backupSnapshotSelect")?.value;
+      if (!id) return;
+      say(t("settings.backup.restoring", "Downloading the backup… the meter restarts when it's done."));
+      window.javaBridge?.backupRestore?.(id).catch(error);
+    });
+    armed(document.querySelector(".backupDeleteBtn"), "settings.backup.deleteConfirm", "Press again to delete", () => {
+      window.javaBridge?.backupDelete?.().then(() => this.paintBackup(true)).catch(error);
+    });
+  }
+
   // Party naming (a2tools.app): shown signed in, when the site says this
   // account can use it; its state is the site's, asked each time.
   paintPartyNames(signedIn) {
@@ -2999,6 +3188,7 @@ class DpsApp {
   paintGuest(signedIn) {
     document.querySelector(".autoUploadRow")?.style.setProperty("display", signedIn ? "" : "none");
     this.paintPartyNames(signedIn);
+    this.paintBackup(signedIn);
     for (const row of document.querySelectorAll(".guestUploadRow")) row.style.setProperty("display", signedIn ? "none" : "");
     document.querySelector(".privacySignedIn")?.style.setProperty("display", signedIn ? "" : "none");
     if (!this.guestClaimRow) return;
@@ -3027,6 +3217,7 @@ class DpsApp {
     this.barTextureDropdownMenu = document.querySelector(".barTextureDropdownMenu");
     this.barTextureHint = document.querySelector(".barTextureHint");
     this.textureOffsetCheckbox = document.querySelector(".textureOffsetCheckbox");
+    this.textureMineCheckbox = document.querySelector(".textureMineCheckbox");
     this.clearOnZoneDropdownBtn = document.querySelector(".clearOnZoneDropdownBtn");
     this.clearOnZoneDropdownMenu = document.querySelector(".clearOnZoneDropdownMenu");
     this.hideOutOfCombatDropdownBtn = document.querySelector(".hideOutOfCombatDropdownBtn");
@@ -3036,6 +3227,8 @@ class DpsApp {
     this.trainSelectionModeDropdownMenu = document.querySelector(".trainSelectionModeDropdownMenu");
     this.trainTimeLimitDropdownBtn = document.querySelector(".trainTimeLimitDropdownBtn");
     this.trainTimeLimitDropdownMenu = document.querySelector(".trainTimeLimitDropdownMenu");
+    this.trainAutoResetDropdownBtn = document.querySelector(".trainAutoResetDropdownBtn");
+    this.trainAutoResetDropdownMenu = document.querySelector(".trainAutoResetDropdownMenu");
     this.historyLimitDropdownBtn = document.querySelector(".historyLimitDropdownBtn");
     this.historyLimitDropdownMenu = document.querySelector(".historyLimitDropdownMenu");
     this.meterAnchorDropdownBtn = document.querySelector(".meterAnchorDropdownBtn");
@@ -3128,6 +3321,7 @@ class DpsApp {
       allTargetsWindowMs: "120000",
       trainSelectionMode: "all",
       trainTimeLimitMs: "0",
+      trainAutoResetMs: "0",
       historyLimit: "500",
       meterAnchor: "top",
       partyStat: "combatPower",
@@ -3297,6 +3491,7 @@ class DpsApp {
     this.settingsSelections.barTexture = this.barTexture;
     this.applyBarTexture(this.barTexture);
     this.setTextureOffset(this.safeGetSetting(this.storageKeys.barTextureOffset) === "true");
+    this.setTextureMine(this.safeGetSetting(this.storageKeys.barTextureMine) === "true");
     this.refreshSupporterStatus();
     const selectedMode = pickSettingChoice("trainSelectionMode", storedTrainSelectionMode);
     this.trainSelectionMode = selectedMode;
@@ -3457,6 +3652,15 @@ class DpsApp {
         this.safeSetSetting(this.storageKeys.hideWhenGameClosed, String(!!event.target?.checked));
       });
     }
+    // Hide every overlay while a game menu is open (game_menus.rs: the
+    // game's cursor showing while it is in front).
+    this.hideForGameMenusCheckbox = document.querySelector(".hideForGameMenusCheckbox");
+    if (this.hideForGameMenusCheckbox) {
+      this.hideForGameMenusCheckbox.checked = this.safeGetSetting(this.storageKeys.hideForGameMenus) === "true";
+      this.hideForGameMenusCheckbox.addEventListener("change", (event) => {
+        this.safeSetSetting(this.storageKeys.hideForGameMenus, String(!!event.target?.checked));
+      });
+    }
     // Close the meter once AION2 has closed (the same loop).
     this.closeWithGameCheckbox = document.querySelector(".closeWithGameCheckbox");
     if (this.closeWithGameCheckbox) {
@@ -3605,7 +3809,9 @@ class DpsApp {
         const hadAsked = this.safeGetSetting(this.storageKeys.sharingAsked) === "true";
         this.maybeShowSharing().then(async (shown) => {
           const news = await this.maybeShowWhatsNew({ existingInstall: hadAsked, quiet: shown });
-          if (!shown && !news && !(ok && this.maybeShowDiscordPromo())) this.maybeShowPartyPromo();
+          if (shown || news) return;
+          if (await this.maybeShowBackupPrompt()) return;
+          if (!(ok && this.maybeShowDiscordPromo())) this.maybeShowPartyPromo();
         });
       });
 
@@ -3911,6 +4117,7 @@ class DpsApp {
       this.openSupportModal();
     });
     this.supportModalClose?.addEventListener("click", () => this.closeSupportModal());
+    this.initBackup();
     this.supportModal?.addEventListener("click", (event) => {
       if (event.target === this.supportModal) {
         this.closeSupportModal();
@@ -4345,6 +4552,14 @@ class DpsApp {
       { value: "0", label: this.i18n?.t("settings.trainTimeLimit.options.off", "No limit") },
       ...allTargetsWindowOptions,
     ];
+    const seconds = (n) => (this.i18n?.t("target.timedSeconds", "{n}sec") ?? "{n}sec").replace("{n}", String(n));
+    const trainAutoResetOptions = [
+      { value: "0", label: this.i18n?.t("settings.trainAutoReset.options.off", "Off") },
+      { value: "10000", label: seconds(10) },
+      { value: "20000", label: seconds(20) },
+      { value: "30000", label: seconds(30) },
+      { value: "60000", label: (this.i18n?.t("target.timedMinutes", "{n}min") ?? "{n}min").replace("{n}", "1") },
+    ];
     const historyLimitOptions = [
       ...["500", "1000", "2000", "5000"].map((value) => ({ value, label: Number(value).toLocaleString() })),
       { value: "unlimited", label: this.i18n?.t("settings.historyLimit.options.unlimited", "No limit") },
@@ -4565,6 +4780,13 @@ class DpsApp {
         this.safeSetSetting(this.storageKeys.barTextureOffset, String(this.textureOffset));
       });
     }
+    if (this.textureMineCheckbox) {
+      this.textureMineCheckbox.checked = this.textureMine;
+      this.textureMineCheckbox.addEventListener("change", (event) => {
+        this.setTextureMine(!!event.target?.checked);
+        this.safeSetSetting(this.storageKeys.barTextureMine, String(this.textureMine));
+      });
+    }
 
     setupDropdown(
       this.trainSelectionModeDropdownBtn,
@@ -4589,6 +4811,18 @@ class DpsApp {
         if (value == null) return;
         this.settingsSelections.trainTimeLimitMs = value;
         this.safeSetSetting(this.storageKeys.trainTimeLimitMs, value);
+      }
+    );
+    // Read by the backend (data_storage's train_auto_reset_ms).
+    setupDropdown(
+      this.trainAutoResetDropdownBtn,
+      this.trainAutoResetDropdownMenu,
+      trainAutoResetOptions,
+      pickSettingChoice("trainAutoResetMs", this.safeGetSetting(this.storageKeys.trainAutoResetMs)),
+      (value) => {
+        if (value == null) return;
+        this.settingsSelections.trainAutoResetMs = value;
+        this.safeSetSetting(this.storageKeys.trainAutoResetMs, value);
       }
     );
     // Read by the backend at each save (app.rs apply_history_limit).
@@ -5098,7 +5332,75 @@ class DpsApp {
     const layoutKeyBtn = document.querySelector(".layoutKeybindBtn");
     const notSet = () => this.i18n?.t?.("settings.keybind.notSet", "Not set") ?? "Not set";
 
+    // The plugins' hotkeys (permission "hotkeys"): a row each, "<plugin>:
+    // <label>", set like the meter's own and cleared with the x beside it.
+    // Listed from the backend, so a plugin's keys show with its page closed.
+    const pluginBox = document.querySelector?.(".pluginKeybinds");
+    const pluginList = pluginBox?.querySelector?.(".pluginKeybindRows");
+    let pluginRows = []; // [{ btn, key (status name), row }]
+    const renderPluginKeybinds = (rows) => {
+      if (!pluginBox || !pluginList || !document.createElement) return;
+      const list = Array.isArray(rows) ? rows : [];
+      pluginRows = [];
+      const els = list.map((row) => {
+        const name = `${row.pluginName}: ${row.label}`;
+        const line = document.createElement("div");
+        line.className = "settingsRow settingsRowKeybind pluginKeybindRow";
+        const info = document.createElement("div");
+        info.className = "settingsInfo";
+        const label = document.createElement("div");
+        label.className = "settingsLabel";
+        label.textContent = name;
+        info.append(label);
+        const controls = document.createElement("div");
+        controls.className = "pluginKeybindControls";
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "keybindBtn";
+        btn.dataset.keybind = `plugin:${row.plugin}:${row.id}`;
+        const text = document.createElement("span");
+        text.className = "keybindText";
+        btn.append(text);
+        btn.addEventListener("click", () => handleKeybindClick(btn, "plugin", { plugin: row.plugin, id: row.id }));
+        const clearText = this.i18n?.t?.("settings.keybind.clear", "Clear") ?? "Clear";
+        const clear = document.createElement("button");
+        clear.type = "button";
+        clear.className = "settingsAction keybindClearBtn";
+        clear.title = clearText;
+        clear.setAttribute("aria-label", `${clearText}: ${name}`);
+        clear.innerHTML = '<i data-lucide="x" aria-hidden="true"></i>';
+        clear.hidden = !row.key;
+        clear.addEventListener("click", () => {
+          stopRecording();
+          Promise.resolve(window.javaBridge?.setPluginHotkey?.(row.plugin, row.id, ""))
+            .then(renderPluginKeybinds)
+            .catch(() => {});
+        });
+        controls.append(btn, clear);
+        line.append(info, controls);
+        pluginRows.push({ btn, key: btn.dataset.keybind, row });
+        return line;
+      });
+      pluginList.replaceChildren(...els);
+      pluginBox.hidden = els.length === 0;
+      window.lucide?.createIcons?.({ root: pluginList });
+      this.refreshKeybindLabels?.();
+    };
+    const loadPluginKeybinds = () => {
+      Promise.resolve(window.javaBridge?.getPluginHotkeys?.())
+        .then(renderPluginKeybinds)
+        .catch(() => {});
+    };
+    loadPluginKeybinds();
+    document.addEventListener?.("settingsSectionShown", (event) => {
+      if (event?.detail === "keybinds") loadPluginKeybinds();
+    });
+
     this.refreshKeybindLabels = () => {
+      for (const { btn, row } of pluginRows) {
+        btn.querySelector(".keybindText").textContent = row.key || notSet();
+        btn.classList.toggle("isUnset", !row.key);
+      }
       const reloadLabel = window.javaBridge?.getCurrentHotKey?.() || "";
       const toggleLabel = window.javaBridge?.getCurrentToggleWindowHotKey?.() || "";
       if (reloadBtn) {
@@ -5131,12 +5433,20 @@ class DpsApp {
     let lastHotkeyStatus = {};
     this.applyHotkeyStatus = (status) => {
       lastHotkeyStatus = status && typeof status === "object" ? status : {};
-      const rows = [[reloadBtn, "reload"], [toggleBtn, "toggle"], [lockKeyBtn, "lock"], [pluginsKeyBtn, "plugins"], [layoutKeyBtn, "layout"]]
+      const meterRows = [[reloadBtn, "reload"], [toggleBtn, "toggle"], [lockKeyBtn, "lock"], [pluginsKeyBtn, "plugins"], [layoutKeyBtn, "layout"]]
         .filter(([btn]) => btn && btn.closest?.(".settingsRowKeybind")?.style?.display !== "none")
         .filter(([btn]) => !btn.classList?.contains?.("isUnset"));
+      // A plugin's key after the meter's: the meter's own wins a shared key,
+      // then the plugin listed first (the backend registers them so).
+      const plugins = pluginRows.map(({ btn, key }) => [btn, key])
+        .filter(([btn]) => !btn.classList?.contains?.("isUnset"));
+      const rows = [...meterRows, ...plugins];
       const labelOf = (btn) => (btn.querySelector?.(".keybindText")?.textContent || "").trim().toLowerCase();
       for (const [btn, key] of rows) {
-        const shared = rows.some(([other]) => other !== btn && labelOf(other) === labelOf(btn));
+        const before = meterRows.some(([b]) => b === btn)
+          ? meterRows
+          : [...meterRows, ...plugins.slice(0, plugins.findIndex(([b]) => b === btn))];
+        const shared = before.some(([other]) => other !== btn && labelOf(other) === labelOf(btn));
         const taken = lastHotkeyStatus[key] === "taken";
         const unset = !shared && lastHotkeyStatus[key] === "unset";
         // The key the desktop gave it, when that differs from ours (KDE
@@ -5205,21 +5515,21 @@ class DpsApp {
       this.refreshKeybindLabels();
     });
 
-    const startRecording = (btn, type) => {
+    const startRecording = (btn, type, extra = {}) => {
       stopRecording();
       btn.classList.add("recording");
       btn.querySelector(".keybindText").textContent =
         this.i18n?.t?.("settings.keybind.pressKeys", "Press keys...") ?? "Press keys...";
-      activeRecording = { btn, type };
+      activeRecording = { btn, type, ...extra };
     };
 
-    const handleKeybindClick = (btn, type) => {
+    const handleKeybindClick = (btn, type, extra) => {
       if (activeRecording?.btn === btn) {
         stopRecording();
         this.refreshKeybindLabels();
         return;
       }
-      startRecording(btn, type);
+      startRecording(btn, type, extra);
     };
 
     reloadBtn?.addEventListener("click", () => handleKeybindClick(reloadBtn, "reload"));
@@ -5233,6 +5543,9 @@ class DpsApp {
     document.querySelector(".keybindDefaultsBtn")?.addEventListener("click", () => {
       stopRecording();
       window.javaBridge?.restoreDefaultHotkeys?.();
+      Promise.resolve(window.javaBridge?.resetPluginHotkeys?.()).then((rows) => {
+        if (Array.isArray(rows)) renderPluginKeybinds(rows);
+      }).catch(() => {});
       this.refreshKeybindLabels();
     });
 
@@ -5298,7 +5611,7 @@ class DpsApp {
         return;
       }
       const label = window.javaBridge?._buildHotkeyLabel?.(mods, vk) || formatBinding(mods, vk);
-      const { type } = activeRecording;
+      const { type, plugin, id } = activeRecording;
 
       stopRecording();
 
@@ -5315,6 +5628,15 @@ class DpsApp {
         window.javaBridge?.setPluginWindowsHotkey?.(mods, vk);
       } else if (type === "layout") {
         window.javaBridge?.setLayoutHotkey?.(mods, vk);
+      } else if (type === "plugin") {
+        const row = pluginRows.find((r) => r.row.plugin === plugin && r.row.id === id);
+        if (row) {
+          row.row.key = label;
+          row.btn.querySelector(".keybindText").textContent = label;
+        }
+        Promise.resolve(window.javaBridge?.setPluginHotkey?.(plugin, id, label))
+          .then(renderPluginKeybinds)
+          .catch(() => loadPluginKeybinds());
       }
       this.refreshKeybindLabels();
     }, true);
@@ -5599,6 +5921,7 @@ class DpsApp {
       [this.bossLogsCheckbox, "bossLogs", false],
       [this.autoHideMeterCheckbox, "autoHideMeter", false],
       [this.hideWhenGameClosedCheckbox, "hideWhenGameClosed", false],
+      [this.hideForGameMenusCheckbox, "hideForGameMenus", false],
       [this.closeWithGameCheckbox, "closeWithGame", false],
       [this.pluginHidePinsCheckbox, "pluginWindowsHidePins", false],
       [this.hideWhenSoloCheckbox, "hideWhenSolo", false],
@@ -6279,7 +6602,7 @@ class DpsApp {
       this.safeSetSetting(this.storageKeys[key], String(this[key]));
       if (key === "showTtk" && !this.showTtk) this.battleTime?.setTtk?.(null);
       if (key === "showOdyle") this.updateOdyle();
-      if (key === "showFpTimer") this.renderFpTimer();
+      if (key === "showFpTimer" || key === "fpDetailed") this.renderFpTimer();
       if (key === "showFpPin") {
         window.javaBridge?.setFpPin?.(this.showFpPin);
         this.renderFpTimer();
@@ -6603,10 +6926,21 @@ class DpsApp {
     else delete data.textureOffset;
   }
 
+  // "Only apply to my bar": the texture on your own row only; everyone
+  // else's bar, and the boss's HP, plain (styles.css data-texture-mine).
+  setTextureMine(on) {
+    this.textureMine = !!on;
+    const data = document.documentElement?.dataset;
+    if (!data) return;
+    if (this.textureMine) data.textureMine = "";
+    else delete data.textureMine;
+  }
+
   // Settings' texture row: open to a supporter, else greyed out with a note.
   syncBarTextureControl() {
     if (this.barTextureDropdownBtn) this.barTextureDropdownBtn.disabled = !this.isSupporter;
     if (this.textureOffsetCheckbox) this.textureOffsetCheckbox.disabled = !this.isSupporter;
+    if (this.textureMineCheckbox) this.textureMineCheckbox.disabled = !this.isSupporter;
     if (this.barTextureHint) this.barTextureHint.hidden = this.isSupporter;
   }
 
@@ -6743,6 +7077,7 @@ class DpsApp {
       defaultMeterMode: "defaultMeterMode",
       trainSelectionMode: "trainSelectionMode",
       trainTimeLimitMs: "trainTimeLimit",
+      trainAutoResetMs: "trainAutoReset",
       allTargetsWindowMs: "allTargetsWindow",
       updateRateMs: "updateRate",
       meterAnchor: "meterAnchor",
@@ -7320,8 +7655,25 @@ class DpsApp {
       .replace("{now}", String(Math.floor(left.now / 100)))
       .replace("{max}", String(Math.floor(max / 100)))
       .replace("{pct}", String(Math.floor((left.now / max) * 100)))
-      .replace("{time}", text);
+      .replace("{time}", text)
+      + this.fpDetailTip(left);
     el.classList.add("isVisible");
+  }
+
+  // The detailed flight timer in the footer's tip: the way of flying and what
+  // a full gauge lasts that way, then the other ways' times (fpTime.js).
+  fpDetailTip(left) {
+    if (!this.fpDetailed) return "";
+    const d = window.fpDetail?.(left, this.flightPower?.ratePerS);
+    if (!d) return "";
+    const t = (key, fallback) => this.i18n?.t?.(key, fallback) ?? fallback;
+    const seconds = (ms) => window.fpSecondsText(ms, t("fpPin.seconds", "{n} s"));
+    const word = (mode) => t(`fpPin.${mode}`, mode.charAt(0).toUpperCase() + mode.slice(1));
+    const head = d.fullMs > 0
+      ? `${word(d.mode)}: ${t("fpPin.of", "of {time}").replace("{time}", seconds(d.fullMs))}`
+      : word(d.mode);
+    const others = d.others.map((o) => `${word(o.mode)} ${seconds(o.ms)}`).join("  ");
+    return `\n${head}${others ? `\n${others}` : ""}`;
   }
 
   rememberedOdyle() {
@@ -7971,6 +8323,8 @@ class DpsApp {
     const urlsEl = group.querySelector(".streamOverlayUrls");
     const statusEl = group.querySelector(".streamOverlayStatus");
     const nameInput = group.querySelector(".streamOverlayNameInput");
+    const sourcesEl = group.querySelector(".streamOverlaySources");
+    const sourcesBlock = group.querySelector(".streamOverlaySourcesBlock");
     if (!checkbox || !details || !portInput || !newKeyBtn || !urlsEl || !statusEl) return;
     const t = (key, fallback) => window.i18n?.t?.(key, fallback) ?? fallback;
     let lastPort = 18731;
@@ -8009,8 +8363,7 @@ class DpsApp {
       if (document.activeElement !== portInput) portInput.value = String(lastPort);
       portInput.classList.remove("isInvalid");
 
-      urlsEl.replaceChildren();
-      for (const url of urls) {
+      const urlRow = (url) => {
         const row = document.createElement("div");
         row.className = "streamOverlayUrlRow";
         const input = document.createElement("input");
@@ -8027,7 +8380,35 @@ class DpsApp {
         button.textContent = t("settings.streamOverlay.copy", "Copy");
         button.addEventListener("click", () => copy(input, button));
         row.append(input, button);
-        urlsEl.appendChild(row);
+        return row;
+      };
+      urlsEl.replaceChildren(...urls.map(urlRow));
+
+      // A Browser Source for each piece on screen: the whole layout, then
+      // the flight power pin, the damage numbers and each plugin widget.
+      if (sourcesEl) {
+        const sources = (Array.isArray(status.sources) ? status.sources : [])
+          .filter((source) => source && source.kind !== "meter" && typeof source.url === "string");
+        const kinds = {
+          layout: ["settings.streamOverlay.sourceLayout", "Whole layout (stretch it over the game)"],
+          fpPin: ["settings.streamOverlay.sourceFpPin", "Flight power pin"],
+          damageNumbers: ["settings.streamOverlay.sourceDamageNumbers", "Floating numbers"],
+          widget: ["settings.streamOverlay.sourceWidget", "Widget: {name}"],
+        };
+        sourcesEl.replaceChildren(...sources.map((source) => {
+          const [key, fallback] = kinds[source.kind] || ["", source.kind];
+          const item = document.createElement("div");
+          item.className = "streamOverlaySource";
+          const label = document.createElement("div");
+          label.className = "streamOverlaySourceName";
+          label.textContent = source.kind === "widget"
+            ? window.i18n?.format?.(key, { name: source.name || "" }, fallback.replace("{name}", source.name || ""))
+              ?? fallback.replace("{name}", source.name || "")
+            : key ? t(key, fallback) : fallback;
+          item.append(label, urlRow(source.url));
+          return item;
+        }));
+        if (sourcesBlock) sourcesBlock.style.display = enabled && sources.length ? "" : "none";
       }
 
       let message = "";
@@ -8119,6 +8500,66 @@ class DpsApp {
 
   refreshStreamOverlaySettings() {
     return this._streamOverlaySettings?.refresh();
+  }
+
+  // How the meter looks and what it shows, handed to the stream overlay so
+  // OBS draws the same (stream_overlay/snapshot.rs MeterLook): checked once a
+  // second while the overlay is on, sent only when something changed.
+  startStreamLookSync() {
+    if (window.A2_VIEW !== "main" || this._streamLookTimer) return;
+    if (typeof window.javaBridge?.streamOverlayLook !== "function") return;
+    let sent = "";
+    const number = (value) => {
+      const n = Number.parseFloat(value);
+      return Number.isFinite(n) ? n : undefined;
+    };
+    const tick = () => {
+      if (this.safeGetSetting("dpsMeter.streamOverlay") !== "true") {
+        sent = "";
+        return;
+      }
+      const root = document.documentElement;
+      const css = root.style;
+      const percent = (name) => {
+        const n = number(css.getPropertyValue(name));
+        return n === undefined ? undefined : Math.round(n * 100);
+      };
+      const look = {
+        theme: root.dataset.theme || "",
+        font: root.dataset.font || "",
+        texture: root.dataset.barTexture || "",
+        textureOffset: root.dataset.textureOffset !== undefined,
+        textureMine: root.dataset.textureMine !== undefined,
+        fillOpacity: percent("--meter-fill-opacity"),
+        fillSaturation: percent("--meter-fill-saturation"),
+        windowOpacity: percent("--window-opacity"),
+        titleOpacity: percent("--title-opacity") ?? null,
+        barGap: number(css.getPropertyValue("--meter-bar-gap")) ?? null,
+        bossNameSize: number(css.getPropertyValue("--boss-name-size")),
+        width: number(document.querySelector(".meter")?.offsetWidth) || undefined,
+        slim: !!this.slimMode,
+        namesBold: this.mainPlayerNamesBold !== false,
+        dpsBold: this.mainPlayerDpsBold !== false,
+        statColours: this.statColours !== false,
+        deaths: !!this.showDeaths,
+        bossStagger: !!this.showBossStagger,
+        total: this.showTotalDps !== false,
+        roundDps: this.roundDps !== false,
+        dpsSuffix: this.showDpsSuffix !== false,
+        metric: this.displayMode || "dps",
+        extras: Array.isArray(this.extraMetrics) ? this.extraMetrics.slice() : [],
+        sortAsc: this.listSortDirection === "asc",
+        title: this.elBossName?.textContent || "",
+        lang: this.i18n?.getLanguage?.() || "",
+      };
+      for (const [key, value] of Object.entries(look)) if (value === undefined) delete look[key];
+      const json = JSON.stringify(look);
+      if (json === sent) return;
+      sent = json;
+      Promise.resolve(window.javaBridge.streamOverlayLook(look)).catch(() => { sent = ""; });
+    };
+    this._streamLookTimer = setInterval(tick, 1000);
+    tick();
   }
 
   invalidateStreamOverlaySettings() {
@@ -8412,6 +8853,38 @@ class DpsApp {
     return true;
   }
 
+  // Supporters who haven't chosen yet are asked once whether to back up
+  // automatically (backup.rs): off until they say yes, "false" remembers a
+  // no. Settings → A2 Tools Account changes it later.
+  async maybeShowBackupPrompt() {
+    if (this.safeGetSetting(this.storageKeys.backupAuto)) return false;
+    const notice = document.querySelector("#backupPrompt");
+    if (!notice || typeof window.javaBridge?.backupStatus !== "function") return false;
+    let status = null;
+    try {
+      const seen = await window.javaBridge?.accountStatusCached?.();
+      const who = seen?.who ?? (await window.javaBridge?.accountStatus?.());
+      if (!who?.supporter) return false;
+      status = await window.javaBridge.backupStatus();
+    } catch {
+      return false;
+    }
+    if (status?.mode !== "active") return false;
+    const choose = (on) => {
+      this.safeSetSetting(this.storageKeys.backupAuto, String(on));
+      const box = document.querySelector(".backupAutoCheckbox");
+      if (box) box.checked = on;
+      notice.classList.remove("isOpen");
+      notice.setAttribute("aria-hidden", "true");
+      if (on) window.javaBridge?.backupNow?.().catch(() => {});
+    };
+    notice.querySelector(".backupPromptLater")?.addEventListener("click", () => choose(false), { once: true });
+    notice.querySelector(".backupPromptOn")?.addEventListener("click", () => choose(true), { once: true });
+    notice.classList.add("isOpen");
+    notice.setAttribute("aria-hidden", "false");
+    return true;
+  }
+
   // The meter couldn't reach cdn.a2tools.app, even after trying again
   // (crate::cdn): what usually fixes it, with the troubleshooter's entry.
   showNetNotice() {
@@ -8513,6 +8986,21 @@ const dpsApp = DpsApp.createInstance();
 window.dpsApp = dpsApp;
 const debug = globalThis.uiDebug || { log: () => {}, clear: () => {} };
 
+// Page errors also go to debug.log ("UI: ..."): they reached only the
+// webview's console, which a player can't see, so a meter that went blank
+// on Linux (Kodo, 2026-12-02) left nothing to read. Each error once, and at
+// most 20 a run.
+const reportUiError = (() => {
+  const seen = new Set();
+  return (kind, text) => {
+    const line = `${kind}: ${String(text || "").slice(0, 240)}`;
+    if (seen.has(line) || seen.size >= 20) return;
+    seen.add(line);
+    window.javaBridge?.logToDebug?.(line);
+  };
+})();
+window.reportUiError = reportUiError;
+
 window.addEventListener("error", (event) => {
   debug?.log?.("window.error", {
     message: event.message,
@@ -8520,10 +9008,14 @@ window.addEventListener("error", (event) => {
     line: event.lineno,
     column: event.colno,
   });
+  const where = event.filename ? ` (${String(event.filename).split("/").pop()}:${event.lineno}:${event.colno})` : "";
+  reportUiError("Page error", `${event.error?.stack?.split("\n").slice(0, 3).join(" | ") || event.message}${where}`);
 });
 
 window.addEventListener("unhandledrejection", (event) => {
   debug?.log?.("unhandledrejection", event.reason);
+  const r = event.reason;
+  reportUiError("Unhandled rejection", r?.stack?.split("\n").slice(0, 3).join(" | ") || r?.message || String(r));
 });
 
 

@@ -818,8 +818,22 @@
       this.setSetting("dpsMeter.pluginWindowsHotkey", "");
       this.setSetting("dpsMeter.layoutHotkey", "");
     },
+    // The plugins' hotkeys (plugins/hotkeys.rs): [{ plugin, pluginName, id,
+    // label, key ("" none), default }], of the plugins that are on.
+    getPluginHotkeys() {
+      return invoke("plugin_hotkeys").catch(() => []);
+    },
+    // A plugin hotkey's key: a label, "" none, or null for its default.
+    // Resolves to the rows again.
+    setPluginHotkey(plugin, id, key) {
+      return invoke("plugin_hotkey_set", { plugin, id, key });
+    },
+    resetPluginHotkeys() {
+      return invoke("plugin_hotkeys_reset").catch(() => []);
+    },
     // Each key's registration: { <key>: "ok" | "taken" | "unset", and on
-    // Linux "<key>.assigned": the key the desktop gave it }.
+    // Linux "<key>.assigned": the key the desktop gave it }. A plugin's key
+    // is "plugin:<plugin>:<id>".
     getHotkeyStatus() {
       return invoke("get_hotkey_status").catch(() => ({}));
     },
@@ -977,6 +991,22 @@
       return invoke("guest_claim_code");
     },
 
+    // Supporter backups (backup.rs): the site's state with this PC's last
+    // backup; back up now (files); restore snapshot `id` (the meter restarts);
+    // delete the whole backup.
+    backupStatus() {
+      return invoke("backup_status");
+    },
+    backupNow() {
+      return invoke("backup_now");
+    },
+    backupRestore(id) {
+      return invoke("backup_restore", { id });
+    },
+    backupDelete() {
+      return invoke("backup_delete");
+    },
+
     // Party naming on a2tools.app: true/false, or null when this account
     // can't use it. With `enabled`, sets it first.
     partyNames(enabled) {
@@ -998,6 +1028,10 @@
     },
     streamOverlayNewKey() {
       return invoke("stream_overlay_new_key");
+    },
+    // How the meter window looks now, for the stream overlay to draw the same.
+    streamOverlayLook(look) {
+      return invoke("stream_overlay_look", { look });
     },
 
     // The last check's answer, at once: null if none has run yet, else

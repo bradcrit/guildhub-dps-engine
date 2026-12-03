@@ -54,8 +54,12 @@
           1px  0   0 rgba(0,0,0,0.85),
           0   -1px 0 rgba(0,0,0,0.85),
           0    1px 0 rgba(0,0,0,0.85),
-          0    2px 3px rgba(0,0,0,0.70),
-          0    4px 8px rgba(0,0,0,0.45);
+          -1px -1px 0 rgba(0,0,0,0.8),
+          1px -1px 0 rgba(0,0,0,0.8),
+          -1px 1px 0 rgba(0,0,0,0.8),
+          1px  1px 0 rgba(0,0,0,0.8),
+          0    0  2px rgba(0,0,0,0.75),
+          0    1px 2px rgba(0,0,0,0.55);
 
   --rounded-lg: 12px;
   --rounded: 10px;
@@ -113,8 +117,12 @@
           1px  0   0 rgba(0,0,0,0.95),
           0   -1px 0 rgba(0,0,0,0.95),
           0    1px 0 rgba(0,0,0,0.95),
-          0    3px 6px rgba(0,0,0,0.8),
-          0    6px 12px rgba(0,0,0,0.6);
+          -1px -1px 0 rgba(0,0,0,0.8),
+          1px -1px 0 rgba(0,0,0,0.8),
+          -1px 1px 0 rgba(0,0,0,0.8),
+          1px  1px 0 rgba(0,0,0,0.8),
+          0    0  2px rgba(0,0,0,0.75),
+          0    1px 2px rgba(0,0,0,0.55);
 }
 
 :root[data-theme="ember"] {
@@ -238,7 +246,12 @@
           1px  0   0 rgba(0,0,0,0.92),
           0   -1px 0 rgba(0,0,0,0.92),
           0    1px 0 rgba(0,0,0,0.92),
-          0    3px 6px rgba(0,0,0,0.80);
+          -1px -1px 0 rgba(0,0,0,0.8),
+          1px -1px 0 rgba(0,0,0,0.8),
+          -1px 1px 0 rgba(0,0,0,0.8),
+          1px  1px 0 rgba(0,0,0,0.8),
+          0    0  2px rgba(0,0,0,0.75),
+          0    1px 2px rgba(0,0,0,0.55);
 }
 
 :root[data-theme="fera"] {
@@ -295,7 +308,12 @@
           1px  0   0 rgba(0,0,0,0.95),
           0   -1px 0 rgba(0,0,0,0.95),
           0    1px 0 rgba(0,0,0,0.95),
-          0    3px 6px rgba(0,0,0,0.8),
+          -1px -1px 0 rgba(0,0,0,0.8),
+          1px -1px 0 rgba(0,0,0,0.8),
+          -1px 1px 0 rgba(0,0,0,0.8),
+          1px  1px 0 rgba(0,0,0,0.8),
+          0    0  2px rgba(0,0,0,0.75),
+          0    1px 2px rgba(0,0,0,0.55),
           0    0  12px rgba(140,205,255,0.4);
 }
 
@@ -2268,6 +2286,33 @@ body:not(.noStatColours) .metricMenu:not(.targetMenu) .metricMenuItem.isShown .m
   line-height: 1.4;
   color: rgba(255, 255, 255, 0.5);
 }
+/* One URL for each other piece (the whole layout, the flight power pin, …). */
+.settingsPanel .streamOverlaySourcesBlock {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 6px 0 4px;
+  min-width: 0;
+}
+.settingsPanel .streamOverlaySources {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+.settingsPanel .streamOverlaySource {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+.settingsPanel .streamOverlaySourceName {
+  font-size: 11.5px;
+  color: rgba(255, 255, 255, 0.75);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 
 /* ---------- capture device ---------- */
 
@@ -2953,6 +2998,18 @@ body.mainPlayerNamesBold .settingsPanel .themeDropdownMenu .settingsDropdownItem
   padding: 6px 14px 4px;
   border-bottom: 1px solid rgba(255, 255, 255, 0.07);
 }
+/* Settings: Backup, the snapshot picker beside its buttons. */
+.backupRestoreControls {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
+}
+.backupRestoreControls .backupSnapshotSelect {
+  flex: 1 1 180px;
+  max-width: 240px;
+  padding: 4px 24px 4px 8px;
+}
 .historyFilterSelect {
   flex: 1;
   min-width: 0;
@@ -3111,9 +3168,12 @@ body.noDeaths .list .item .deathCount { display: none !important; }
    of every cycle — which is exactly what the first version of this did.
    The metal underneath is its own layer at 100%, so the name stays gold
    wherever the shine is. */
-@keyframes a2toolsGoldSweep {
-  from { background-position: 100% 50%, 0 0; }
-  to   { background-position: 0% 50%, 0 0; }
+@keyframes a2toolsGoldFlow {
+  /* Liquid gold: light and shade drift slowly through the letters and back
+     (alternate). Kept within 0%..100%, so the gradient covers every glyph at
+     every moment (see above). */
+  0%   { background-position: 0% 40%; }
+  100% { background-position: 100% 60%; }
 }
 
 @supports ((background-clip: text) or (-webkit-background-clip: text)) {
@@ -3126,32 +3186,26 @@ body.noDeaths .list .item .deathCount { display: none !important; }
        it means one is nearly always crossing the name. Both ends are the same
        gold so the wrap stays invisible. */
     /* Two layers, clipped to the glyphs. Underneath, polished metal: light
-       along the top of the letters, deep amber at the foot, a little bounce
-       light at the very bottom. On top, a narrow white shine that sweeps
-       across once (a2toolsGoldSweep) and comes to rest past the end. */
-    background-image:
-      linear-gradient(
-        /* Steeper than the usual near-horizontal sweep so the band reads as a
-           diagonal shine crossing the glyphs rather than a bar sliding sideways. */
-        115deg,
-        rgba(255, 255, 255, 0) 0%,
-        rgba(255, 255, 255, 0) 40%,
-        rgba(255, 252, 235, 0.95) 48%,
-        rgba(255, 255, 255, 1) 50%,
-        rgba(255, 252, 235, 0.95) 52%,
-        rgba(255, 255, 255, 0) 60%,
-        rgba(255, 255, 255, 0) 100%
-      ),
-      linear-gradient(
-        180deg,
-        #fffdf0 0%,
-        #fff0b0 18%,
-        #ffd34f 42%,
-        #f0a92c 62%,
-        #c27a16 82%,
-        #ffd977 100%
-      );
-    background-size: 300% 100%, 100% 100%;
+       liquid gold whose light and shade drift through the letters
+       (a2toolsGoldFlow), outlined in dark bronze. */
+    /* Liquid gold: one long band of molten light and shade, wider than the
+       name, drifting through it (a2toolsGoldFlow). Bright enough at every
+       point to read at 13 px; the outline below does the rest. */
+    /* Metallic gold, not amber: shade a deep olive gold, body the classic
+       #d4af37, light a pale champagne. */
+    background-image: linear-gradient(
+      115deg,
+      #a8872c 0%,
+      #e6c55c 14%,
+      #fff4c6 22%,
+      #e2bf4c 34%,
+      #b8952f 46%,
+      #f4dc82 60%,
+      #fffbe4 66%,
+      #d9b43f 78%,
+      #a8872c 100%
+    );
+    background-size: 260% 260%;
     -webkit-background-clip: text;
     background-clip: text;
     -webkit-text-fill-color: transparent;
@@ -3162,32 +3216,37 @@ body.noDeaths .list .item .deathCount { display: none !important; }
     text-shadow: none;
     /* One crisp bronze edge and a short shadow, so the gold reads over bright
        and gold bars without a heavy black halo; then a warm glow. */
+    /* A real outline: a hairline of dark bronze on every side, so the gold
+       stands off any bar, gold ones too; then a short lift and a faint glow. */
+    /* A glow instead of an outline, dark enough to read by: a deep burnt
+       rim and a dark amber halo hugging the letters (darker than a gold bar,
+       opposite blue, so the gold stands off both), and only a faint orange
+       bloom. A bright halo swamped the letters at the meter's size. */
     filter:
-      drop-shadow(0 0 0.7px rgba(50, 25, 0, 1))
-      drop-shadow(0 1px 1px rgba(20, 10, 0, 0.8))
-      drop-shadow(0 0 6px rgba(255, 210, 100, 0.45));
-    /* Once, when the name turns gold (a supporter joins the meter), then it
-       holds with the shine past the end of the name. */
-    animation: a2toolsGoldSweep 2.4s ease-out 1 both;
+      drop-shadow(0 0 0.8px rgba(60, 18, 0, 1))
+      drop-shadow(0 0 1.6px rgba(120, 40, 0, 0.9))
+      drop-shadow(0 0 5px rgba(255, 120, 30, 0.28));
+    /* Liquid gold, always moving, slowly (a2toolsGoldFlow). */
+    animation: a2toolsGoldFlow 7s ease-in-out infinite alternate;
   }
   /* Still gold in Details. Each frame of the sweep repainted the page around
      the name, ~150 ms of every 250 for its 2.4 s, and a fight's window would
      not move until it ended (2026-10-18). A layer of its own made it worse. */
   .detailsPanel .detailsPartyBarName.isSupporter {
     animation: none;
-    background-position: 0% 50%, 0 0;
+    background-position: 30% 50%;
   }
 }
 
-/* On a bright bar (gold, yellow, pale: meter.js isBrightColor) the gold has
-   little to stand against: a firmer bronze edge, still no black halo. */
+/* On a bright bar (gold, yellow, pale: meter.js and the OBS page set
+   .onBright) no light glow separates gold letters from it: a dark aura
+   instead, still a glow and not a hard outline, so the gold reads. */
 @supports ((background-clip: text) or (-webkit-background-clip: text)) {
   .meter .item .content .name.isSupporter.onBright {
     filter:
-      drop-shadow(0 0 0.7px rgba(45, 20, 0, 1))
-      drop-shadow(0 0 0.7px rgba(45, 20, 0, 0.9))
-      drop-shadow(0 1px 1.2px rgba(20, 8, 0, 0.9))
-      drop-shadow(0 0 5px rgba(255, 210, 100, 0.35));
+      drop-shadow(0 0 0.8px rgba(30, 10, 0, 1))
+      drop-shadow(0 0 1.5px rgba(30, 10, 0, 0.95))
+      drop-shadow(0 0 4px rgba(30, 10, 0, 0.7));
   }
 }
 
@@ -3198,7 +3257,7 @@ body.noDeaths .list .item .deathCount { display: none !important; }
   .detailsPanel .detailsPartyBarName.isSupporter,
   .hoverDetailsTooltipHeader .isSupporter {
     animation: none;
-    background-position: 0% 50%, 0 0;
+    background-position: 30% 50%;
   }
 }
 
@@ -5360,6 +5419,57 @@ body.layoutEditing .meter {
   color: rgba(255, 255, 255, 0.65);
 }
 .privacyLinks { display: flex; gap: 8px; margin-top: 10px; }
+/* Settings → Feedback. */
+#settingsSection-feedback .settingsHint { display: block; max-width: none; }
+.feedbackIntro { margin: 0 0 10px; }
+.feedbackForm { display: flex; flex-direction: column; gap: 4px; }
+.feedbackForm .feedbackLabel { margin-top: 6px; }
+.settingsPanel .feedbackMessage,
+.settingsPanel .feedbackContact {
+  box-sizing: border-box;
+  width: 100%;
+  border: 1px solid var(--set-field-border);
+  border-radius: 3px;
+  background: rgba(0, 0, 0, 0.28);
+  color: rgba(255, 255, 255, 0.92);
+  font-family: inherit;
+  font-size: 12.5px;
+}
+.settingsPanel .feedbackMessage {
+  min-height: 110px;
+  padding: 7px 8px;
+  line-height: 1.4;
+  resize: vertical;
+}
+.settingsPanel .feedbackContact { height: var(--set-field-h); padding: 0 8px; }
+.settingsPanel .feedbackMessage:focus,
+.settingsPanel .feedbackContact:focus {
+  outline: none;
+  border-color: var(--settings-accent, var(--isUser-fill));
+}
+.feedbackCount {
+  align-self: flex-end;
+  font-family: var(--hud-tech);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  color: rgba(255, 255, 255, 0.45);
+}
+.feedbackCount.isOver { color: var(--error-fill); }
+.feedbackContactHint { margin: 0; }
+.feedbackActions { display: flex; align-items: center; gap: 10px; margin-top: 10px; }
+.settingsPanel .feedbackSendBtn { min-width: 84px; }
+.settingsPanel .feedbackSendBtn:disabled { opacity: 0.5; cursor: default; }
+.settingsPanel .feedbackSendBtn.isBusy:disabled { cursor: progress; }
+.feedbackStatus { font-size: 12px; line-height: 1.4; color: rgba(255, 255, 255, 0.7); }
+.feedbackStatus[data-state="sent"] { color: var(--settings-accent, var(--isUser-fill)); }
+.feedbackStatus[data-state="empty"],
+.feedbackStatus[data-state="tooLong"],
+.feedbackStatus[data-state="contactTooLong"],
+.feedbackStatus[data-state="rateLimited"],
+.feedbackStatus[data-state="unavailable"],
+.feedbackStatus[data-state="offline"],
+.feedbackStatus[data-state="invalid"],
+.feedbackStatus[data-state="failed"] { color: var(--error-fill); }
 .accountPromo .accountPromoState:empty {
   display: none;
 }
@@ -9258,6 +9368,35 @@ html.a2-offline .historyUploadBtn {
   display: none;
 }
 
+/* Keybinds → Plugins: each plugin's hotkeys, a key and a clear button. */
+.settingsPanel .pluginKeybinds[hidden] {
+  display: none;
+}
+/* Rows divided as the group's own are. */
+.settingsPanel .pluginKeybindRows > * + * {
+  border-top: 1px solid var(--hud-hairline);
+}
+/* No key, nothing to clear: its place kept, so the keys line up. */
+.settingsPanel .keybindClearBtn[hidden] {
+  display: inline-flex;
+  visibility: hidden;
+}
+.settingsPanel .pluginKeybindControls {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.settingsPanel .keybindClearBtn {
+  justify-content: center;
+  width: var(--set-field-h);
+  padding: 0;
+}
+.settingsPanel .keybindClearBtn svg {
+  width: 14px;
+  height: 14px;
+}
+
 /* Keybinds turned off: the keys stay editable, dimmed. */
 .settingsSection.hotkeysOff .settingsRowKeybind {
   opacity: 0.5;
@@ -10254,4 +10393,91 @@ html.a2-offline .historyUploadBtn {
   .cmpTwo {
     grid-template-columns: 1fr;
   }
+}
+
+/* Settings → Damage Numbers (damageNumbersSettings.js): its buttons, tabs,
+   choice buttons, sliders, colours and skill list. */
+/* Its top: the intro, then the action buttons (settingsRowAction, the
+   panel's own buttons), then the Skills / Display / Appearance tabs; each a
+   row, so the group's dividing lines fall between them. */
+#settingsSection-damageNumbers .settingsHint { display: block; max-width: none; }
+#settingsSection-damageNumbers .settingsHint:empty { display: none; }
+.settingsPanel .dnIntro .settingsHint { margin: 0; }
+.settingsPanel .dnActions { flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
+.settingsPanel .dnTabs { justify-content: flex-start; gap: 4px; flex-wrap: wrap; }
+/* The options under the tabs, as rows of the group. */
+.settingsPanel .dnSettingsBody { display: flex; flex-direction: column; min-width: 0; }
+.settingsPanel .dnSettingsBody > * + * { border-top: 1px solid var(--hud-hairline); }
+.settingsPanel .dnTab,
+.settingsPanel .dnSegBtn {
+  font: inherit;
+  font-size: 12px;
+  color: var(--hud-name);
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--set-field-border);
+  border-radius: 6px;
+  padding: 4px 10px;
+  cursor: pointer;
+  transition: background 120ms ease, border-color 120ms ease;
+}
+.settingsPanel .dnTab:hover,
+.settingsPanel .dnSegBtn:hover { background: rgba(255, 255, 255, 0.11); }
+.settingsPanel .dnTab.isActive,
+.settingsPanel .dnSegBtn.isActive {
+  background: var(--settings-accent, var(--isUser-fill));
+  border-color: var(--settings-accent, var(--isUser-fill));
+  color: #fff;
+}
+.settingsPanel .dnRow { align-items: center; gap: 10px; }
+.settingsPanel .dnSeg { display: flex; flex-wrap: wrap; gap: 4px; justify-content: flex-end; }
+.settingsPanel .dnSegBtn { padding: 3px 8px; }
+.settingsPanel .dnRange { display: flex; align-items: center; gap: 8px; min-width: 180px; }
+.settingsPanel .dnRange input[type="range"] { flex: 1; accent-color: var(--settings-accent, var(--isUser-fill)); }
+.settingsPanel .dnRangeValue {
+  min-width: 48px;
+  text-align: right;
+  font-size: 12px;
+  color: var(--hud-sub);
+  font-variant-numeric: tabular-nums;
+}
+.settingsPanel .dnColor {
+  width: 40px;
+  height: 24px;
+  padding: 0;
+  border: 1px solid var(--set-field-border);
+  border-radius: 5px;
+  background: transparent;
+  cursor: pointer;
+}
+.settingsPanel .dnSkills { display: flex; flex-direction: column; gap: 4px; }
+.settingsPanel .dnSkillName { display: flex; align-items: center; gap: 8px; }
+.settingsPanel .dnSkillIcon { width: 22px; height: 22px; border-radius: 4px; object-fit: cover; }
+.settingsPanel .dnClassTabs { display: flex; flex-wrap: wrap; gap: 4px; }
+.settingsPanel .dnClassTab { padding: 3px 8px; }
+.settingsPanel .dnSkillList { display: flex; flex-direction: column; gap: 4px; }
+.settingsPanel .dnSkillGroup {
+  margin-top: 6px;
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--hud-sub);
+}
+.settingsPanel .dnSkillUsed {
+  margin-left: 6px;
+  font-size: 10px;
+  padding: 0 5px;
+  border-radius: 999px;
+  color: var(--hud-sub);
+  border: 1px solid var(--set-field-border);
+}
+.settingsPanel .dnClassTab { display: inline-flex; align-items: center; gap: 5px; }
+.settingsPanel .dnClassIcon { width: 18px; height: 18px; object-fit: contain; }
+
+/* "Only apply to my bar" (core.js setTextureMine): the texture stays on your
+   own row; every other row and the boss's HP bar go back to the plain bar.
+   After the texture rules, and one class weightier for the rows. */
+:root[data-texture-mine] .list .item:not(.isUser) .fill,
+:root[data-texture-mine] .bossHpFill {
+  background: var(--bar-base);
+  background-blend-mode: normal;
 }

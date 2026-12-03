@@ -484,11 +484,13 @@
                 <button class="settingsNavItem" type="button" role="tab" id="settingsTab-account" aria-controls="settingsSection-account" aria-selected="false" tabindex="-1" data-section="account"><i data-lucide="circle-user" aria-hidden="true"></i><span data-i18n="settings.account.title">A2 Tools Account</span></button>
                 <button class="settingsNavItem" type="button" role="tab" id="settingsTab-meter" aria-controls="settingsSection-meter" aria-selected="false" tabindex="-1" data-section="meter"><i data-lucide="gauge" aria-hidden="true"></i><span data-i18n="settings.meterSettings">Meter Settings</span></button>
                 <button class="settingsNavItem" type="button" role="tab" id="settingsTab-appearance" aria-controls="settingsSection-appearance" aria-selected="false" tabindex="-1" data-section="appearance"><i data-lucide="palette" aria-hidden="true"></i><span data-i18n="settings.appearance">Appearance</span></button>
+                <button class="settingsNavItem" type="button" role="tab" id="settingsTab-damageNumbers" aria-controls="settingsSection-damageNumbers" aria-selected="false" tabindex="-1" data-section="damageNumbers"><i data-lucide="zap" aria-hidden="true"></i><span data-i18n="settings.damageNumbers.title">Floating Numbers</span></button>
                 <button class="settingsNavItem" type="button" role="tab" id="settingsTab-streaming" aria-controls="settingsSection-streaming" aria-selected="false" tabindex="-1" data-section="streaming"><i data-lucide="cast" aria-hidden="true"></i><span data-i18n="settings.streamOverlay.title">Streaming</span></button>
                 <button class="settingsNavItem" type="button" role="tab" id="settingsTab-keybinds" aria-controls="settingsSection-keybinds" aria-selected="false" tabindex="-1" data-section="keybinds"><i data-lucide="keyboard" aria-hidden="true"></i><span data-i18n="settings.keybinds">Keybinds</span></button>
                 <button class="settingsNavItem" type="button" role="tab" id="settingsTab-plugins" aria-controls="settingsSection-plugins" aria-selected="false" tabindex="-1" data-section="plugins"><i data-lucide="puzzle" aria-hidden="true"></i><span data-i18n="settings.plugins.title">Plugins</span></button>
                 <button class="settingsNavItem" type="button" role="tab" id="settingsTab-privacy" aria-controls="settingsSection-privacy" aria-selected="false" tabindex="-1" data-section="privacy"><i data-lucide="shield" aria-hidden="true"></i><span data-i18n="privacy.title">Privacy</span></button>
                 <button class="settingsNavItem" type="button" role="tab" id="settingsTab-advanced" aria-controls="settingsSection-advanced" aria-selected="false" tabindex="-1" data-section="advanced"><i data-lucide="sliders-horizontal" aria-hidden="true"></i><span data-i18n="settings.advanced">Advanced</span></button>
+                <button class="settingsNavItem" type="button" role="tab" id="settingsTab-feedback" aria-controls="settingsSection-feedback" aria-selected="false" tabindex="-1" data-section="feedback"><i data-lucide="message-square-text" aria-hidden="true"></i><span data-i18n="feedback.title">Feedback</span></button>
                 <button class="settingsNavItem" type="button" role="tab" id="settingsTab-changelog" aria-controls="settingsSection-changelog" aria-selected="false" tabindex="-1" data-section="changelog"><i data-lucide="sparkles" aria-hidden="true"></i><span data-i18n="changelog.title">What's new</span></button>
               </div>
               <div class="settingsVersionRow">
@@ -622,6 +624,43 @@
                       <span class="settingsToggleTrack" aria-hidden="true"></span>
                     </span>
                   </label>
+                  <h3 class="settingsSubTitle" data-i18n="settings.backup.title">Backup</h3>
+                  <div class="settingsRow backupRow">
+                    <div class="settingsInfo">
+                      <div class="settingsLabel" data-i18n="settings.backup.label">Back up everything to A2 Tools</div>
+                      <div class="settingsHint backupPromo" data-i18n="settings.backup.promo">Support A2 Tools with a donation ($5 a year) to back up everything: your settings, fight history and every plugin's data (PvP, gathering, crafting), kept privately in your A2 Tools account.</div>
+                      <div class="settingsHint backupStatus"></div>
+                    </div>
+                    <div class="settingsRowEnd">
+                      <button class="settingsAction backupSupportBtn" type="button" data-i18n="settings.backup.support">Support A2 Tools</button>
+                      <button class="settingsAction backupNowBtn" type="button" style="display:none" data-i18n="settings.backup.now">Back up now</button>
+                    </div>
+                  </div>
+                  <label class="settingsToggle backupSupporterOnly" style="display:none" title="After a fight is saved, and when the meter starts, at most once an hour." data-i18n-title="settings.backup.autoHint">
+                    <span class="settingsToggleLabel settingsLabel" data-i18n="settings.backup.auto">Back up automatically</span>
+                    <span class="settingsToggleControl">
+                      <input type="checkbox" class="backupAutoCheckbox" />
+                      <span class="settingsToggleTrack" aria-hidden="true"></span>
+                    </span>
+                  </label>
+                  <label class="settingsToggle backupSupporterOnly" style="display:none" title="The packets kept to upload or verify each fight: about 0.5 MB a fight. Only needed to upload fights again later." data-i18n-title="settings.backup.slicesHint">
+                    <span class="settingsToggleLabel settingsLabel" data-i18n="settings.backup.slices">Include upload slices (large)</span>
+                    <span class="settingsToggleControl">
+                      <input type="checkbox" class="backupSlicesCheckbox" />
+                      <span class="settingsToggleTrack" aria-hidden="true"></span>
+                    </span>
+                  </label>
+                  <div class="settingsRow backupRestoreRow" style="display:none">
+                    <div class="settingsInfo">
+                      <div class="settingsLabel" data-i18n="settings.backup.restore">Restore a backup</div>
+                      <div class="settingsHint" data-i18n="settings.backup.restoreHint">The meter restarts and puts it in place. Files it replaces are kept in the restore-previous folder.</div>
+                    </div>
+                    <div class="settingsRowEnd backupRestoreControls">
+                      <select class="backupSnapshotSelect historyFilterSelect" aria-label="Backup" data-i18n-aria-label="settings.backup.snapshot"></select>
+                      <button class="settingsAction backupRestoreBtn" type="button" data-i18n="settings.backup.restoreButton">Restore</button>
+                      <button class="settingsAction settingsActionDanger backupDeleteBtn" type="button" data-i18n="settings.backup.delete">Delete backup</button>
+                    </div>
+                  </div>
                 </div>
                 <div class="accountCodeBox" style="display:none">
                   <div class="accountCodeLabel" data-i18n="settings.account.codePrompt">Approve this code in your browser:</div>
@@ -698,6 +737,13 @@
                     <span class="settingsToggleLabel settingsLabel" data-i18n="settings.hideWhenGameClosed" title="The meter hides while the game isn't running, and comes back when it starts." data-i18n-title="settings.tips.hideWhenGameClosed">Hide the meter while AION2 is closed</span>
                     <span class="settingsToggleControl">
                       <input type="checkbox" class="hideWhenGameClosedCheckbox" />
+                      <span class="settingsToggleTrack" aria-hidden="true"></span>
+                    </span>
+                  </label>
+                  <label class="settingsToggle">
+                    <span class="settingsToggleLabel settingsLabel" data-i18n="settings.hideForGameMenus" title="The meter and every overlay hide while a game menu, the inventory or the map is open, and come back when it closes. Holding Alt for the cursor hides them too." data-i18n-title="settings.tips.hideForGameMenus">Hide overlays while game menus are open</span>
+                    <span class="settingsToggleControl">
+                      <input type="checkbox" class="hideForGameMenusCheckbox" />
                       <span class="settingsToggleTrack" aria-hidden="true"></span>
                     </span>
                   </label>
@@ -858,6 +904,15 @@
                       </span>
                     </label>
                   </div>
+                  <div class="settingsRow">
+                    <label class="settingsToggle" title="Only your own bar wears the texture; everyone else's keeps the plain bar." data-i18n-title="settings.tips.textureMine">
+                      <span class="settingsToggleLabel settingsLabel" data-i18n="settings.textureMine">Only apply to my bar</span>
+                      <span class="settingsToggleControl">
+                        <input type="checkbox" class="textureMineCheckbox" />
+                        <span class="settingsToggleTrack" aria-hidden="true"></span>
+                      </span>
+                    </label>
+                  </div>
                   <div class="settingsRow settingsRowInput">
                     <div class="settingsInfo">
                       <div class="settingsLabel" data-i18n="settings.meterSaturation.label" title="How strong the bars' colours are: lower for softer, higher for more vivid." data-i18n-title="settings.tips.meterSaturation">Bar colour strength</div>
@@ -1003,6 +1058,30 @@
                   </div>
                 </div>
               </section>
+              <section class="settingsSection" id="settingsSection-damageNumbers" role="tabpanel" aria-labelledby="settingsTab-damageNumbers" data-section="damageNumbers" hidden>
+                <h2 class="settingsSectionTitle" data-i18n="settings.damageNumbers.title">Floating Numbers</h2>
+                <div class="settingsGroupBody dnSettings">
+                  <div class="settingsRow dnIntro"><div class="settingsHint" data-i18n="settings.damageNumbers.hint">Your hits as numbers over the game, with the skill's icon and its hit labels. Place them with the layout editor.</div></div>
+                  <label class="settingsToggle">
+                    <span class="settingsToggleLabel settingsLabel" data-i18n="settings.damageNumbers.enabled">Show floating numbers</span>
+                    <span class="settingsToggleControl">
+                      <input type="checkbox" class="dnEnabledCheckbox" />
+                      <span class="settingsToggleTrack" aria-hidden="true"></span>
+                    </span>
+                  </label>
+                  <div class="settingsRow settingsRowAction dnActions">
+                    <button class="settingsAction dnPreview" type="button" data-i18n="settings.damageNumbers.preview">Preview</button>
+                    <button class="settingsAction dnPlace" type="button" data-i18n="settings.damageNumbers.place">Place on screen</button>
+                    <button class="settingsAction dnReset" type="button" data-i18n="settings.damageNumbers.reset">Reset options</button>
+                  </div>
+                  <div class="settingsRow dnTabs" role="tablist">
+                    <button class="dnTab" type="button" role="tab" data-tab="skills" data-i18n="settings.damageNumbers.tabs.skills">Skills</button>
+                    <button class="dnTab isActive" type="button" role="tab" data-tab="display" data-i18n="settings.damageNumbers.tabs.display">Display</button>
+                    <button class="dnTab" type="button" role="tab" data-tab="appearance" data-i18n="settings.damageNumbers.tabs.appearance">Appearance</button>
+                  </div>
+                  <div class="dnSettingsBody"></div>
+                </div>
+              </section>
               <section class="settingsSection" id="settingsSection-streaming" role="tabpanel" aria-labelledby="settingsTab-streaming" data-section="streaming" hidden>
                 <h2 class="settingsSectionTitle" data-i18n="settings.streamOverlay.title">Streaming</h2>
                 <div class="settingsGroupBody streamOverlayGroup" style="display:none">
@@ -1046,6 +1125,11 @@
                       <div class="streamOverlayUrls"></div>
                       <div class="streamOverlayStatus"></div>
                       <div class="streamOverlayHelp" data-i18n="settings.streamOverlay.help">In OBS on the other PC, add a Browser Source with this URL. The first time, Windows Firewall asks about the meter: allow it on private networks. Anyone on your network with the link can see the meter; New key cuts off old links.</div>
+                    </div>
+                    <div class="streamOverlaySourcesBlock" style="display:none">
+                      <div class="settingsLabel" data-i18n="settings.streamOverlay.sources">More Browser Sources</div>
+                      <div class="streamOverlaySources"></div>
+                      <div class="streamOverlayHelp" data-i18n="settings.streamOverlay.sourcesHelp">Each piece the meter shows over the game has a URL of its own. The whole layout shows them all where they sit on your screen: size that source like your game capture and place it over the game.</div>
                     </div>
                   </div>
                 </div>
@@ -1118,6 +1202,10 @@
                       <span class="settingsToggleTrack" aria-hidden="true"></span>
                     </span>
                   </label>
+                  <div class="pluginKeybinds" hidden>
+                    <h3 class="settingsSubTitle" data-i18n="settings.keybind.pluginsGroup">Plugins</h3>
+                    <div class="pluginKeybindRows"></div>
+                  </div>
                   <div class="settingsRow keybindDefaultsRow">
                     <div class="settingsInfo">
                       <div class="settingsHint" data-i18n="settings.keybind.hint">Click a keybind, then press 1 to 3 keys. Esc cancels.</div>
@@ -1236,6 +1324,22 @@
                 <div class="privacyNever" data-i18n="privacy.never">Never sent: chat, your PC's name, your character's full name. Send Logs to Dev (Advanced) sends logs only when you press it.</div>
                 <div class="privacyLinks"><button class="settingsAction privacyPolicyBtn" type="button" data-i18n="privacy.policy">Full privacy policy</button></div>
               </section>
+              <section class="settingsSection" id="settingsSection-feedback" role="tabpanel" aria-labelledby="settingsTab-feedback" data-section="feedback" hidden>
+                <h2 class="settingsSectionTitle" data-i18n="feedback.title">Feedback</h2>
+                <p class="settingsHint feedbackIntro" data-i18n="feedback.intro">Found a bug or have an idea? Tell the developer. Only what you type here is sent, with the meter's version and your system (for example Windows): no logs, no character names.</p>
+                <form class="feedbackForm" novalidate>
+                  <label class="settingsLabel feedbackLabel" for="feedbackMessage" data-i18n="feedback.message">Message</label>
+                  <textarea id="feedbackMessage" class="feedbackMessage" rows="7" spellcheck="true" placeholder="What happened, or what would you like to see?" data-i18n-placeholder="feedback.messagePlaceholder"></textarea>
+                  <div class="feedbackCount" aria-live="polite">0 / 4000</div>
+                  <label class="settingsLabel feedbackLabel" for="feedbackContact" data-i18n="feedback.contact">Contact (optional)</label>
+                  <input id="feedbackContact" class="feedbackContact" type="text" maxlength="200" spellcheck="false" autocomplete="off" placeholder="Email or Discord name" data-i18n-placeholder="feedback.contactPlaceholder" />
+                  <p class="settingsHint feedbackContactHint" data-i18n="feedback.contactHint">Only used to reply to you. Leave it empty to send anonymously.</p>
+                  <div class="feedbackActions">
+                    <button class="settingsAction feedbackSendBtn" type="submit" data-i18n="feedback.send">Send</button>
+                    <span class="feedbackStatus" role="status"></span>
+                  </div>
+                </form>
+              </section>
               <section class="settingsSection" id="settingsSection-changelog" role="tabpanel" aria-labelledby="settingsTab-changelog" data-section="changelog" hidden>
                 <h2 class="settingsSectionTitle" data-i18n="changelog.title">What's new</h2>
                 <p class="settingsHint changelogIntro" data-i18n="changelog.intro">The latest releases, newest first.</p>
@@ -1268,6 +1372,18 @@
                         <span class="settingsDropdownCaret" aria-hidden="true">▾</span>
                       </button>
                       <div class="settingsDropdownMenu trainTimeLimitDropdownMenu" role="menu"></div>
+                    </div>
+                  </div>
+                  <div class="settingsRow settingsRowSelect">
+                    <div class="settingsInfo">
+                      <div class="settingsLabel" data-i18n="settings.trainAutoReset.label" title="In Train mode, hitting a training dummy again after this long without hitting one starts a new fight. The last fight stays on the meter until then." data-i18n-title="settings.tips.trainAutoReset">Train mode auto-reset</div>
+                    </div>
+                    <div class="settingsDropdownWrapper trainAutoResetDropdownWrapper">
+                      <button class="settingsDropdownBtn trainAutoResetDropdownBtn" type="button">
+                        <span class="settingsDropdownText">-</span>
+                        <span class="settingsDropdownCaret" aria-hidden="true">▾</span>
+                      </button>
+                      <div class="settingsDropdownMenu trainAutoResetDropdownMenu" role="menu"></div>
                     </div>
                   </div>
                   <div class="settingsRow settingsRowSelect">
@@ -1676,6 +1792,16 @@
         </div>
       </div>
     </div>
+    <div class="discordPromo backupPrompt" id="backupPrompt" aria-hidden="true">
+      <div class="discordPromoCard" role="dialog" aria-modal="true" aria-labelledby="backupPromptTitle">
+        <div class="discordPromoTitle" id="backupPromptTitle" data-i18n="backupPrompt.title">Back up your meter data?</div>
+        <div class="discordPromoText" data-i18n="backupPrompt.text">As a supporter, your settings, fight history and plugin data (PvP, gathering, crafting) can be backed up to your A2 Tools account automatically, privately, at most once an hour. You can change this in Settings → A2 Tools Account.</div>
+        <div class="accountPromoActions">
+          <button class="accountPromoLater backupPromptLater" type="button" data-i18n="backupPrompt.later">Not now</button>
+          <button class="discordPromoDone backupPromptOn" type="button" data-i18n="backupPrompt.on">Turn on backups</button>
+        </div>
+      </div>
+    </div>
     <div class="discordPromo netNotice" id="netNotice" aria-hidden="true">
       <div class="discordPromoCard" role="dialog" aria-modal="true" aria-labelledby="netNoticeTitle">
         <div class="discordPromoTitle" id="netNoticeTitle" data-i18n="netNotice.title">Can't reach A2 Tools' servers</div>
@@ -1817,6 +1943,9 @@
     <script src="/src/js/core.js?v=2076a"></script>
     <script src="/src/js/pluginIcons.js"></script>
     <script src="/src/js/pluginSettings.js"></script>
+    <script src="/src/js/damageNumbersOptions.js"></script>
+    <script src="/src/js/damageNumbersSettings.js"></script>
     <script src="/src/js/changelog.js"></script>
+    <script src="/src/js/feedback.js"></script>
   </body>
 </html>

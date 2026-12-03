@@ -1,7 +1,7 @@
 {
   "header": {
     "title": "A2Tools DPS-Meter",
-"pluginDock": "Plugin-Dock",
+    "pluginDock": "Plugin-Dock",
     "display": {
       "dps": "DPS",
       "total": "SCH",
@@ -447,6 +447,7 @@
     "showDpsSuffix": "/s an DPS anhängen",
     "autoHideMeter": "Ausblenden, wenn AION2 nicht im Vordergrund ist",
     "hideWhenGameClosed": "Meter ausblenden, wenn AION2 geschlossen ist",
+    "hideForGameMenus": "Overlays bei offenen Spielmenüs ausblenden",
     "closeWithGame": "Meter mit AION2 schließen",
     "hideWhenSolo": "Nur in einer Gruppe anzeigen",
     "hideOutOfCombat": {
@@ -490,7 +491,13 @@
       "reconnecting": "Verbinde erneut mit dem Meter…",
       "player": "Spieler",
       "displayName": "Dein Name im Stream",
-      "displayNamePlaceholder": "Dein Charaktername"
+      "displayNamePlaceholder": "Dein Charaktername",
+      "sources": "Weitere Browserquellen",
+      "sourcesHelp": "Jedes Element, das das Meter über dem Spiel zeigt, hat eine eigene URL. Das gesamte Layout zeigt alle dort, wo sie auf deinem Bildschirm liegen: Gib dieser Quelle die Größe deiner Spielaufnahme und lege sie über das Spiel.",
+      "sourceLayout": "Gesamtes Layout (über das Spiel strecken)",
+      "sourceFpPin": "Flugkraft-Pin",
+      "sourceDamageNumbers": "Schwebende Zahlen",
+      "sourceWidget": "Widget: {name}"
     },
     "version": "Version",
     "update": {
@@ -560,6 +567,7 @@
       }
     },
     "textureOffset": "Texturen versetzen",
+    "textureMine": "Nur auf meinen Balken",
     "barTexture": {
       "label": "Balkentextur",
       "supportersOnly": "Für Unterstützer: oben unter A2 Tools-Konto anmelden, um sie zu nutzen.",
@@ -644,7 +652,9 @@
       "restoreDefaults": "Standard wiederherstellen",
       "hint": "Tastenkürzel anklicken, dann 1 bis 3 Tasten drücken. Esc bricht ab.",
       "lock": "Overlay sperren/entsperren",
-      "openDesktop": "Desktop-Kurzbefehle"
+      "openDesktop": "Desktop-Kurzbefehle",
+      "pluginsGroup": "Plugins",
+      "clear": "Entfernen"
     },
     "defaultMeterMode": {
       "label": "Zielmodus beim Start"
@@ -669,6 +679,12 @@
       "label": "Trainingszeitlimit",
       "options": {
         "off": "Kein Limit"
+      }
+    },
+    "trainAutoReset": {
+      "label": "Trainingsmodus automatisch zurücksetzen",
+      "options": {
+        "off": "Aus"
       }
     },
     "historyLimit": {
@@ -742,8 +758,10 @@
       "partyStat": "Die Zahl neben jedem Spielernamen, im Meter und in den Details. Nur Mitglieder deiner eigenen Gruppe haben eine.",
       "barTexture": "Ein Muster auf den Balken des Meters. Ein Dankeschön für die Unterstützung von A2 Tools.",
       "textureOffset": "Jeder Balken beginnt seine Textur an einer anderen Stelle, damit nicht alle gleich aussehen.",
+      "textureMine": "Nur dein eigener Balken trägt die Textur; die der anderen bleiben schlicht.",
       "trainingMode": "Im Trainingsmodus: welche Puppen das Detailfenster zeigt – alle zusammen oder nur die, die du am stärksten triffst.",
       "trainTimeLimit": "Im Trainingsmodus zählen Treffer auf Trainingspuppen so lange nach deinem ersten. Danach hält das Meter an, bis du auf Aktualisieren drückst, was die Zeit neu startet.",
+      "trainAutoReset": "Im Trainingsmodus beginnt ein neuer Kampf, wenn du eine Trainingspuppe nach so langer Pause wieder triffst. Bis dahin bleibt der letzte Kampf auf dem Meter.",
       "historyLimit": "Wie viele Kämpfe der Verlauf behält. Ältere werden gelöscht, wenn neue gespeichert werden, außer Kämpfe mit einer persönlichen Bestleistung. Ein Kampf belegt etwa 70 KB, 5.000 also etwa 350 MB. Ein kleinerer Wert löscht beim nächsten Speichern die ältesten Kämpfe über dem neuen Limit.",
       "allTargetsWindow": "Im Modus „Alle Ziele“ zählt das Meter alle Ziele, die innerhalb dieser Zeit vor dem letzten Treffer getroffen wurden.",
       "updateRate": "Wie oft sich die Zahlen des Meters aktualisieren. Schneller zeigt Treffer früher, braucht aber mehr CPU.",
@@ -755,6 +773,7 @@
       "showMeter": "Aus: Nur deine Plugins sind zu sehen. Das Meter liest im Hintergrund weiter Kämpfe mit und lädt hoch. Zurückholen kannst du es hier, mit dem Ein-/Ausblenden-Hotkey oder mit dem Meter-Knopf an einem Plugin-Fenster.",
       "clearOnZone": "Wann der letzte Kampf nach einem Zonenwechsel aus dem Meter verschwindet. Jeder Kampf bleibt so oder so im Verlauf.",
       "hideWhenGameClosed": "Das Meter wird ausgeblendet, solange das Spiel nicht läuft, und erscheint wieder, wenn es startet.",
+      "hideForGameMenus": "Das Meter und alle Overlays verschwinden, solange ein Spielmenü, das Inventar oder die Karte offen ist, und kommen beim Schließen zurück. Alt für den Mauszeiger halten blendet sie ebenfalls aus.",
       "closeWithGame": "Das Meter schließt sich etwa 10 Sekunden nach AION2 selbst. Vor dem Spiel gestartet, wartet es auf das Spiel.",
       "hidePins": "Das Tastenkürzel oben blendet neben den Plugin-Fenstern und dem Dock auch die Plugin-Symbole und -Pins aus. Neue bleiben bis zum nächsten Drücken verborgen.",
       "hideWhenSolo": "Das Meter wird ausgeblendet, solange du in keiner Gruppe bist, und erscheint wieder, wenn du einer beitrittst. Die Tastenkombination zum Ein-/Ausblenden holt es trotzdem hervor.",
@@ -825,6 +844,7 @@
       "showMeter": "Meter anzeigen",
       "hideClosed": "Ausblenden, wenn AION2 geschlossen ist",
       "hideUnfocused": "Ausblenden, wenn AION2 nicht im Vordergrund ist",
+      "hideInMenus": "Ausblenden, solange Spielmenüs offen sind (mit dem Meter)",
       "inDock": "Im Plugin-Dock (aus: eigenes Fenster)",
       "search": "Suchen",
       "noMatch": "Keine passenden Plugins.",
@@ -838,6 +858,7 @@
       "permStats": "Die Werte deines Charakters sehen, etwa die Abklingzeitverringerung",
       "permInventory": "Die Gegenstände im Inventar und im persönlichen Lager deines Charakters sehen",
       "permScreenshot": "Bildschirmfotos des eigenen Fensters machen, in die Zwischenablage und deinen Screenshot-Ordner",
+      "permHotkeys": "Tastenkürzel nutzen, die du ihm unter Einstellungen → Tastenbelegung zuweist (es erfährt nur von diesen)",
       "testHint": "Frühe Versionen zum Ausprobieren für alle, signiert wie die anderen. Sie können sich noch ändern oder Ecken und Kanten haben: Sag uns, was dir auffällt.",
       "testTitle": "Test-Plugins",
       "autoUpdate": "Plugins auto-aktualisieren",
@@ -862,6 +883,178 @@
         "middle": "Mitte",
         "bottom": "Unten"
       }
+    },
+    "damageNumbers": {
+      "title": "Schwebende Zahlen",
+      "hint": "Deine Treffer als Zahlen über dem Spiel, mit dem Symbol der Fertigkeit und ihren Treffermarken. Platziert wird mit dem Layout-Editor.",
+      "enabled": "Schwebende Zahlen anzeigen",
+      "preview": "Vorschau",
+      "place": "Auf dem Bildschirm platzieren",
+      "reset": "Optionen zurücksetzen",
+      "tabs": {
+        "skills": "Fertigkeiten",
+        "display": "Anzeige",
+        "appearance": "Aussehen"
+      },
+      "hidden": {
+        "hint": "Schalte eine Fertigkeit aus, um ihre Zahlen auszublenden. Fertigkeiten, die du mit eingeschalteten schwebenden Zahlen benutzt hast, sind markiert.",
+        "none": "Für diese Klasse sind keine Fertigkeiten aufgeführt.",
+        "used": "benutzt",
+        "active": "Schaden",
+        "other": "Sonstige",
+        "healing": "Heilung"
+      },
+      "merge": {
+        "label": "Eine Zahl pro Wirken",
+        "tip": "Die gleichzeitigen Treffer einer Fertigkeit erscheinen als eine Zahl."
+      },
+      "dot": {
+        "label": "Schaden über Zeit",
+        "tip": "Zeigt die Ticks von Schaden-über-Zeit-Fertigkeiten, kleiner und blasser."
+      },
+      "style": {
+        "label": "Stil",
+        "tip": "Bogen: Zahlen fallen entlang einer Kurve. Spalte: gerade nach unten. Einzeln: eine Zahl nach der anderen, an Ort und Stelle.",
+        "options": {
+          "arc": "Bogen",
+          "column": "Spalte",
+          "single": "Einzeln"
+        }
+      },
+      "side": {
+        "label": "Bogen nach",
+        "tip": "In welche Richtung sich der Bogen wölbt.",
+        "options": {
+          "right": "Rechts",
+          "left": "Links"
+        }
+      },
+      "distance": {
+        "label": "Strecke",
+        "tip": "Wie weit eine Zahl in ihrer Zeit wandert."
+      },
+      "curve": {
+        "label": "Krümmung",
+        "tip": "Wie weit sich der Bogen nach außen wölbt."
+      },
+      "count": {
+        "label": "Zahlen gleichzeitig",
+        "tip": "Höchstens so viele auf dem Bildschirm. Schnellere Treffer warten, die schwächsten fallen weg."
+      },
+      "duration": {
+        "label": "Anzeigedauer",
+        "tip": "Wie lange eine Zahl bleibt. Große Krits bleiben etwas länger."
+      },
+      "icon": {
+        "label": "Fertigkeitssymbol"
+      },
+      "name": {
+        "label": "Fertigkeitsname"
+      },
+      "tags": {
+        "label": "Treffermarken",
+        "tip": "Krit, Rücken, Perfekt, Doppeltreffer und die Trefferzahl unter jeder Zahl."
+      },
+      "dps": {
+        "label": "Dein DPS",
+        "tip": "Dein Schaden pro Sekunde über den Zahlen, seit deinem ersten Treffer nach einer Pause."
+      },
+      "numbers": {
+        "label": "Zahlen",
+        "options": {
+          "short": "Kurz (12.3K)",
+          "full": "Voll (12.345)"
+        }
+      },
+      "look": {
+        "label": "Stil der Zahlen",
+        "options": {
+          "classic": "Klassisch",
+          "clean": "Schlicht",
+          "neon": "Neon",
+          "ink": "Comic"
+        }
+      },
+      "size": {
+        "label": "Größe"
+      },
+      "critSize": {
+        "label": "Krit-Größe",
+        "tip": "Wie viel größer ein Krit als ein normaler Treffer ist."
+      },
+      "bigCritSize": {
+        "label": "Größe großer Krits",
+        "tip": "Wie viel größer ein großer Krit als ein normaler Treffer ist."
+      },
+      "bigCritTop": {
+        "label": "Große Krits: beste Treffer",
+        "tip": "Ein Krit, der zu diesem Anteil deiner besten letzten Treffer gehört, ist ein großer Krit."
+      },
+      "color": {
+        "label": "Farbe"
+      },
+      "critColor": {
+        "label": "Krit-Farbe"
+      },
+      "bigCritColor": {
+        "label": "Farbe großer Krits"
+      },
+      "outline": {
+        "label": "Umriss",
+        "tip": "Ein dunkler Rand, damit Zahlen über hellen Effekten lesbar bleiben."
+      },
+      "effects": {
+        "label": "Effekte",
+        "tip": "Aufploppen, Wackeln und Aufblitzen beim Erscheinen. Aus: Zahlen erscheinen nur und verblassen.",
+        "options": {
+          "full": "Voll",
+          "subtle": "Dezent",
+          "off": "Aus"
+        }
+      },
+      "font": {
+        "label": "Schrift",
+        "options": {
+          "meter": "Meter"
+        }
+      },
+      "fps": {
+        "label": "Animationsbildrate",
+        "tip": "Niedriger braucht weniger CPU und GPU, während Zahlen sich bewegen, in größeren Schritten.",
+        "options": {
+          "15": "15 fps",
+          "30": "30 fps",
+          "60": "60 fps"
+        }
+      },
+      "heals": {
+        "label": "Heilung anzeigen",
+        "tip": "Auch deine Heilungen als grüne Zahlen, Schilde und Lebensentzug eingeschlossen. Standardmäßig aus."
+      }
+    },
+    "backup": {
+      "title": "Sicherung",
+      "label": "Alles bei A2 Tools sichern",
+      "promo": "Unterstütze A2 Tools mit einer Spende (5 $ im Jahr), um alles zu sichern: Einstellungen, Kampfverlauf und die Daten aller Plugins (PvP, Sammeln, Handwerk), privat in deinem A2-Tools-Konto.",
+      "support": "A2 Tools unterstützen",
+      "now": "Jetzt sichern",
+      "auto": "Automatisch sichern",
+      "autoHint": "Nach dem Speichern eines Kampfes und beim Start des Meters, höchstens einmal pro Stunde.",
+      "slices": "Upload-Slices einschließen (groß)",
+      "slicesHint": "Die Pakete zum Hochladen oder Prüfen jedes Kampfes: etwa 0,5 MB pro Kampf. Nur nötig, um Kämpfe später erneut hochzuladen.",
+      "restore": "Sicherung wiederherstellen",
+      "restoreHint": "Das Meter startet neu und spielt sie ein. Ersetzte Dateien bleiben im Ordner restore-previous.",
+      "snapshot": "Sicherung",
+      "restoreButton": "Wiederherstellen",
+      "delete": "Sicherung löschen",
+      "last": "Letzte Sicherung: {when} ({files} Dateien)",
+      "never": "Von diesem PC noch nicht gesichert.",
+      "used": "{used} von {quota} MB belegt",
+      "readOnly": "Dein Unterstützerstatus ist abgelaufen: Wiederherstellen geht noch, neue Sicherungen werden nicht erstellt.",
+      "running": "Wird gesichert…",
+      "restoreConfirm": "Zum Wiederherstellen erneut drücken",
+      "deleteConfirm": "Zum Löschen erneut drücken",
+      "restoring": "Sicherung wird geladen… danach startet das Meter neu."
     }
   },
   "support": {
@@ -1041,7 +1234,6 @@
     "policy": "Datenschutzerklärung",
     "continue": "Weiter"
   },
-
   "layout": {
     "title": "Layout bearbeiten",
     "hint": "Ziehe jedes Teil an seinen Platz. Nahe einer Kante rastet es dort ein.",
@@ -1084,6 +1276,26 @@
     "none": "Noch keine Versionshinweise.",
     "failed": "Die Versionshinweise konnten nicht geladen werden. Sie stehen auch auf GitHub, unten."
   },
+  "feedback": {
+    "title": "Feedback",
+    "intro": "Einen Fehler gefunden oder eine Idee? Sag es dem Entwickler. Gesendet wird nur, was du hier eingibst, dazu die Version des Meters und dein System (zum Beispiel Windows): keine Logs, keine Charakternamen.",
+    "message": "Nachricht",
+    "messagePlaceholder": "Was ist passiert, oder was würdest du dir wünschen?",
+    "contact": "Kontakt (optional)",
+    "contactPlaceholder": "E-Mail oder Discord-Name",
+    "contactHint": "Nur für eine Antwort an dich. Leer lassen, um anonym zu senden.",
+    "send": "Senden",
+    "sending": "Wird gesendet...",
+    "sent": "Gesendet. Danke!",
+    "empty": "Schreib zuerst eine Nachricht.",
+    "tooLong": "Die Nachricht ist zu lang: höchstens {max} Zeichen.",
+    "contactTooLong": "Der Kontakt ist zu lang.",
+    "rateLimited": "Das ist viel Feedback für eine Stunde. Bitte versuch es etwas später noch einmal.",
+    "unavailable": "Feedback kann gerade nicht angenommen werden. Bitte versuch es später noch einmal.",
+    "offline": "a2tools.app ist nicht erreichbar. Prüfe deine Verbindung und versuch es noch einmal.",
+    "invalid": "a2tools.app hat es nicht angenommen: {error}",
+    "failed": "Konnte nicht gesendet werden. Bitte versuch es später noch einmal."
+  },
   "footerMenu": {
     "tip": "Wähle, was die Fußleiste zeigt",
     "ttk": "Geschätzte Kill-Zeit",
@@ -1092,7 +1304,8 @@
     "ping": "Ping",
     "jitter": "Jitter: {ms} ms",
     "fpTimer": "Flugkraft bis voll",
-    "fpPin": "Flugkraft als Pin"
+    "fpPin": "Flugkraft als Pin",
+    "fpDetailed": "Detaillierter Flugtimer"
   },
   "chatCopy": {
     "title": "Dein Ergebnis für den Spielchat kopieren",
@@ -1104,5 +1317,30 @@
   "fpTimer": {
     "tip": "Flugkraft: {now} / {max} ({pct} %), voll in {time}",
     "tipFlying": "Flugkraft: {now} / {max} ({pct} %), noch {time} Flug"
+  },
+  "damageNumbers": {
+    "title": "Schwebende Zahlen",
+    "dps": "DPS",
+    "tags": {
+      "crit": "Krit",
+      "back": "Rücken",
+      "perfect": "Perfekt",
+      "double": "Doppeltreffer"
+    }
+  },
+  "fpPin": {
+    "forward": "Vorwärts",
+    "glide": "Gleiten",
+    "sprint": "Sprint",
+    "flying": "Fliegen",
+    "refilling": "Auffüllen",
+    "of": "von {time}",
+    "seconds": "{n} s"
+  },
+  "backupPrompt": {
+    "title": "Meter-Daten sichern?",
+    "text": "Als Unterstützer kannst du Einstellungen, Kampfverlauf und Plugin-Daten (PvP, Sammeln, Handwerk) automatisch und privat in deinem A2-Tools-Konto sichern, höchstens einmal pro Stunde. Ändern kannst du das unter Einstellungen → A2-Tools-Konto.",
+    "later": "Nicht jetzt",
+    "on": "Sicherung einschalten"
   }
 }

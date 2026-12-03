@@ -615,6 +615,12 @@ pub struct SliceMeta {
     /// (`claim_sweep`), whatever the answer: it is never sent so again.
     #[serde(default, skip_serializing_if = "is_false")]
     pub claim_swept: bool,
+    /// Saved as over with the boss alive and not uploaded: it goes up as a
+    /// wipe once `WIPE_AFTER_MS` has passed unhit (`wipes_waiting`). Kept
+    /// here, not in memory, so a meter closed during the wait still sends it
+    /// when it next runs.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub awaits_wipe: bool,
 }
 
 fn is_false(b: &bool) -> bool {
@@ -828,6 +834,15 @@ pub fn auto_uploads(settings: &crate::config::settings::Settings) -> bool {
 const ENDED_AFTER_MS: i64 = 10_000;
 
 #[cfg(feature = "online")]
+/// How long a boss that did not die must go unhit before its fight is
+/// uploaded as a wipe. A boss can stand untouchable for longer than
+/// `ENDED_AFTER_MS` and be fought again: Terminator Bargott's enrage went up
+/// as a wipe 12 seconds into a pause, and the party killed him after it
+/// (MattTheHuman, 2026-12-01). The app's 30-second loop looks again
+/// (`app::upload_waiting_fights`), also after a restart (`wipes_waiting`).
+pub const WIPE_AFTER_MS: i64 = 120_000;
+
+#[cfg(feature = "online")]
 /// Should the auto-save upload this fight now?
 ///
 /// Only a finished fight, once, with its packets behind it. A boss still being
@@ -835,13 +850,37 @@ const ENDED_AFTER_MS: i64 = 10_000;
 /// would publish a fight that has not happened yet.
 pub fn wants_auto_upload(app_data_dir: &Path, record: &FightRecord, now_ms: i64) -> bool {
     let meta = read_meta(app_data_dir, &record.id);
+    // A kill as soon as it is over; a boss still alive once the wait for a
+    // wipe has passed. A record from before 2.0.87 does not say: as a kill.
+    let wait = if record.killed == Some(false) { WIPE_AFTER_MS } else { ENDED_AFTER_MS };
     !record.is_train
         && is_instanced(record)
-        && now_ms - (record.start_time_ms + record.duration_ms) >= ENDED_AFTER_MS
+        && now_ms - (record.start_time_ms + record.duration_ms) >= wait
         && slice_path(app_data_dir, &record.id).exists()
         && meta.url.is_none()
         // A fight that already failed once is the retry schedule's.
         && meta.auto_attempts == 0
+}
+
+#[cfg(feature = "online")]
+/// Mark `id` as waiting to count as a wipe, or not.
+pub fn note_awaits_wipe(app_data_dir: &Path, id: &str, waiting: bool) {
+    if read_meta(app_data_dir, id).awaits_wipe != waiting {
+        update_meta(app_data_dir, id, |meta| meta.awaits_wipe = waiting);
+    }
+}
+
+#[cfg(feature = "online")]
+/// The fights waiting to count as wipes (`note_awaits_wipe`), not uploaded.
+pub fn wipes_waiting(app_data_dir: &Path) -> Vec<String> {
+    let Ok(rd) = std::fs::read_dir(slices_dir(app_data_dir)) else { return Vec::new() };
+    rd.filter_map(|e| e.ok())
+        .filter_map(|e| e.file_name().to_string_lossy().strip_suffix(".json").map(str::to_string))
+        .filter(|id| {
+            let meta = read_meta(app_data_dir, id);
+            meta.awaits_wipe && meta.url.is_none()
+        })
+        .collect()
 }
 
 #[cfg(feature = "online")]
@@ -1458,6 +1497,12 @@ mod upload_tests {
         std::fs::write(slice_path(&dir, &boss.id), b"x").unwrap();
         assert!(!wants_auto_upload(&dir, &boss, ended - 1), "still being fought");
         assert!(wants_auto_upload(&dir, &boss, ended));
+        let killed = FightRecord { killed: Some(true), ..boss.clone() };
+        assert!(wants_auto_upload(&dir, &killed, ended), "a kill goes up as soon as it is over");
+        let alive = FightRecord { killed: Some(false), ..boss.clone() };
+        assert!(!wants_auto_upload(&dir, &alive, ended), "a boss alive in a pause is not a wipe yet");
+        assert!(!wants_auto_upload(&dir, &alive, 1_000 + 60_000 + WIPE_AFTER_MS - 1));
+        assert!(wants_auto_upload(&dir, &alive, 1_000 + 60_000 + WIPE_AFTER_MS), "a wipe, two minutes on");
         assert!(!wants_auto_upload(&dir, &fight("auto_9_1000", 1_000, 60_000, true), ended),
                 "a training dummy is never a log");
         let open_world = FightRecord { dungeon_id: 0, ..boss.clone() };
@@ -1468,6 +1513,23 @@ mod upload_tests {
         write_meta(&dir, &boss.id, &SliceMeta { uploader_actor_id: None,
                    url: Some("https://a2tools.app/logs/x".into()), visibility: None, ..Default::default() });
         assert!(!wants_auto_upload(&dir, &boss, ended), "already uploaded");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn a_wipe_waiting_is_kept_on_disk_until_it_goes_up() {
+        let dir = std::env::temp_dir().join(format!("a2t-wipe-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(slices_dir(&dir)).unwrap();
+        assert!(wipes_waiting(&dir).is_empty());
+        note_awaits_wipe(&dir, "auto_9_1000", true);
+        // What a restarted meter finds.
+        assert_eq!(wipes_waiting(&dir), vec!["auto_9_1000".to_string()]);
+        write_meta(&dir, "auto_9_1000", &SliceMeta { url: Some("https://a2tools.app/logs/x".into()),
+                   awaits_wipe: true, ..Default::default() });
+        assert!(wipes_waiting(&dir).is_empty(), "uploaded");
+        note_awaits_wipe(&dir, "auto_9_1000", false);
+        assert!(!read_meta(&dir, "auto_9_1000").awaits_wipe);
         let _ = std::fs::remove_dir_all(&dir);
     }
 

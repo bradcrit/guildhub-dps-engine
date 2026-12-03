@@ -65,10 +65,19 @@ fn top_level_windows() -> Vec<HWND> {
     windows
 }
 
+/// Whether a window titled like the game is the game's: its program is the
+/// game, or can't be read (the game's may refuse to be opened). A readable
+/// program that isn't the game is not it: a VS Code workspace named AION2
+/// titles its window "AION2 (Workspace) - Visual Studio Code", and Roster
+/// took that for a character (#207).
+fn titled_game_window(hwnd: HWND, title: &str) -> bool {
+    is_game_title(title) && exe_path(hwnd).is_none_or(|p| is_game_exe(&p))
+}
+
 /// Find the AION 2 game window and return its title, or None if not found.
 pub fn find_aion2_window_title() -> Option<String> {
     let windows = top_level_windows();
-    if let Some(title) = windows.iter().map(|&h| window_title(h)).find(|t| is_game_title(t)) {
+    if let Some(title) = windows.iter().map(|&h| (h, window_title(h))).find(|(h, t)| titled_game_window(*h, t)).map(|(_, t)| t) {
         return Some(title);
     }
     // Titled some other way: look at who owns each visible, titled window.
@@ -88,7 +97,7 @@ pub fn find_aion2_window_title() -> Option<String> {
 /// finds it.
 pub(super) fn game_pid() -> Option<u32> {
     let windows = top_level_windows();
-    let hwnd = windows.iter().copied().find(|&h| is_game_title(&window_title(h))).or_else(|| {
+    let hwnd = windows.iter().copied().find(|&h| titled_game_window(h, &window_title(h))).or_else(|| {
         windows.iter().copied().find(|&h| {
             unsafe { IsWindowVisible(h) }.as_bool()
                 && !window_title(h).is_empty()
@@ -119,7 +128,25 @@ pub fn is_aion2_foreground() -> bool {
     if hwnd.0.is_null() {
         return false;
     }
-    is_game_title(&window_title(hwnd)) || exe_path(hwnd).is_some_and(|p| is_game_exe(&p))
+    titled_game_window(hwnd, &window_title(hwnd)) || exe_path(hwnd).is_some_and(|p| is_game_exe(&p))
+}
+
+/// Whether the mouse cursor is showing (`GetCursorInfo`, `CURSOR_SHOWING`);
+/// `game_menus` reads it only while the game is in front.
+/// The game hides it while you play (the mouse turns the camera) and shows
+/// it with a menu, the inventory, the map or Esc open: `game_menus`.
+pub fn cursor_shown() -> Option<bool> {
+    use windows::Win32::UI::WindowsAndMessaging::{GetCursorInfo, CURSORINFO, CURSOR_SHOWING};
+    let mut info = CURSORINFO { cbSize: std::mem::size_of::<CURSORINFO>() as u32, ..Default::default() };
+    unsafe { GetCursorInfo(&mut info) }.ok()?;
+    Some(info.flags.0 & CURSOR_SHOWING.0 != 0)
+}
+
+/// Whether an Alt key is held now (`GetAsyncKeyState`): the game frees the
+/// cursor while it is, and `game_menus` doesn't count that as a menu.
+pub fn alt_held() -> Option<bool> {
+    use windows::Win32::UI::Input::KeyboardAndMouse::{GetAsyncKeyState, VK_MENU};
+    Some(unsafe { GetAsyncKeyState(VK_MENU.0 as i32) } as u16 & 0x8000 != 0)
 }
 
 /// Windows that look like they might be the game (title or program mentions

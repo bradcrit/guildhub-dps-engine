@@ -31,6 +31,24 @@ pub fn find_aion2_window() -> bool {
     game_running()
 }
 
+/// Whether the game is showing its mouse cursor (a menu open: see
+/// `game_menus`). Under Proton the game is an X window on XWayland (or X11),
+/// and Wine hides the cursor by giving it an empty image, so: the pointer is
+/// over the game's window, and the X cursor (XFixes) has a visible pixel.
+/// Over any other window (the meter's own above all) it is not the game's
+/// cursor, so `Some(false)`. `None` without an X display to ask (a native
+/// Wayland game: `PROTON_ENABLE_WAYLAND`, or no XWayland).
+pub fn cursor_shown() -> Option<bool> {
+    super::game_cursor::shown()
+}
+
+/// Whether an Alt key is held, as the X server sees the keyboard: with the
+/// game (an X window) focused it does, so holding Alt for a free cursor
+/// isn't taken for a menu. `None` without an X display.
+pub fn alt_held() -> Option<bool> {
+    super::game_cursor::alt_held()
+}
+
 /// Which window has focus, as KWin reports it (see `focus`). Elsewhere it is
 /// not knowable on Wayland and not wired up for X11, so the game is reported
 /// as focused: auto-hide then never hides the meter, rather than always.
