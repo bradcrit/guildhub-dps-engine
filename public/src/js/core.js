@@ -1809,7 +1809,11 @@ class DpsApp {
       this._blankSince = 0;
       return;
     }
-    const list = typeof document?.querySelector === "function" ? document.querySelector(".list") : null;
+    // The meter's own list: the first ".list" in the page is Settings' bar
+    // preview, hidden while Appearance is closed, so every meter looked blank
+    // and was built again every 2 s, its bars growing back from nothing
+    // (2.1.10 to 2.1.12: MattTheHuman, 5FXAHQ; STUY27, WCXMXN).
+    const list = this.elList;
     if (!list || typeof list.querySelectorAll !== "function" || this.isCollapse || this._windowHidden) return;
     const shown = [...list.querySelectorAll(".item")].filter((el) => el.style.display !== "none" && el.offsetHeight > 0).length;
     if (shown > 0) {
@@ -3660,6 +3664,21 @@ class DpsApp {
       this.hideForGameMenusCheckbox.addEventListener("change", (event) => {
         this.safeSetSetting(this.storageKeys.hideForGameMenus, String(!!event.target?.checked));
       });
+      // Holding Alt can't be seen when the game runs as administrator and
+      // the meter doesn't (game_menus.rs): say so, with what fixes it. Known
+      // once the game has been in front, so asked again on each look.
+      const altHint = document.querySelector(".gameMenusAltHint");
+      const altInvoke = window.__TAURI__?.core?.invoke;
+      if (altHint && altInvoke) {
+        const checkAlt = () => {
+          altInvoke("game_menus_alt_readable")
+            .then((readable) => { altHint.hidden = readable !== false; })
+            .catch(() => {});
+        };
+        checkAlt();
+        window.addEventListener("focus", checkAlt);
+        document.addEventListener("visibilitychange", () => { if (!document.hidden) checkAlt(); });
+      }
     }
     // Close the meter once AION2 has closed (the same loop).
     this.closeWithGameCheckbox = document.querySelector(".closeWithGameCheckbox");

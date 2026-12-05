@@ -309,8 +309,13 @@ fn apply_input_region(window: &tauri::WebviewWindow, ignore: bool, keep: Option<
     let window = window.clone();
     super::dialog::on_gtk_thread(move || {
         let gtk_window = window.gtk_window().ok()?;
+        // On Wayland GTK hands the compositor a new input region with the
+        // window's next frame: one that draws nothing new after it (a locked
+        // tracker, its rows unchanged) could keep the old region. A redraw
+        // sends it now.
         if !ignore {
             gtk_window.input_shape_combine_region(None);
+            gtk_window.queue_draw();
             return Some(());
         }
         let surface = gtk_window.window()?;
@@ -330,6 +335,7 @@ fn apply_input_region(window: &tauri::WebviewWindow, ignore: bool, keep: Option<
             let _ = region.union_rectangle(&cairo::RectangleInt::new(0, 0, 1, 1));
         }
         surface.input_shape_combine_region(&region, 0, 0);
+        gtk_window.queue_draw();
         Some(())
     })
     .flatten()
@@ -438,13 +444,17 @@ fn click_through_asked() -> &'static std::sync::Mutex<std::collections::HashMap<
 }
 
 /// Set a window's last click-through again once it is mapped: shortly after
-/// it is shown, and once more a little later in case the compositor took
-/// its time.
+/// it is shown, and twice more later in case the compositor took its time.
+/// A locked achievement tracker shown again took every click until it was
+/// unlocked and locked (Catson, Bazzite KDE 6.8.3, MX2J9Z): the same region
+/// set again did not reach the new surface, while the lock's change (the
+/// whole tracker, then none) did. So each set is a change: the region is
+/// cleared first, then set.
 fn reapply_click_through(window: &tauri::WebviewWindow) {
     let label = window.label().to_string();
     let window = window.clone();
     tauri::async_runtime::spawn(async move {
-        for wait in [80, 400] {
+        for wait in [80, 320, 1100] {
             tokio::time::sleep(std::time::Duration::from_millis(wait)).await;
             if !window.is_visible().unwrap_or(false) {
                 return;
@@ -454,6 +464,14 @@ fn reapply_click_through(window: &tauri::WebviewWindow) {
             // put back left the new part of the window click-through.
             let asked = click_through_asked().lock().unwrap_or_else(|p| p.into_inner()).get(&label).cloned();
             let Some((ignore, keep)) = asked else { return };
+            tracing::debug!(target: "windows", "{label}: click-through set again after the show");
+            let target = window.clone();
+            super::dialog::on_gtk_thread(move || {
+                use gtk::prelude::*;
+                if let Ok(gtk_window) = target.gtk_window() {
+                    gtk_window.input_shape_combine_region(None);
+                }
+            });
             input_region(&window, ignore, keep);
         }
     });
@@ -593,7 +611,31 @@ pub fn known_position(window: &tauri::WebviewWindow) -> Option<(i32, i32)> {
     if let Some(at) = super::layer::position(window) {
         return Some(at);
     }
-    if super::focus::kwin_places_windows() { super::focus::place_of(window) } else { None }
+    if !super::focus::kwin_places_windows() {
+        return None;
+    }
+    // KWin's places are in its logical units: the window's scale makes them
+    // pixels, as `outer_size` and every other platform give them, so a plugin
+    // moving its widget by a change in its height moves it by the same units
+    // (`move_through_window_manager` turns them back).
+    let scale = kwin_scale(window);
+    super::focus::place_of(window).map(|(x, y)| ((x as f64 * scale).round() as i32, (y as f64 * scale).round() as i32))
+}
+
+/// The window's scale where KWin places it, for turning pixels into KWin's
+/// logical units and back; 1 elsewhere.
+fn kwin_scale(window: &tauri::WebviewWindow) -> f64 {
+    window.scale_factor().ok().filter(|s| *s > 0.0).unwrap_or(1.0)
+}
+
+/// `(x, y)` in pixels, as KWin keeps a place: its logical units on KDE
+/// Wayland (the window's scale), unchanged elsewhere.
+pub fn window_manager_place(window: &tauri::WebviewWindow, x: i32, y: i32) -> (i32, i32) {
+    if !super::focus::kwin_places_windows() {
+        return (x, y);
+    }
+    let scale = kwin_scale(window);
+    ((x as f64 / scale).round() as i32, (y as f64 / scale).round() as i32)
 }
 
 /// The edge the overlay keeps as it fits its rows (Settings → Meter stays
@@ -606,6 +648,14 @@ pub fn set_main_anchor(anchor: crate::platform::meter_anchor::Anchor) {
 /// (a panel, the promo): the KWin script has it before the resize.
 pub async fn anchor_next_resize(anchored: bool) {
     super::focus::anchor_next_resize(anchored).await;
+}
+
+/// Move a window that is up where the meter cannot move it itself: on KDE
+/// Wayland, through KWin (`focus::move_window`). False elsewhere, where
+/// `set_position` does.
+pub fn move_through_window_manager(window: &tauri::WebviewWindow, x: i32, y: i32) -> bool {
+    let (x, y) = window_manager_place(window, x, y);
+    window.title().is_ok_and(|title| super::focus::move_window(&title, x, y))
 }
 
 /// Whether `hide_in_place` has this window hidden.

@@ -593,9 +593,11 @@ fn character(app: &tauri::AppHandle) -> Option<Value> {
             // What items (Rift Stones) added to a time entry, ms by id
             // (meter 2.1.7 on): the "Added Usage Time" beside the basic.
             "contentAdded": Some(list.added).filter(|a| theirs && !a.is_empty()),
-            // The bag's and personal warehouse's stacks (meter 2.1.7 on),
+            // The bag's and personal warehouse's stacks (meter 2.1.7 on), and
+            // the Server Storage's (place "server", shared by the server's
+            // characters: the same at each one's login; meter 2.1.12 on, #209),
             // from each login's list and each change since: `{ item, count,
-            // place: "bag" | "warehouse", expires }`, expires unix ms or
+            // place: "bag" | "warehouse" | "server", expires }`, expires unix ms or
             // null. Null until a login's list came. Only for plugins with
             // the "events:inventory" permission (pluginFrame.js takes it
             // out for the rest).
@@ -605,7 +607,11 @@ fn character(app: &tauri::AppHandle) -> Option<Value> {
                     .map(|st| serde_json::json!({
                         "item": st.item,
                         "count": st.count,
-                        "place": if st.place == crate::capture::inventory::WAREHOUSE { "warehouse" } else { "bag" },
+                        "place": match st.place {
+                            crate::capture::inventory::WAREHOUSE => "warehouse",
+                            crate::capture::inventory::SERVER_STORAGE => "server",
+                            _ => "bag",
+                        },
                         "expires": st.expires,
                     }))
                     .collect::<Vec<_>>()
@@ -763,6 +769,8 @@ impl PluginHost {
                 let mut kda_seq = 0u64;
                 let mut stats_seq = 0u64;
                 let mut sheets_seq = 0u64;
+                let mut second_told = Instant::now();
+                let mut hp_told: Option<Option<(i32, Option<i32>)>> = None;
                 loop {
                     // Woken by each queued event; the timeout lets settling
                     // events go once their wait is over.
@@ -788,6 +796,16 @@ impl PluginHost {
                         ready
                     };
                     host.flush(&app, ready);
+                    // Once a second to every plugin page, "second": a page's
+                    // own timers stop where the web engine thinks it hidden,
+                    // as the dock always is on Linux (never shown), and
+                    // Event Timers' countdowns froze after an alt-tab or a
+                    // character change (#205, GNOME). A clock driven from
+                    // here keeps going.
+                    if second_told.elapsed() >= Duration::from_secs(1) {
+                        second_told = Instant::now();
+                        broadcast(&app, "second", serde_json::json!(crate::clock::now_ms()));
+                    }
                     // The character as the meter learns it (a login, a switch,
                     // or the meter starting mid-game): open plugins hear it then,
                     // not only when their window opens.
@@ -795,6 +813,14 @@ impl PluginHost {
                     if now != told {
                         host.tell_character(&app, now.clone());
                         told = now;
+                    }
+                    // Your HP as it changes, to plugins with events:character
+                    // (Cooldowns' HP bar showed the mana: the game's resource
+                    // records never carry your HP, #205).
+                    let hp = app.try_state::<AppState>().and_then(|s| s.data_storage.own_hp());
+                    if hp_told != Some(hp) {
+                        hp_told = Some(hp);
+                        host.tell_permitted(&app, "events:character", "hp", hp.map_or_else(|| serde_json::json!({ "hp": null, "max": null }), hp_event));
                     }
                     // A map the player opened: its field bosses, to plugins
                     // with feed:boss-timers at once (the shared feed lags).
@@ -2521,6 +2547,13 @@ pub fn plugin_hello(app: tauri::AppHandle, window: tauri::WebviewWindow, plugin:
         "visible": window_shown(&app, &id),
         "reviewed": reviewed,
         "game": crate::platform::window_detector::find_aion2_window(),
+        "gameMenu": crate::game_menus::for_plugins(),
+        // Your HP now (meter 2.1.13 on), with events:character.
+        "hp": if manifest.permissions.iter().any(|p| p == "events:character") {
+            app.try_state::<AppState>().and_then(|s| s.data_storage.own_hp()).map(hp_event)
+        } else {
+            None
+        },
         "ping": app.try_state::<AppState>().and_then(|s| s.ping_tracker.current_ping_ms()),
         "abyssPairing": crate::capture::matchup::latest().map(|m| m.to_json()),
         "supplyBoards": app.try_state::<AppState>()
@@ -2650,6 +2683,26 @@ fn emit_plugins(app: &tauri::AppHandle, id: &str, events: Vec<Value>) {
 /// The window a plugin's page runs in: the dock, or its own.
 fn plugin_target(app: &tauri::AppHandle, id: &str) -> String {
     if dock::docks(app, id) { dock::LABEL.to_string() } else { format!("plugin-{id}") }
+}
+
+/// A game menu open or not, as `game_menus::for_plugins` says: to every
+/// plugin and widget (public game state, no permission; meter 2.1.12 on).
+pub fn tell_game_menu(app: &tauri::AppHandle, open: Option<bool>) {
+    let data = serde_json::json!({ "open": open });
+    broadcast(app, "gameMenu", data.clone());
+    // A widget hears its own plugin's events only.
+    for (label, window) in app.webview_windows() {
+        if let Some((id, _)) = widgets::parse_label(&label) {
+            let event = serde_json::json!({ "plugin": id, "event": "gameMenu", "data": data });
+            let _ = window.emit("plugin-event", event);
+        }
+    }
+}
+
+/// Your HP and its maximum for plugins: `{ hp, max }`, max null until the
+/// game has said it.
+fn hp_event((hp, max): (i32, Option<i32>)) -> Value {
+    serde_json::json!({ "hp": hp, "max": max })
 }
 
 /// Tell every open plugin window something every plugin may know, such as the

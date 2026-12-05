@@ -448,6 +448,7 @@
     "autoHideMeter": "Hide when AION2 isn't focused",
     "hideWhenGameClosed": "Hide the meter while AION2 is closed",
     "hideForGameMenus": "Hide overlays while game menus are open",
+    "hideForGameMenusAlt": "Holding Alt can't be told from a menu here: the game runs as administrator and the meter doesn't, so Windows hides the Alt key from it. Turn on Run as administrator (under Advanced) for Alt to keep the overlays up.",
     "closeWithGame": "Close the meter when AION2 closes",
     "hideWhenSolo": "Show only in a party",
     "hideOutOfCombat": {
@@ -782,7 +783,7 @@
       "showMeter": "Off: only your plugins show. The meter keeps reading combat and uploading in the background. Bring it back here, with the show/hide hotkey, or with the meter button on a plugin window.",
       "clearOnZone": "When the last fight leaves the meter after the zone changes. Every fight stays in History either way.",
       "hideWhenGameClosed": "The meter hides while the game isn't running, and comes back when it starts.",
-      "hideForGameMenus": "The meter and every overlay hide while a game menu, the inventory or the map is open, and come back when it closes. Holding Alt for the cursor hides them too.",
+      "hideForGameMenus": "The meter and every overlay hide while a game menu, the inventory or the map is open, and come back when it closes. Holding Alt for the cursor keeps them up, to click.",
       "closeWithGame": "The meter closes itself about 10 seconds after AION2 closes. Started before the game, it waits for it.",
       "hidePins": "The keybind above hides the plugin icons and pins as well as the plugin windows and dock. New ones stay hidden until the next press.",
       "hideWhenSolo": "The meter hides while you're not in a party, and comes back when you join one. The Show/Hide keybind still brings it up.",
@@ -921,6 +922,15 @@
           "single": "Single"
         }
       },
+      "motion": {
+        "label": "Motion",
+        "tip": "Top to bottom: numbers start at the top and fall. Bottom to top: they start low and rise. From the middle: they appear halfway, damage falling and healing rising.",
+        "options": {
+          "down": "Top to bottom",
+          "rise": "Bottom to top",
+          "middle": "From the middle"
+        }
+      },
       "side": {
         "label": "Curve towards",
         "tip": "Which way an arc bulges.",
@@ -954,6 +964,15 @@
       "tags": {
         "label": "Hit labels",
         "tip": "Crit, Back, Perfect, Double hit and the hit count under each number."
+      },
+      "position": {
+        "label": "Back and front attacks",
+        "tip": "Mark: back and front attacks as coloured badges, the skill icon edged in the same colour. Labels: in colour with the other hit labels. Off: not shown.",
+        "options": {
+          "mark": "Mark",
+          "tag": "Labels",
+          "off": "Off"
+        }
       },
       "dps": {
         "label": "Your DPS",
@@ -998,6 +1017,12 @@
       },
       "bigCritColor": {
         "label": "Big crit colour"
+      },
+      "backColor": {
+        "label": "Back attack colour"
+      },
+      "frontColor": {
+        "label": "Front attack colour"
       },
       "outline": {
         "label": "Outline",
@@ -1324,6 +1349,7 @@
     "tags": {
       "crit": "Crit",
       "back": "Back",
+      "front": "Front",
       "perfect": "Perfect",
       "double": "Double hit"
     }

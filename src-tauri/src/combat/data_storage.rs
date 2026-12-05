@@ -160,7 +160,11 @@ pub struct OwnHit {
     /// 1, or the hits a multi-hit landed.
     pub hits: u32,
     pub crit: bool,
+    /// Where the hit landed, from the damage record's angle byte: behind
+    /// the target (`back`) or in front of it (`front`); neither for a hit
+    /// the game gives no position.
     pub back: bool,
+    pub front: bool,
     pub perfect: bool,
     pub double: bool,
     pub dot: bool,
@@ -1341,6 +1345,12 @@ struct Inner {
     /// The players spawned in sight (`45 36`) and not gone since (`47 36`,
     /// a zone load): the party frames fade a member who isn't.
     players_in_sight: HashSet<i32>,
+    /// Each player's maximum HP, as the game last said
+    /// (`flight_power::hp_entries`).
+    hp_max: HashMap<i32, i32>,
+    /// Entities whose HP is only their maximum yet (at login no HP comes
+    /// before it): it rises with the maximum as that is worked out.
+    hp_from_max: HashSet<i32>,
     /// Linked summons that left the world (`42 36` flag 7). Their damage over
     /// time ticks on, but the game's Damage Analyzer counts no tick after the
     /// spirit is gone, so the meter does not either. Kept through a reset, like
@@ -1448,7 +1458,8 @@ struct Inner {
     /// The time items added to each time entry (ms), by id (see
     /// `content_entry_at`): the Abyss zones' Rift Stone hours.
     content_added: std::collections::BTreeMap<u32, u64>,
-    /// The character's stacks in the bag and the personal warehouse, by
+    /// The character's stacks in the bag, the personal warehouse and the
+    /// Server Storage (shared, so the same at each of the server's logins), by
     /// instance (`capture::inventory`), and whether a login's list came: the
     /// list at each login, then each change. Odyle energy's owner.
     inventory: std::collections::BTreeMap<u32, crate::capture::inventory::Stack>,
@@ -1622,6 +1633,8 @@ impl DataStorage {
                 party_max_hp: HashMap::new(),
                 party_hp_at: HashMap::new(),
                 players_in_sight: HashSet::new(),
+                hp_max: HashMap::new(),
+                hp_from_max: HashSet::new(),
                 despawned_summon_ids: HashSet::new(),
                 boss_entity_ids: HashSet::new(),
                 training_dummy_ids: HashSet::new(),
@@ -2713,6 +2726,7 @@ impl DataStorage {
             hits: 1 + pdp.multi_hit_count().max(0) as u32,
             crit: has(SpecialDamage::Critical),
             back: has(SpecialDamage::Back),
+            front: has(SpecialDamage::Frontal),
             perfect: has(SpecialDamage::Perfect),
             double: has(SpecialDamage::Double),
             dot: pdp.is_dot(),
@@ -2744,6 +2758,7 @@ impl DataStorage {
             hits: 1,
             crit: false,
             back: false,
+            front: false,
             perfect: false,
             double: false,
             dot: is_hot,
@@ -3615,10 +3630,10 @@ impl DataStorage {
     }
 
     /// The character's items, a login's whole list (`whole`) or the stacks
-    /// that changed: a stack used up, or gone from the bag and the warehouse
-    /// (worn, sold), leaves.
+    /// that changed: a stack used up, or gone from the bag, the warehouse and
+    /// the Server Storage (worn, sold), leaves.
     pub fn set_inventory(&self, stacks: impl IntoIterator<Item = crate::capture::inventory::Stack>, whole: bool) {
-        use crate::capture::inventory::{BAG, WAREHOUSE};
+        use crate::capture::inventory::{BAG, SERVER_STORAGE, WAREHOUSE};
         let mut inner = self.inner.write();
         own_list(&mut inner, false);
         if whole {
@@ -3626,14 +3641,18 @@ impl DataStorage {
             inner.inventory_known = true;
         }
         for s in stacks {
-            if s.count == 0 || (s.place != BAG && s.place != WAREHOUSE) {
+            if s.count == 0 || ![BAG, WAREHOUSE, SERVER_STORAGE].contains(&s.place) {
                 inner.inventory.remove(&s.instance);
             } else {
                 inner.inventory.insert(s.instance, s);
             }
         }
         if whole {
-            tracing::info!("Items: {} stacks in the bag and warehouse", inner.inventory.len());
+            let shared = inner.inventory.values().filter(|s| s.place == SERVER_STORAGE).count();
+            tracing::info!(
+                "Items: {} stacks in the bag and warehouse, {shared} in the Server Storage",
+                inner.inventory.len() - shared
+            );
         }
     }
 
@@ -3738,6 +3757,13 @@ impl DataStorage {
     pub fn set_abyss_points(&self, points: u64, limit: u64, at: i64) {
         let mut inner = self.inner.write();
         tracing::debug!("Abyss Points: {points} of {limit}");
+        // The last one, past its hold, was the character's: kept as theirs,
+        // so this one's hold shows it rather than the points of the last self
+        // record (the login's). The value dropped back to those for 3 s after
+        // every kill, and Shugo's Ledger counted the climb back each time.
+        if let Some(last) = inner.login_abyss_points.filter(|(_, _, seen)| at - seen >= ABYSS_POINTS_HOLD_MS) {
+            inner.abyss_points = Some(last);
+        }
         inner.login_abyss_points = Some((points, limit, at));
     }
 
@@ -4359,6 +4385,7 @@ impl DataStorage {
             inner.party_max_hp.insert(entity_id, max);
             inner.party_hp_at.insert(entity_id, now_ms());
         }
+        inner.hp_from_max.remove(&entity_id);
         let before = inner.last_hp.insert(entity_id, hp);
         // The replay's HP bars (`combat::fight_track`).
         let max_now = max_hp.filter(|&m| m > 0).or_else(|| inner.party_max_hp.get(&entity_id).copied()).unwrap_or(0);
@@ -4389,6 +4416,42 @@ impl DataStorage {
         if inner.local_player_id == Some(i64::from(entity_id)) {
             drop(inner);
             self.nearby.lock().my_hp(i64::from(hp), now_ms());
+        }
+    }
+
+    /// The last HP read for an entity (`note_hp`): players, yours included.
+    pub fn last_hp_of(&self, entity_id: i32) -> Option<i32> {
+        self.inner.read().last_hp.get(&entity_id).copied()
+    }
+
+    /// Your HP and its maximum: the HP as last read (the live HP records in
+    /// combat packets, `StreamProcessor::scan_for_entity_hp`, or a resource
+    /// sheet's tail), the maximum as the sheet last said; None until known.
+    /// The resource entries never carry the HP: their first one is the mana.
+    pub fn own_hp(&self) -> Option<(i32, Option<i32>)> {
+        let inner = self.inner.read();
+        let me = i32::try_from(inner.local_player_id?).ok()?;
+        let hp = *inner.last_hp.get(&me)?;
+        Some((hp, inner.hp_max.get(&me).copied()))
+    }
+
+    /// An HP entry of a `00 8D` (`flight_power::hp_entries`): the maximum or
+    /// the HP now.
+    pub fn note_hp_tail(&self, tail: crate::capture::flight_power::HpTail) {
+        let Ok(hp) = i32::try_from(tail.hp) else { return };
+        if tail.max {
+            let mut inner = self.inner.write();
+            inner.hp_max.insert(tail.entity, hp);
+            // At login it comes before any HP, rising as it is worked out
+            // (14552 ... 19604): you are full then, so the HP goes with it
+            // until an HP comes. After that the game sends the HP itself
+            // (a gear swap back to more: the HP stayed and refilled).
+            if !inner.last_hp.contains_key(&tail.entity) || inner.hp_from_max.contains(&tail.entity) {
+                inner.last_hp.insert(tail.entity, hp);
+                inner.hp_from_max.insert(tail.entity);
+            }
+        } else {
+            self.note_hp(tail.entity, hp);
         }
     }
 
@@ -7005,6 +7068,31 @@ mod tests {
         storage.note_spotted(Spotted::Entity(5, spot(0.0, 0.0)));
         assert!(storage.inner.read().sight_events.iter().all(|e| e.key != 666 + MOB_ENTER_KEY_OFFSET));
         crate::clock::set_override(None);
+    }
+
+    /// Your HP from the resource sheets' tails: at login the maximum rises as
+    /// it is worked out and you are full with it; a hit then lowers the HP,
+    /// not the maximum (the capture of 2026-12-05).
+    #[test]
+    fn your_hp_and_its_maximum_from_the_sheets() {
+        use crate::capture::flight_power::HpTail;
+        let s = DataStorage::new();
+        s.set_local_identity_from_game(387, Some("Main".into()));
+        assert_eq!(s.own_hp(), None);
+        for max in [14531, 15763, 18738, 19580] {
+            s.note_hp_tail(HpTail { entity: 387, max: true, hp: max });
+        }
+        assert_eq!(s.own_hp(), Some((19580, Some(19580))));
+        s.note_hp_tail(HpTail { entity: 387, max: false, hp: 19422 });
+        assert_eq!(s.own_hp(), Some((19422, Some(19580))));
+        // A maximum while hurt leaves the HP as it is; so does one after a
+        // gear swap, the game sending the HP as it refills.
+        s.note_hp_tail(HpTail { entity: 387, max: true, hp: 20000 });
+        assert_eq!(s.own_hp(), Some((19422, Some(20000))));
+        s.note_hp_tail(HpTail { entity: 387, max: false, hp: 19418 });
+        s.note_hp_tail(HpTail { entity: 387, max: true, hp: 19418 });
+        s.note_hp_tail(HpTail { entity: 387, max: true, hp: 19604 });
+        assert_eq!(s.own_hp(), Some((19418, Some(19604))));
     }
 
     /// Your party's members are told by the roster's names, so a heal on one

@@ -9,6 +9,7 @@
   const name = window.__A2_WIDGET__;
   let frame = null;
   let ready = false;
+  let lastSeq = 0;
   const queue = [];
   const send = (msg) => frame?.contentWindow?.postMessage({ a2: 1, ...msg }, "*");
   const deliver = (event, data) => {
@@ -52,11 +53,28 @@
     }
   });
 
+  // The game menu last delivered (`undefined` before the first).
+  let gameMenu;
   // Only events sent to this window: a plain `listen` hears every window's.
   const current = window.__TAURI__.webviewWindow.getCurrentWebviewWindow();
   current.listen("plugin-event", (event) => {
     const payload = event.payload || {};
     if (payload.plugin !== id || typeof payload.event !== "string") return;
+    // The plugin's messages are numbered: one already heard from hello
+    // (below) isn't delivered twice, nor an older one after it.
+    if (payload.event === "widget" && typeof payload.seq === "number") {
+      if (payload.seq <= lastSeq) return;
+      lastSeq = payload.seq;
+    }
+    // A game menu: a repeat (each of the plugin's widgets is sent it) dropped.
+    if (payload.event === "gameMenu") {
+      const open = typeof payload.data?.open === "boolean" ? payload.data.open : null;
+      if (open !== gameMenu) {
+        gameMenu = open;
+        deliver("gameMenu", { open });
+      }
+      return;
+    }
     if (payload.event === "widget" || payload.event === "locked" || payload.event === "language" || payload.event === "clock") {
       deliver(payload.event, payload.data);
     }
@@ -90,6 +108,17 @@
     deliver("locked", !!hello.locked);
     if (hello.layout) deliver("layout", { editing: true });
     if (hello.clock) deliver("clock", hello.clock);
+    if ("gameMenu" in hello) {
+      gameMenu = typeof hello.gameMenu === "boolean" ? hello.gameMenu : null;
+      deliver("gameMenu", { open: gameMenu });
+    }
+    // What the plugin sent before this page was listening (it sends straight
+    // after opening the widget), unless a newer one came since.
+    const last = hello.last;
+    if (typeof last?.seq === "number" && last.seq > lastSeq) {
+      lastSeq = last.seq;
+      deliver("widget", last.data);
+    }
     frame = document.createElement("iframe");
     frame.setAttribute("sandbox", "allow-scripts");
     // Copying text on a click (Event Timers' double right-click on an icon);
