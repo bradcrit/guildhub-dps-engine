@@ -10,6 +10,13 @@
 //! (`com.a2tools.dps-meter:reset`), as docs/linux.md shows. With no portal, or
 //! one without GlobalShortcuts, there are no hotkeys, as before.
 //!
+//! In an X11 session (Linux Mint's Cinnamon, which has no GlobalShortcuts
+//! portal: "No such interface", a player on Mint 22.3) the helper grabs the
+//! keys itself from the X server (`grab_x11`), as set in the meter's Settings.
+//! Also where the portal is missing but an X display is there (XWayland): the
+//! keys then reach it while an X11 window, as the game under Proton, is in
+//! front.
+//!
 //! The keys are only suggestions here, so the meter's own Keybinds settings
 //! decide what is suggested; the desktop decides what is bound.
 //!
@@ -284,11 +291,139 @@ pub fn run_helper() -> i32 {
             None => format!("status {id} {state}"),
         })
     };
+    let x_display = std::env::var_os("DISPLAY").is_some_and(|d| !d.is_empty());
+    if x_display && std::env::var_os("WAYLAND_DISPLAY").is_none_or(|d| d.is_empty()) {
+        return grab_x11(&wanted, &status, |id| say(format!("fire {id}")), &say);
+    }
     match listen(&wanted, &slot, &status, |id| say(format!("fire {id}"))) {
         Ok(()) => 0,
+        Err(e) if x_display => {
+            say(format!("info no GlobalShortcuts portal ({e}): keys grabbed from X11 instead"));
+            grab_x11(&wanted, &status, |id| say(format!("fire {id}")), &say)
+        }
         Err(e) => {
             say(format!("error {e} (no GlobalShortcuts portal?)"));
             1
+        }
+    }
+}
+
+/// A trigger (`CTRL+ALT+r`) as X11 modifier masks and the key's name.
+fn x11_keys(trigger: &str) -> Option<(u32, String)> {
+    use x11_dl::xlib;
+    let mut mods = 0u32;
+    let mut key = None;
+    for part in trigger.split('+') {
+        match part {
+            "CTRL" => mods |= xlib::ControlMask,
+            "ALT" => mods |= xlib::Mod1Mask,
+            "SHIFT" => mods |= xlib::ShiftMask,
+            "LOGO" => mods |= xlib::Mod4Mask,
+            k if !k.is_empty() => key = Some(k.to_string()),
+            _ => {}
+        }
+    }
+    Some((mods, key?))
+}
+
+/// Set by `x11_error` when the X server refuses a grab: another app holds
+/// that key (BadAccess).
+static X11_REFUSED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+unsafe extern "C" fn x11_error(_: *mut x11_dl::xlib::Display, event: *mut x11_dl::xlib::XErrorEvent) -> std::os::raw::c_int {
+    // SAFETY: Xlib hands its error handler a valid event.
+    if unsafe { (*event).error_code } == x11_dl::xlib::BadAccess {
+        X11_REFUSED.store(true, std::sync::atomic::Ordering::Relaxed);
+    }
+    0
+}
+
+/// Grab each shortcut's key on the X server's root window and call `fire`
+/// with its id as it is pressed (once per press, not again as it repeats),
+/// until the meter closes our stdin. In the helper, never in the meter: the
+/// error handler is the process's, and GTK has its own there. With Caps Lock
+/// or Num Lock on too.
+fn grab_x11(
+    wanted: &[(&'static str, &'static str, Option<String>)],
+    status: &dyn Fn(&str, &str, Option<&str>),
+    fire: impl Fn(&str),
+    say: &dyn Fn(String),
+) -> i32 {
+    use std::sync::atomic::Ordering;
+    use x11_dl::xlib;
+    let Ok(x) = xlib::Xlib::open() else {
+        say("error cannot load libX11".into());
+        return 1;
+    };
+    // SAFETY: plain Xlib calls on a display this thread opened and alone uses;
+    // the strings passed live across each call.
+    unsafe {
+        let display = (x.XOpenDisplay)(std::ptr::null());
+        if display.is_null() {
+            say("error cannot open the X display".into());
+            return 1;
+        }
+        (x.XSetErrorHandler)(Some(x11_error));
+        let root = (x.XDefaultRootWindow)(display);
+        // Held keys repeat as presses alone, not release and press again.
+        let mut supported = 0;
+        (x.XkbSetDetectableAutoRepeat)(display, 1, &mut supported);
+        let locks = [0, xlib::LockMask, xlib::Mod2Mask, xlib::LockMask | xlib::Mod2Mask];
+        let mut grabbed: Vec<(u32, u32, &'static str)> = Vec::new();
+        // The keys are the meter's own here, as set in its Settings: no desktop
+        // gives or keeps them, so no status points to the desktop's shortcut
+        // settings (Mint's Cinnamon has none for the meter: its "Desktop
+        // shortcuts" button only said "no portal session"). A key this
+        // keyboard can't send is "taken": pick another.
+        for (id, _, trigger) in wanted {
+            let Some((mods, key)) = trigger.as_deref().and_then(x11_keys) else {
+                status(id, "taken", None);
+                continue;
+            };
+            let Ok(name) = std::ffi::CString::new(key) else { continue };
+            let keysym = (x.XStringToKeysym)(name.as_ptr());
+            let keycode = if keysym == 0 { 0 } else { (x.XKeysymToKeycode)(display, keysym) };
+            if keycode == 0 {
+                status(id, "taken", None);
+                continue;
+            }
+            X11_REFUSED.store(false, Ordering::Relaxed);
+            for lock in locks {
+                (x.XGrabKey)(display, keycode.into(), mods | lock, root, 1, xlib::GrabModeAsync, xlib::GrabModeAsync);
+            }
+            (x.XSync)(display, 0);
+            if X11_REFUSED.load(Ordering::Relaxed) {
+                for lock in locks {
+                    (x.XUngrabKey)(display, keycode.into(), mods | lock, root);
+                }
+                (x.XSync)(display, 0);
+                status(id, "taken", None);
+            } else {
+                status(id, "ok", None);
+                grabbed.push((keycode.into(), mods, *id));
+            }
+        }
+        say(format!("info X11: {} of {} keys grabbed", grabbed.len(), wanted.len()));
+        let mut down: std::collections::HashSet<u32> = std::collections::HashSet::new();
+        let held = xlib::ShiftMask | xlib::ControlMask | xlib::Mod1Mask | xlib::Mod4Mask;
+        let mut event: xlib::XEvent = std::mem::zeroed();
+        loop {
+            (x.XNextEvent)(display, &mut event);
+            match event.get_type() {
+                xlib::KeyPress => {
+                    let key = event.key;
+                    let hit = grabbed.iter().find(|(code, mods, _)| *code == key.keycode && *mods == key.state & held);
+                    if let Some((code, _, id)) = hit
+                        && down.insert(*code)
+                    {
+                        fire(id);
+                    }
+                }
+                xlib::KeyRelease => {
+                    down.remove(&event.key.keycode);
+                }
+                _ => {}
+            }
         }
     }
 }
@@ -469,10 +604,15 @@ fn listen(
         // knows which it could.
         hyprland_bind(wanted, status);
     } else if let Some(assigned) = assigned(&bound) {
+        // On KDE, keys changed in the meter's Settings are set there too.
+        let followed = if is_kde() { kde_follow_meter_keys(&connection, wanted, status) } else { Default::default() };
         // The key the desktop gave each, or none: on KDE the first one stays,
         // and a dismissed first dialog left them all without one. Not
         // "taken": the desktop says no more than that it has no key.
         for (id, key) in assigned {
+            if followed.contains(id.as_str()) {
+                continue;
+            }
             match key {
                 Some(key) => status(&id, "ok", Some(&key)),
                 None => status(&id, "unset", None),
@@ -494,6 +634,167 @@ fn listen(
         }
     }
     Ok(())
+}
+
+fn is_kde() -> bool {
+    std::env::var("XDG_CURRENT_DESKTOP").is_ok_and(|d| d.to_uppercase().contains("KDE"))
+}
+
+/// The meter's component in KDE's global shortcuts (kglobalaccel), as the
+/// portal files it: the app id, and the name KDE's Shortcuts settings show.
+const KDE_COMPONENT: &str = APP_ID;
+const KDE_COMPONENT_NAME: &str = "A2Tools DPS Meter";
+
+/// Where the keys last suggested to KDE are kept, by shortcut id, to tell a
+/// key changed in the meter's Settings from one the player set in KDE's.
+fn kde_suggested_path() -> Option<std::path::PathBuf> {
+    let base = std::env::var_os("XDG_DATA_HOME")
+        .filter(|v| !v.is_empty())
+        .map(std::path::PathBuf::from)
+        .or_else(|| std::env::var_os("HOME").map(|h| std::path::PathBuf::from(h).join(".local/share")))?;
+    Some(base.join(APP_ID).join("kde-shortcuts.json"))
+}
+
+/// KDE keeps the key a shortcut was first given and takes no later
+/// suggestion, so a key changed in the meter's Settings did nothing there:
+/// Settings said "Your desktop uses …" until the player removed the old one
+/// in KDE's Shortcuts (Catson, 2026-12-06). A key changed in the meter since
+/// the last start is set in KDE directly (setForeignShortcutKeys, as KDE's
+/// own settings do), when no other shortcut has it; "taken" when one does.
+/// A key the player set in KDE's own settings is left as it is: the meter's
+/// key did not change. The first start only notes the keys. Returns the ids
+/// it reported a status for.
+fn kde_follow_meter_keys(
+    connection: &Connection,
+    wanted: &[(&'static str, &'static str, Option<String>)],
+    status: &dyn Fn(&str, &str, Option<&str>),
+) -> std::collections::HashSet<&'static str> {
+    let mut followed = std::collections::HashSet::new();
+    let Some(path) = kde_suggested_path() else { return followed };
+    let mut last: HashMap<String, String> = std::fs::read(&path)
+        .ok()
+        .and_then(|b| serde_json::from_slice(&b).ok())
+        .unwrap_or_default();
+    let first = last.is_empty();
+    let Ok(accel) = kde_accel(connection) else { return followed };
+    for (id, description, trigger) in wanted {
+        let Some(trigger) = trigger else { continue };
+        let changed = !first && last.get(*id).is_some_and(|before| before != trigger);
+        last.insert(id.to_string(), trigger.clone());
+        if !changed {
+            continue;
+        }
+        let Some(key) = qt_key(trigger) else { continue };
+        let free: bool = accel
+            .call("globalShortcutAvailable", &((vec![key],), KDE_COMPONENT))
+            .unwrap_or(false);
+        followed.insert(*id);
+        if !free {
+            info!("KDE: {trigger} is another shortcut's; {id} keeps its key");
+            status(id, "taken", None);
+            continue;
+        }
+        let action = vec![KDE_COMPONENT, *id, KDE_COMPONENT_NAME, *description];
+        match accel.call::<_, _, ()>("setForeignShortcutKeys", &(action, vec![(vec![key],)])) {
+            Ok(()) => {
+                info!("KDE: {id} set to {trigger}, as in the meter's Settings");
+                status(id, "ok", None);
+            }
+            Err(e) => {
+                warn!("KDE: could not set {id} to {trigger}: {e}");
+                followed.remove(id);
+            }
+        }
+    }
+    if let Some(dir) = path.parent() {
+        let _ = std::fs::create_dir_all(dir);
+    }
+    if let Ok(json) = serde_json::to_vec(&last) {
+        let _ = std::fs::write(&path, json);
+    }
+    followed
+}
+
+/// KDE's global shortcuts service.
+fn kde_accel(connection: &Connection) -> zbus::Result<Proxy<'static>> {
+    zbus::blocking::proxy::Builder::new(connection)
+        .destination("org.kde.kglobalaccel")?
+        .path("/kglobalaccel")?
+        .interface("org.kde.KGlobalAccel")?
+        .cache_properties(zbus::proxy::CacheProperties::No)
+        .build()
+}
+
+/// A trigger (`CTRL+ALT+r`, `ALT+KP_Subtract`) as Qt's key code, as
+/// kglobalaccel takes keys: the key with its modifier bits.
+fn qt_key(trigger: &str) -> Option<i32> {
+    const SHIFT: i32 = 0x0200_0000;
+    const CTRL: i32 = 0x0400_0000;
+    const ALT: i32 = 0x0800_0000;
+    const META: i32 = 0x1000_0000;
+    const KEYPAD: i32 = 0x2000_0000;
+    let mut mods = 0;
+    let mut key = None;
+    for part in trigger.split('+') {
+        match part {
+            "CTRL" => mods |= CTRL,
+            "ALT" => mods |= ALT,
+            "SHIFT" => mods |= SHIFT,
+            "LOGO" => mods |= META,
+            k => key = Some(k),
+        }
+    }
+    let key = key?;
+    let code = match key {
+        k if k.len() == 1 && k.as_bytes()[0].is_ascii_alphabetic() => i32::from(k.as_bytes()[0].to_ascii_uppercase()),
+        k if k.len() == 1 && k.as_bytes()[0].is_ascii_digit() => i32::from(k.as_bytes()[0]),
+        k if k.starts_with('F') && k[1..].parse::<i32>().is_ok_and(|n| (1..=35).contains(&n)) => {
+            0x0100_0030 + k[1..].parse::<i32>().ok()? - 1
+        }
+        k if k.starts_with("KP_") => {
+            let rest = &k[3..];
+            let c = match rest {
+                d if d.len() == 1 && d.as_bytes()[0].is_ascii_digit() => i32::from(d.as_bytes()[0]),
+                "Multiply" => 0x2a,
+                "Add" => 0x2b,
+                "Subtract" => 0x2d,
+                "Decimal" => 0x2e,
+                "Divide" => 0x2f,
+                _ => return None,
+            };
+            KEYPAD | c
+        }
+        "BackSpace" => 0x0100_0003,
+        "Tab" => 0x0100_0001,
+        "Return" => 0x0100_0004,
+        "Escape" => 0x0100_0000,
+        "space" => 0x20,
+        "Page_Up" => 0x0100_0016,
+        "Page_Down" => 0x0100_0017,
+        "End" => 0x0100_0011,
+        "Home" => 0x0100_0010,
+        "Left" => 0x0100_0012,
+        "Up" => 0x0100_0013,
+        "Right" => 0x0100_0014,
+        "Down" => 0x0100_0015,
+        "Insert" => 0x0100_0006,
+        "Delete" => 0x0100_0007,
+        "Pause" => 0x0100_0008,
+        "Scroll_Lock" => 0x0100_0026,
+        "semicolon" => 0x3b,
+        "equal" => 0x3d,
+        "comma" => 0x2c,
+        "minus" => 0x2d,
+        "period" => 0x2e,
+        "slash" => 0x2f,
+        "grave" => 0x60,
+        "bracketleft" => 0x5b,
+        "backslash" => 0x5c,
+        "bracketright" => 0x5d,
+        "apostrophe" => 0x27,
+        _ => return None,
+    };
+    Some(mods | code)
 }
 
 /// The portal session, for `configure`.
@@ -682,7 +983,26 @@ where
 
 #[cfg(test)]
 mod tests {
-    use super::{hyprland_keys, plugin_shortcut_id, plugin_shortcut_ok, trigger};
+    use super::{hyprland_keys, plugin_shortcut_id, plugin_shortcut_ok, qt_key, trigger, x11_keys};
+
+    #[test]
+    fn kde_reads_a_trigger_as_qts_key_code() {
+        assert_eq!(qt_key("CTRL+ALT+r"), Some(0x0400_0000 | 0x0800_0000 | 0x52));
+        assert_eq!(qt_key("ALT+KP_Subtract"), Some(0x0800_0000 | 0x2000_0000 | 0x2d));
+        assert_eq!(qt_key("CTRL+ALT+Up"), Some(0x0400_0000 | 0x0800_0000 | 0x0100_0013));
+        assert_eq!(qt_key("LOGO+SHIFT+F5"), Some(0x1000_0000 | 0x0200_0000 | 0x0100_0034));
+        assert_eq!(qt_key("CTRL+semicolon"), Some(0x0400_0000 | 0x3b));
+        assert_eq!(qt_key("CTRL+ALT"), None);
+    }
+
+    #[test]
+    fn x11_reads_a_trigger_as_its_masks_and_key_name() {
+        use x11_dl::xlib;
+        assert_eq!(x11_keys("CTRL+ALT+r"), Some((xlib::ControlMask | xlib::Mod1Mask, "r".to_string())));
+        assert_eq!(x11_keys("LOGO+SHIFT+F5"), Some((xlib::Mod4Mask | xlib::ShiftMask, "F5".to_string())));
+        assert_eq!(x11_keys("KP_1"), Some((0, "KP_1".to_string())));
+        assert_eq!(x11_keys("CTRL+ALT"), None);
+    }
 
     #[test]
     fn a_plugins_hotkey_is_filed_without_colons() {

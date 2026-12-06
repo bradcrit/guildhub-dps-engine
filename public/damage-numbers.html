@@ -19,6 +19,7 @@
         --dn-heal: #5dff8a;
         --dn-back: #ff4f9a;
         --dn-front: #4fa8ff;
+        --dn-in: #ff5a5a;
         --dn-edge: rgba(0, 0, 0, 0.92);
       }
       .dps {
@@ -111,12 +112,25 @@
       .dn.pos-back .icon { box-shadow: 0 0 0 2px var(--dn-back), 0 0 7px 1px var(--dn-back), 0 2px 5px rgba(0, 0, 0, 0.7); }
       .tag.double { color: #ffa45c; }
       .tag.count { color: #f2f2f2; }
-      .dn.dot .face { opacity: 0.85; }
+      .face { opacity: var(--dn-opacity, 1); }
+      /* Hits on you: in the incoming colour, whatever their tier. */
+      .dn.incoming { --dn-color: var(--dn-in); --dn-crit: var(--dn-in); --dn-big: var(--dn-in); }
+      .dn.dot .face { opacity: calc(var(--dn-opacity, 1) * 0.85); }
+      /* Crits in their own font, where one is chosen. */
+      .tier-crit .value, .tier-big .value { font-family: var(--dn-crit-font, inherit); }
+      /* A soft shadow under the whole number, its icon and labels. */
+      body.shadow .face { filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.85)); }
 
       /* Outline: a hard dark edge in four directions, then a soft drop. */
       body.outline .value {
         filter: drop-shadow(1px 0 0 var(--dn-edge)) drop-shadow(-1px 0 0 var(--dn-edge))
                 drop-shadow(0 1px 0 var(--dn-edge)) drop-shadow(0 -1px 0 var(--dn-edge))
+                drop-shadow(0 2px 3px rgba(0, 0, 0, 0.85));
+      }
+
+      body.outline.outlineThick .value {
+        filter: drop-shadow(2px 0 0 var(--dn-edge)) drop-shadow(-2px 0 0 var(--dn-edge))
+                drop-shadow(0 2px 0 var(--dn-edge)) drop-shadow(0 -2px 0 var(--dn-edge))
                 drop-shadow(0 2px 3px rgba(0, 0, 0, 0.85));
       }
 
@@ -202,6 +216,21 @@
         text-shadow: 0 1px 2px #000;
       }
       body.layoutEditing .label { display: block; }
+      /* Each side's path and start, while the layout is edited. */
+      .guides {
+        display: none;
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+        overflow: visible;
+      }
+      body.layoutEditing .guides { display: block; }
+      .guide { fill: none; stroke: rgba(62, 232, 255, 0.85); stroke-width: 2; stroke-dasharray: 6 4; }
+      .guide.in { stroke: var(--dn-in, #ff8a8a); }
+      .guide.start { fill: rgba(62, 232, 255, 0.85); stroke: none; }
+      .guide.in.start { fill: var(--dn-in, #ff8a8a); }
     </style>
   </head>
   <body class="outline look-classic">

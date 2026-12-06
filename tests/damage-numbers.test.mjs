@@ -162,3 +162,78 @@ test("back and front attacks: badges by default, with the hit labels, or not at 
   assert.deepEqual(pos({ back: true }, { position: "tag", tags: false }), [], "labels go with the hit labels");
   assert.deepEqual(pos({ back: true, front: true }, { position: "off" }), []);
 });
+
+test("a merge window gathers a skill's hits until it ends; DoT ticks add up every few seconds", () => {
+  const { options, core } = load();
+  const o = options.normalize({ mergeWindow: "500", dot: true, dotEvery: "3" });
+  const hold = new core.Hold();
+  const [a] = core.entriesOf([hit({ damage: 1000, crit: true })], o);
+  const [b] = core.entriesOf([hit({ damage: 600 })], o);
+  const [tick] = core.entriesOf([hit({ damage: 30, dot: true })], o);
+  assert.equal(hold.offer(a, 0, o), null, "held");
+  assert.equal(hold.offer(b, 200, o), null, "added to the held one");
+  assert.equal(hold.offer(tick, 250, o), null, "a tick held apart");
+  assert.equal(hold.due(400).length, 0);
+  const [merged] = hold.due(500);
+  assert.deepEqual([merged.damage, merged.hits, merged.crits, merged.crit], [1600, 2, 1, true]);
+  assert.equal(hold.nextAt(), 3250);
+  assert.equal(hold.due(3250)[0].damage, 30);
+  // "Together" (0) and no merging pass at once.
+  const now = options.normalize({});
+  assert.equal(hold.offer(a, 0, now), a);
+});
+
+test("hits and heals below the amounts to show are left out", () => {
+  const { options, core } = load();
+  const o = options.normalize({ minDamage: "5000", minHeal: "2000" });
+  assert.equal(core.passes({ damage: 4999 }, o), false);
+  assert.equal(core.passes({ damage: 5000 }, o), true);
+  assert.equal(core.passes({ damage: 1500, heal: true }, o), false);
+  assert.equal(core.passes({ damage: 1, heal: true }, options.normalize({})), true);
+});
+
+test("short numbers with fixed decimals", () => {
+  const { options } = load();
+  assert.equal(options.formatDamage(12_345, "short", "0"), "12K");
+  assert.equal(options.formatDamage(12_345, "short", "2"), "12.35K");
+  assert.equal(options.formatDamage(1_234_567, "short", "1"), "1.2M");
+  assert.equal(options.formatDamage(950, "short", "2"), "950");
+  assert.equal(options.formatDamage(12_345, "short", "auto"), "12.3K");
+});
+
+test("hits on you show only with the incoming side on, kept apart from your own", () => {
+  const { options, core } = load();
+  const batch = [hit({ damage: 900, incoming: true }), hit({ damage: 400, incoming: true, heal: true }), hit({ damage: 700 })];
+  assert.equal(core.entriesOf(batch, options.normalize({})).length, 1, "off: yours only");
+  const on = core.entriesOf(batch, options.normalize({ incoming: true }));
+  assert.equal(on.length, 3, "the same skill on you is not added to yours");
+  assert.equal(core.entriesOf(batch, options.normalize({ incoming: true, incomingHeals: false })).length, 2);
+  assert.equal(core.entriesOf(batch, options.normalize({ incoming: true, style: "single" })).length, 1, "single has one side");
+});
+
+test("each kind has its own switch: yours, on you, direct and over time, and potions", () => {
+  const { options, core } = load();
+  const o = (over) => options.normalize({ incoming: true, heals: true, dot: true, potions: true, ...over });
+  const kinds = {
+    hit: hit(),
+    tick: hit({ dot: true }),
+    heal: hit({ heal: true }),
+    hot: hit({ heal: true, dot: true }),
+    potion: hit({ skill: 2011102, heal: true, dot: true, item: true }),
+    inHit: hit({ skill: 1604425, incoming: true }),
+    inTick: hit({ skill: 1200016, incoming: true, dot: true }),
+    inHeal: hit({ skill: 18120010, incoming: true, heal: true }),
+    inHot: hit({ skill: 18730002, incoming: true, heal: true, dot: true }),
+  };
+  const showing = (opts) => Object.keys(kinds).filter((k) => core.shown(kinds[k], opts));
+  assert.deepEqual(showing(o({})), Object.keys(kinds), "everything on");
+  assert.deepEqual(showing(options.normalize({})), ["hit"], "defaults: your direct hits only");
+  assert.ok(!showing(o({ hots: false })).includes("hot"));
+  assert.ok(!showing(o({ incomingDots: false })).includes("inTick"));
+  assert.ok(!showing(o({ incomingHits: false })).includes("inHit"));
+  assert.ok(!showing(o({ incomingHots: false })).includes("inHot"));
+  assert.ok(!showing(o({ potions: false })).includes("potion"));
+  // A potion goes on the side for you when it shows, else on yours.
+  assert.equal(core.entriesOf([kinds.potion], o({}))[0].incoming, true);
+  assert.equal(core.entriesOf([kinds.potion], o({ incoming: false }))[0].incoming, false);
+});

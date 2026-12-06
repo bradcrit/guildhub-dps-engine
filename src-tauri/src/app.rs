@@ -323,6 +323,8 @@ pub(crate) fn note_window_title(title: &str, label: &str) {
 fn save_window_place(app: &tauri::AppHandle, title: &str, (x, y, w, h): (i32, i32, i32, i32)) {
     let (Some(label), Some(state)) = (window_titled(app, title), app.try_state::<AppState>()) else { return };
     state.settings.set(&format!("window.{label}.placed"), &format!("{x},{y},{w},{h}"));
+    // Editing the layout: a piece dropped snaps into place.
+    crate::layout::note_dropped(app, &label);
 }
 
 /// Where window `label` goes when the meter places its own windows (X11, or
@@ -3354,15 +3356,24 @@ fn tool_window_ready(app: tauri::AppHandle, label: String) -> bool {
     let Some(window) = app.get_webview_window(&label) else { return false };
     let _ = window.show();
     let _ = window.set_focus();
-    // Resizable from the outer edge too (Linux), from the first time it shows.
+    resizable_from_edges(&window);
+    true
+}
+
+/// A tool window resizable from its outer edge too (Linux), from the first
+/// time it shows. The Details windows, live and each fight's, show through
+/// `details_window_ready` and were never hooked: a fight window kept its size
+/// pinned, the edge offered a resize KWin refused (Catson, 2026-12-06; the
+/// KDE VM, while Battle History resized).
+fn resizable_from_edges(window: &tauri::WebviewWindow) {
     static EDGES: std::sync::Mutex<Vec<String>> = std::sync::Mutex::new(Vec::new());
+    let label = window.label().to_string();
     let mut hooked = EDGES.lock().unwrap_or_else(|p| p.into_inner());
     if !hooked.contains(&label) {
         hooked.push(label.clone());
         let min = if label == "settings" { (520.0, 420.0) } else if label == "history" { (480.0, 360.0) } else { (520.0, 360.0) };
-        platform::window::resizable_edges(&window, tauri::LogicalSize::new(min.0, min.1));
+        platform::window::resizable_edges(window, tauri::LogicalSize::new(min.0, min.1));
     }
-    true
 }
 
 /// Tell the Details window which screen it just landed on, so it can confirm
@@ -3409,6 +3420,9 @@ fn announce_details_placement(app: &tauri::AppHandle, monitor_index: usize) {
 fn details_window_ready(app: tauri::AppHandle, window: tauri::Window) {
     let _ = window.show();
     tracing::info!("{} window revealed (frontend ready)", window.label());
+    if let Some(webview) = app.get_webview_window(window.label()) {
+        resizable_from_edges(&webview);
+    }
     // Only the monitor-pinned singleton has a placement to confirm; a fight
     // window is placed by cascade and the History window by its own geometry.
     if window.label() == "details" {
@@ -4613,12 +4627,14 @@ pub fn run() {
                     // taking the focus (a CachyOS player, 2026-10-19). The
                     // overlay takes no focus, so a click on it leaves the game
                     // focused (#71); nor do plugins' icons. Plugin windows
-                    // stay above the game, so their alerts are seen.
-                    let rules: [(&str, fn(bool) -> Result<bool, String>); 4] = [
+                    // stay above the game, so their alerts are seen; so do
+                    // Floating Numbers and the FP pin.
+                    let rules: [(&str, fn(bool) -> Result<bool, String>); 5] = [
                         ("above", platform::window_rules::keep_above_fullscreen),
                         ("no-focus", platform::window_rules::click_without_focus),
                         ("icons", platform::window_rules::icons_without_focus),
                         ("plugin windows", platform::window_rules::plugin_windows_above),
+                        ("pieces", platform::window_rules::pieces_above),
                     ];
                     for (name, ensure) in rules {
                         if let Err(e) = ensure(false) {

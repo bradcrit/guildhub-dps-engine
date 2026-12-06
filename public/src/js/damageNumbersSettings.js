@@ -19,12 +19,13 @@
   const LABELS = {
     merge: ["One number per cast", "A skill's hits that land together show as one number."],
     dot: ["Damage over time", "Show the ticks of damage-over-time skills, smaller and fainter."],
-    heals: ["Show healing", "Your heals as green numbers too, shields and life drain included. Off by default."],
+    heals: ["Your heals", "Your heals as green numbers too, shields and life drain included. Off by default."],
     style: ["Style", "Arc: numbers fall along a curve. Column: straight down. Single: one number at a time, in place."],
     motion: ["Motion", "Top to bottom: numbers start at the top and fall. Bottom to top: they start low and rise. From the middle: they appear halfway, damage falling and healing rising."],
     side: ["Curve towards", "Which way an arc bulges."],
     distance: ["Distance", "How far a number travels in its life."],
     curve: ["Curve", "How far an arc bulges out."],
+    gap: ["Gap between the arcs", "How far apart your numbers and those on you start."],
     count: ["Numbers at once", "At most this many on screen. Hits that come faster wait their turn, the weakest dropped."],
     duration: ["Show time", "How long a number stays. Big crits stay a little longer."],
     icon: ["Skill icon", ""],
@@ -47,6 +48,25 @@
     effects: ["Effects", "The pop, shake and flash as numbers appear. Off: numbers just show and fade."],
     font: ["Font", ""],
     fps: ["Animation frame rate", "Lower uses less CPU and GPU while numbers move, in bigger steps."],
+    minDamage: ["Hide damage below", "Numbers smaller than this aren't shown (after a skill's hits add up)."],
+    minHeal: ["Hide healing below", "Heals smaller than this aren't shown."],
+    mergeWindow: ["Gather hits for", "Together: a skill's hits that land at once make one number. Longer: its hits within that time do too, so a multi-hit skill shows one total."],
+    dotEvery: ["Over time, show every", "Each tick, or the ticks of a damage- or healing-over-time skill added up and shown every few seconds."],
+    sticky: ["Sticky crits", "Crits pop near the top and stay in place, then fade, instead of travelling."],
+    iconSide: ["Icon side", "Which side of the number the skill icon is on. Auto: after it, before it when numbers line up on the right."],
+    decimals: ["Decimals", "How many decimals short numbers have. Auto: as the game shows them."],
+    opacity: ["Opacity", "How solid the numbers are: lower lets more of the game show through."],
+    outlineWeight: ["Outline weight", ""],
+    shadow: ["Shadow", "A soft shadow under each number, its icon and labels."],
+    critFont: ["Crit font", "Crits in another font, or the same as the other numbers."],
+    incoming: ["Damage and healing on you", "Hits you take and heals others give you, along a second arc on the other side, curving the other way."],
+    incomingHits: ["Hits on you", "Monsters' and players' hits."],
+    incomingDots: ["Damage over time on you", "Each tick of poison, bleeding and the like, or added up as \"Over time, show every\" says."],
+    incomingHeals: ["Heals on you", "Party members' heals on you, in green."],
+    incomingHots: ["Heals over time on you", "Party members' heals over time on you, in green."],
+    hots: ["Your heals over time", "The ticks of your heals over time, with your heals."],
+    potions: ["Potions and food", "Your potions', serums' and food's healing, in green: on the side for you when it shows."],
+    incomingColor: ["Damage taken colour", ""],
   };
   const CHOICE_LABELS = {
     style: { arc: "Arc", column: "Column", single: "Single" },
@@ -57,26 +77,63 @@
     look: { classic: "Classic", clean: "Clean", neon: "Neon", ink: "Ink" },
     effects: { full: "Full", subtle: "Subtle", off: "Off" },
     fps: { 15: "15 fps", 30: "30 fps", 60: "60 fps" },
+    minDamage: { 0: "Show all", 1000: "1K", 5000: "5K", 10000: "10K", 50000: "50K", 100000: "100K" },
+    minHeal: { 0: "Show all", 500: "500", 2000: "2K", 10000: "10K" },
+    mergeWindow: { 0: "Together", 250: "0.25 s", 500: "0.5 s", 1000: "1 s" },
+    dotEvery: { 0: "Each tick", 2: "2 s", 3: "3 s", 5: "5 s" },
+    iconSide: { auto: "Auto", left: "Left", right: "Right" },
+    decimals: { auto: "Auto", 0: "12K", 1: "12.3K", 2: "12.34K" },
+    outlineWeight: { thin: "Thin", thick: "Thick" },
     font: {
       meter: "Meter", bahnschrift: "Bahnschrift", impact: "Impact", arialBlack: "Arial Black",
       segoeBlack: "Segoe UI Black", trebuchet: "Trebuchet", georgia: "Georgia", consolas: "Consolas",
     },
   };
-  const UNITS = { distance: "px", curve: "px", size: "px", critSize: "%", bigCritSize: "%", bigCritTop: "%", duration: "s" };
+  // The crit font's choices: "Same" and the fonts, by the fonts' names.
+  CHOICE_LABELS.critFont = { same: "Same", ...CHOICE_LABELS.font };
+  const UNITS = { distance: "px", curve: "px", gap: "px", size: "px", critSize: "%", bigCritSize: "%", bigCritTop: "%", duration: "s", opacity: "%" };
   const TABS = {
-    skills: ["merge", "dot", "heals", "hiddenList"],
-    display: ["style", "motion", "side", "distance", "curve", "count", "duration", "icon", "name", "tags", "position", "dps", "numbers"],
-    appearance: ["look", "size", "critSize", "bigCritSize", "bigCritTop", "color", "critColor", "bigCritColor", "backColor", "frontColor", "outline", "effects", "fps", "font"],
+    skills: ["#yours", "dot", "heals", "hots", "potions", "#onYou", "incoming", "incomingHits", "incomingDots", "incomingHeals", "incomingHots",
+      "#combine", "merge", "mergeWindow", "dotEvery", "minDamage", "minHeal", "hiddenList"],
+    display: ["style", "motion", "side", "distance", "curve", "gap", "count", "duration", "sticky", "icon", "iconSide", "name", "tags", "position", "dps", "numbers", "decimals"],
+    appearance: ["look", "size", "critSize", "bigCritSize", "bigCritTop", "color", "critColor", "bigCritColor", "backColor", "frontColor", "incomingColor", "opacity", "outline", "outlineWeight", "shadow", "effects", "fps", "font", "critFont"],
   };
   // Shown only where they apply.
   const appliesTo = {
     side: () => o.style === "arc",
     curve: () => o.style === "arc",
+    // Only with both sides: yours and those on you.
+    gap: () => onYou(),
     distance: () => o.style !== "single",
     count: () => o.style !== "single",
     motion: () => o.style !== "single",
     backColor: () => o.position !== "off",
     frontColor: () => o.position !== "off",
+    mergeWindow: () => o.merge,
+    dotEvery: () => o.dot || (o.heals && o.hots) || (onYou() && (o.incomingDots || o.incomingHots)),
+    minHeal: () => o.heals || o.potions || (onYou() && (o.incomingHeals || o.incomingHots)),
+    hots: () => o.heals,
+    "#onYou": () => o.style !== "single",
+    incoming: () => o.style !== "single",
+    incomingHits: () => onYou(),
+    incomingDots: () => onYou(),
+    incomingHeals: () => onYou(),
+    incomingHots: () => onYou(),
+    incomingColor: () => o.incoming && o.style !== "single",
+    sticky: () => o.style !== "single",
+    iconSide: () => o.icon,
+    decimals: () => o.numbers === "short",
+    outlineWeight: () => o.outline,
+  };
+
+  const onYou = () => o.incoming && o.style !== "single";
+  // Headings between the Skills tab's groups.
+  const HEADINGS = { "#yours": ["groups.yours", "Your numbers"], "#onYou": ["groups.onYou", "On you"], "#combine": ["groups.combine", "Adding up and hiding"] };
+  const headingRow = (key) => {
+    const h = document.createElement("div");
+    h.className = "dnSkillGroup dnGroupHead";
+    h.textContent = t(HEADINGS[key][0], HEADINGS[key][1]);
+    return h;
   };
 
   const label = (key) => t(`${key}.label`, LABELS[key]?.[0] || key);
@@ -104,6 +161,8 @@
     box.addEventListener("change", () => {
       o[key] = box.checked;
       save();
+      // Rows shown only with this one on (or off) come and go.
+      if (DEPENDS.has(key)) render();
     });
     const track = document.createElement("span");
     track.className = "settingsToggleTrack";
@@ -112,6 +171,8 @@
     row.append(text, control);
     return row;
   };
+  // Toggles other rows depend on (appliesTo).
+  const DEPENDS = new Set(["merge", "dot", "heals", "hots", "potions", "icon", "outline", "incoming", "incomingDots", "incomingHeals", "incomingHots"]);
 
   const choiceRow = (key) => {
     const row = document.createElement("div");
@@ -127,7 +188,7 @@
       btn.setAttribute("aria-checked", String(o[key] === value));
       btn.classList.toggle("isActive", o[key] === value);
       btn.textContent = t(`${key}.options.${value}`, CHOICE_LABELS[key]?.[value] || value);
-      if (key === "font") btn.style.fontFamily = O.FONTS[value];
+      if (key === "font" || (key === "critFont" && value !== "same")) btn.style.fontFamily = O.FONTS[value];
       btn.addEventListener("click", () => {
         o[key] = value;
         save();
@@ -370,6 +431,7 @@
   const rowFor = (key) => {
     if (key === "hiddenList") return hiddenList();
     if (appliesTo[key] && !appliesTo[key]()) return null;
+    if (HEADINGS[key]) return headingRow(key);
     if (O.CHOICES[key]) return choiceRow(key);
     if (O.RANGES[key]) return rangeRow(key);
     if (typeof O.DEFAULTS[key] === "boolean") return toggleRow(key);
@@ -413,8 +475,25 @@
       // the event is enough
     }
   });
-  root.querySelector(".dnPlace")?.addEventListener("click", () => {
-    window.__TAURI__?.core?.invoke?.("layout_edit_start").catch(() => {});
+  // The layout editor; where the desktop places the windows itself (native
+  // Wayland but KDE's) it is refused, and the button says so rather than
+  // doing nothing.
+  const place = root.querySelector(".dnPlace");
+  place?.addEventListener("click", () => {
+    Promise.resolve(window.__TAURI__?.core?.invoke?.("layout_edit_start")).catch(() => {
+      const why = i18n?.t?.("settings.editLayoutUnsupported",
+        "This desktop places the meter's windows itself, so the layout can't be edited here.")
+        ?? "This desktop places the meter's windows itself, so the layout can't be edited here.";
+      place.disabled = true;
+      place.title = why;
+      let note = place.parentElement?.querySelector(".dnPlaceNote");
+      if (!note && place.parentElement) {
+        note = document.createElement("div");
+        note.className = "dnPlaceNote settingsHint";
+        place.insertAdjacentElement("afterend", note);
+      }
+      if (note) note.textContent = why;
+    });
   });
   root.querySelector(".dnReset")?.addEventListener("click", () => {
     const hidden = o.hidden;

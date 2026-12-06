@@ -1283,9 +1283,23 @@
     return operation.finished;
   };
 
+  // A window resize that did not start, for debug.log: only the page sees why
+  // (a fight window would not resize on KDE, Catson, 2026-12-06).
+  const reportResize = (what) => {
+    const line = `Window resize (${window.A2_VIEW || "?"}): ${what}`;
+    if (window.reportUiError) window.reportUiError("Window resize", line);
+    else invoke("log_from_ui", { message: line }).catch(() => {});
+  };
+
   const startNativeResize = async (direction, minWidth, minHeight) => {
-    if (nativeResize && !await finishNativeResize(true)) return;
-    if (!primaryHeld) return;
+    if (nativeResize && !await finishNativeResize(true)) {
+      reportResize(`${direction}: the last resize had not finished`);
+      return;
+    }
+    if (!primaryHeld) {
+      reportResize(`${direction}: no button held`);
+      return;
+    }
     resizeActive = true;
     const operation = { finished: null, started: null, cancel: false };
     nativeResize = operation;
@@ -1304,9 +1318,11 @@
       minWidth, minHeight, scale: window.devicePixelRatio || 1,
     }).then((held) => {
       if (held) return window.__TAURI__.window.getCurrentWindow().startResizeDragging(direction);
+      reportResize(`${direction}: the button was up, or the pointer elsewhere, once the window was ready`);
       queueMicrotask(() => finishNativeResize(true));
     }).catch((error) => {
       console.error("[A2Tools] native window resize failed", error);
+      reportResize(`${direction}: ${error?.message || error}`);
       // Run after this promise settles, so finishing cannot await itself.
       queueMicrotask(() => finishNativeResize(true));
     });
@@ -1553,7 +1569,11 @@
   if (window.A2_VIEW !== "main" && isLinux) {
     const MIN_SIZE = { settings: [520, 420], history: [480, 360], details: [520, 360] };
     const [minW, minH] = MIN_SIZE[window.A2_VIEW] || [480, 360];
-    const EDGE = 6;
+    // tao's own band, which hands the resize to the window manager at the
+    // press itself. A wider band here (6) left a 1 px strip where the page
+    // started it, after a repaint: a fast pull lost its start there, 40 of
+    // 100 px on the KDE VM ("need to pull slowly", Catson, 2026-12-06).
+    const EDGE = 5;
 
     const style = document.createElement("style");
     style.textContent = [
@@ -1598,7 +1618,10 @@
               .then(() => window.__TAURI__.window.getCurrentWindow().startResizeDragging(DIRECTION[edge]));
           }
         })
-          .catch((err) => console.error("[A2Tools] tool window resize failed", err));
+          .catch((err) => {
+            console.error("[A2Tools] tool window resize failed", err);
+            reportResize(`${edge}: ${err?.message || err}`);
+          });
         return;
       }
       dragFromHeader(e);
