@@ -53,6 +53,7 @@
       if (event === "blackMarket" && !allowed("events:black-market")) return;
       if (event === "kda" && !allowed("events:kda")) return;
       if (event === "stats" && !allowed("events:stats")) return;
+      if (event === "party" && !allowed("events:party")) return;
       if (event === "hotkey" && !allowed("hotkeys")) return;
       const msg = { event, data, ...extra };
       if (ready) send(msg);
@@ -118,6 +119,9 @@
         return call("plugin_fps_admin");
       },
       "storage.set": ([key, value]) => call("plugin_storage_set", { key: String(key), value: String(value) }),
+      // A line in the meter's debug log (meter 2.1.18): cut and rate-limited
+      // by the meter (plugins::plugin_log).
+      log: ([message]) => call("plugin_log", { message: String(message).slice(0, 1000) }),
       "window.show": () => {
         if (!allowed("window")) throw new Error('the plugin lacks the "window" permission');
         return call("plugin_window", { visible: true });
@@ -244,6 +248,7 @@
       }
       // Your HP (meter 2.1.13 on), null until the meter has read it.
       if ("hp" in hello && allowed("events:character")) out.push(["hp", hello.hp && typeof hello.hp === "object" ? hello.hp : { hp: null, max: null }]);
+      if (Array.isArray(hello.party) && allowed("events:party")) out.push(["party", hello.party]);
       // Its window (or dock tab) shown or hidden (meter 2.0.77 on).
       if (typeof hello.visible === "boolean") out.push(["visible", hello.visible]);
       // The ping to the game server (meter 2.0.73 on); null until it is known.

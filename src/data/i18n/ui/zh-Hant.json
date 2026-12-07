@@ -24,14 +24,18 @@
         "stagger": "破防",
         "bossStagger": "首領破防 %",
         "statColours": "數值配色",
-        "deaths": "死亡次數"
+        "deaths": "死亡次數",
+        "parse": "DPS 百分位",
+        "rank": "名次數字"
       },
       "sortBy": "依此排序",
       "menuTip": "選擇各列顯示的項目。滾輪或右鍵：下一個項目",
       "bossStaggerTip": "在首領的 HP 條上顯示破防量表已削減多少",
       "sortCol": "排序",
       "showCol": "顯示",
-      "statColoursTip": "每項數值在列、選單和按鈕上以各自的顏色顯示"
+      "statColoursTip": "每項數值在列、選單和按鈕上以各自的顏色顯示",
+      "parseTip": "每位玩家的 DPS 在 a2tools.app 此首領與職業的紀錄中的排名（0～100）",
+      "rankTip": "每列在目前排序中的名次,顯示在職業圖示前"
     },
     "updates": {
       "meter": "A2Tools DPS Meter {version} 可更新",
@@ -160,7 +164,10 @@
       "parriedTakenTip": "受到的攻擊中格擋的比例，括號內為完美格擋",
       "parryRateTip": "你的攻擊中被目標格擋的比例",
       "stagger": "破防",
-      "staggerTip": "對首領破防條造成的破防值，括號內為佔全部破防的比例"
+      "staggerTip": "對首領破防條造成的破防值，括號內為佔全部破防的比例",
+      "parse": "DPS 百分位",
+      "parseTip": "戰鬥結束時對照當時的紀錄；與現在不同時，括號內為現在的值",
+      "parseAsOf": "{date} 的紀錄"
     },
     "titleFor": "針對",
     "titleVs": "vs",
@@ -782,7 +789,8 @@
       "runAsAdmin": "顯示遊戲幀率需要此項。每次啟動計量器時 Windows 都會詢問。",
       "shareData": "將你所在伺服器的野外首領計時和補給委託分享給 a2tools.app，讓大家的 A2Tools 保持同步：你地圖上的首領、你看到被擊殺的首領及其血量，每次重置後的委託板，你開啟的排行榜，以及你的採集結果和採集技能等級。裝有 Roster 外掛時，還會傳送你的戰鬥力和裝備分數的變化、隨之變化的屬性和物品以及你的職業和等級，用來找出遊戲如何計算戰鬥力。不會傳送任何能識別你角色的資訊。",
       "pluginAutoUpdate": "計量器啟動時，外掛更新會在背景自動安裝。要求新權限的更新仍會等待你的同意。",
-      "meterAnchor": "行增減時保持不動的計量器邊緣。"
+      "meterAnchor": "行增減時保持不動的計量器邊緣。",
+      "parseAnim": "首領倒下時 DPS 百分位彈出顯示，最高者最後出現且最醒目。"
     },
     "globalHotkeys": "使用快捷鍵",
     "hotkeyConsent": {
@@ -857,6 +865,7 @@
       "permBlackMarket": "打開商店時查看黑雲商人的貨品：物品及其價格",
       "permKda": "統計你對玩家的擊殺、助攻與死亡，並列出你擊殺或協助擊殺的玩家名稱",
       "permStats": "查看你角色的屬性，例如冷卻縮減",
+      "permParty": "查看隊伍成員的名稱與職業",
       "permInventory": "查看角色背包和個人倉庫中的物品",
       "permScreenshot": "擷取自身視窗的截圖，到剪貼簿與你的截圖資料夾",
       "permHotkeys": "使用你在「設定 → 快捷鍵」中為它設定的快捷鍵（只會得知這些按鍵）",
@@ -1053,6 +1062,7 @@
         "options": {
           "15": "15 fps",
           "30": "30 fps",
+          "45": "45 fps",
           "60": "60 fps"
         }
       },
@@ -1182,7 +1192,15 @@
       "groups": {
         "yours": "你的數字",
         "onYou": "對你",
-        "combine": "合計與隱藏"
+        "combine": "合計與隱藏",
+        "motion": "移動",
+        "onEach": "每個數字上",
+        "format": "數字格式",
+        "theme": "主題",
+        "size": "大小",
+        "colours": "顏色",
+        "text": "文字",
+        "shown": "顯示的技能"
       }
     },
     "backup": {
@@ -1208,6 +1226,13 @@
       "restoreConfirm": "再按一次以還原",
       "deleteConfirm": "再按一次以刪除",
       "restoring": "正在下載備份… 完成後計量器會重新啟動。"
+    },
+    "parseAnim": "DPS 百分位出現動畫",
+    "groups": {
+      "fights": "戰鬥",
+      "hide": "隱藏或關閉計量器",
+      "numbers": "數字",
+      "layout": "版面與按鈕"
     }
   },
   "support": {
@@ -1254,7 +1279,10 @@
     "a2toolsUser": "使用 A2Tools",
     "dpsSuffix": "/秒",
     "others": "其他",
-    "deaths": "本場戰鬥中死亡 {count} 次"
+    "deaths": "本場戰鬥中死亡 {count} 次",
+    "parse": "百分位 {pct}：高於此首領、此職業 {n} 筆紀錄中的 {pct}%",
+    "parseFew": "紀錄仍少（{n}）",
+    "parseNone": "未排名：傷害不足 5%，或此首領與職業的紀錄太少"
   },
   "skills": {
     "fallback": "技能 {code}",
@@ -1389,12 +1417,16 @@
   },
   "layout": {
     "title": "編輯版面",
-    "hint": "拖曳各部分到想要的位置。靠近邊緣放下時會自動對齊。",
+    "hint": "將各個部件拖到想要的位置。靠近邊緣放下會自動對齊。按兩下外掛的部件可鎖定或解鎖。",
     "snap": "對齊",
     "gridOff": "格線：關",
     "gridOn": "格線：{px} px",
     "cancel": "取消",
-    "done": "完成"
+    "done": "完成",
+    "lockAll": "全部鎖定",
+    "unlockAll": "全部解鎖",
+    "lockAllTip": "鎖定計量器與所有外掛小工具：點擊會穿透到遊戲",
+    "unlockAllTip": "解鎖計量器與所有外掛小工具"
   },
   "netNotice": {
     "title": "無法連線到 A2 Tools 伺服器",

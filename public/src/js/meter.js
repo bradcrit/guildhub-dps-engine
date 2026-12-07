@@ -17,35 +17,117 @@ const partyStatText = (row, stat) => {
   return combatPowerText;
 };
 
+// A parse (Rust crate::ranks): its colour as the site's log pages give it
+// (logs_stats.py PARSE_TIERS), the lowest percentile of each tier first
+// matched from the top; none, a dash. Under PARSE_FEW logs in the pool the
+// number is dimmed. Shared with details.js.
+const PARSE_TIERS = [[100, "#e5cc80"], [99, "#e36baa"], [95, "#ff8000"], [75, "#c070f5"], [50, "#4a94ff"], [25, "#1eff00"], [0, "#9097a5"]];
+const PARSE_NONE = "#3a4060";
+const PARSE_FEW = 30;
+const parseView = (parse) => {
+  const t = (key, fallback, vars) => window.i18n?.format?.(key, vars || {}, fallback) ?? fallback;
+  const pct = parse && Number.isFinite(Number(parse.pct)) && parse.pct !== null ? Math.round(Number(parse.pct)) : null;
+  const n = Math.max(0, Number(parse?.n) || 0);
+  if (pct === null) {
+    return { text: "–", color: PARSE_NONE, few: false, title: t("meter.parseNone", "Not ranked: under 5% of the damage, or too few logs for this boss and class") };
+  }
+  const few = n < PARSE_FEW;
+  const title = t("meter.parse", `Percentile ${pct}: ahead of ${pct}% of ${n} logs on this boss with this class`, { pct, n });
+  return {
+    text: String(pct),
+    color: (PARSE_TIERS.find(([min]) => pct >= min) || PARSE_TIERS[PARSE_TIERS.length - 1])[1],
+    few,
+    title: few ? `${title}\n${t("meter.parseFew", `Few logs yet (${n})`, { n })}` : title,
+  };
+};
+
+// A parse's entrance, once per row per fight (core.js marks the fight, each
+// row's turn and the highest parse): a pop like the floating numbers' crit
+// (damageNumbers.js), rows a beat apart down the meter; the highest one
+// last, after a pause, as a big crit lands, a shake, a flash ring in its
+// tier's colour and a glow, with its row lit for a moment. Off in Settings
+// (Animate parses as they appear), and with reduced motion.
+const PARSE_STEP_MS = 180;
+const PARSE_TOP_PAUSE_MS = 450;
+// A parse this high shakes its row as it lands (orange and up).
+const PARSE_SHAKE_FROM = 95;
+// The row's shake as a number slams down: `strength` px, a little up and down.
+const shakeRow = (rowEl, delay, strength, duration) => {
+  const k = strength;
+  rowEl.animate(
+    [
+      { transform: "translate(0, 0)" },
+      { transform: `translate(${-k}px, ${k * 0.4}px)`, offset: 0.12 },
+      { transform: `translate(${k * 0.9}px, ${-k * 0.3}px)`, offset: 0.28 },
+      { transform: `translate(${-k * 0.6}px, ${k * 0.2}px)`, offset: 0.46 },
+      { transform: `translate(${k * 0.35}px, 0)`, offset: 0.66 },
+      { transform: `translate(${-k * 0.15}px, 0)`, offset: 0.84 },
+      { transform: "translate(0, 0)" },
+    ],
+    { duration, delay, easing: "ease-out" },
+  );
+};
+const parseEntrance = (badge, rowEl, row, color) => {
+  if (typeof badge.animate !== "function") return;
+  if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
+  const easing = "cubic-bezier(0.2, 0.8, 0.3, 1)";
+  const pct = Number(row.parse?.pct);
+  const high = Number.isFinite(pct) && row.parse?.pct !== null && pct >= PARSE_SHAKE_FROM;
+  if (!row.parseTop) {
+    const delay = (Number(row.parseOrder) || 0) * PARSE_STEP_MS;
+    // Flies in from above and lands on the bar, a small bounce.
+    badge.animate(
+      [
+        { transform: "translateY(-26px) scale(1.6)", opacity: 0 },
+        { transform: "translateY(-10px) scale(1.3)", opacity: 1, offset: 0.4 },
+        { transform: "translateY(2px) scale(0.9)", offset: 0.7 },
+        { transform: "translateY(-1px) scale(1.03)", offset: 0.85 },
+        { transform: "translateY(0) scale(1)", opacity: 1 },
+      ],
+      { duration: 360, delay, easing: "cubic-bezier(0.5, 0, 0.6, 1)", fill: "backwards" },
+    );
+    // Landing: a high one shakes its row.
+    if (high) shakeRow(rowEl, delay + 250, 2.5, 320);
+    return;
+  }
+  const delay = Math.max(0, Number(row.parseCount) - 1) * PARSE_STEP_MS + PARSE_TOP_PAUSE_MS;
+  // The highest drops from higher and bigger, and slams down.
+  badge.animate(
+    [
+      { transform: "translateY(-44px) scale(2.6)", opacity: 0, offset: 0 },
+      { transform: "translateY(-14px) scale(1.8)", opacity: 1, offset: 0.25 },
+      { transform: "translateY(2px) scale(0.88)", opacity: 1, offset: 0.45 },
+      { transform: "scale(1) translateX(-3px)", offset: 0.6 },
+      { transform: "scale(1) translateX(3px)", offset: 0.75 },
+      { transform: "scale(1) translateX(-2px)", offset: 0.88 },
+      { transform: "scale(1)", opacity: 1, offset: 1 },
+    ],
+    { duration: 520, delay, easing, fill: "backwards" },
+  );
+  // The winner's slam (the big pop's low point): its row shakes hard, more
+  // so for a high one.
+  shakeRow(rowEl, delay + 230, high ? 5 : 3, high ? 560 : 420);
+  const flash = document.createElement("span");
+  flash.className = "parseFlash";
+  flash.style.setProperty("--parse-color", color);
+  badge.appendChild(flash);
+  flash.animate([{ transform: "scale(0.3)", opacity: 0.95 }, { transform: "scale(2.4)", opacity: 0 }],
+    { duration: 620, delay: delay + 225, easing: "ease-out", fill: "both" }).onfinish = () => flash.remove();
+  badge.animate(
+    [{ boxShadow: `0 0 0 0 ${color}` }, { boxShadow: `0 0 10px 2px ${color}`, offset: 0.3 }, { boxShadow: `0 0 0 0 transparent` }],
+    { duration: 1600, delay: delay + 240, easing: "ease-out" },
+  );
+  rowEl.animate(
+    [{ boxShadow: `inset 0 0 0 1px ${color}`, filter: "brightness(1.25)" }, { boxShadow: "inset 0 0 0 1px transparent", filter: "brightness(1)" }],
+    { duration: 1400, delay: delay + 230, easing: "ease-out" },
+  );
+};
+
 // A row's texture offset, 0-719px, the same every time for the same id.
 const textureOffsetFor = (id) => {
   let hash = 2166136261;
   for (const ch of String(id)) hash = Math.imul(hash ^ ch.charCodeAt(0), 16777619);
   return (hash >>> 0) % 720;
-};
-
-// Whether a bar colour is bright (gold, yellow, pale): a supporter's gold name
-// gets a firmer edge there (styles.css .onBright). The colour is the bar's
-// --bar as the theme resolves it, read through a canvas so any CSS colour
-// works; remembered per colour.
-const brightBars = new Map();
-let colorProbe = null;
-const isBrightColor = (value) => {
-  const key = String(value || "").trim();
-  if (!key) return false;
-  if (brightBars.has(key)) return brightBars.get(key);
-  let bright = false;
-  try {
-    colorProbe ||= document.createElement("canvas").getContext("2d");
-    colorProbe.fillStyle = "#000";
-    colorProbe.fillStyle = key;
-    colorProbe.fillRect(0, 0, 1, 1);
-    const [r, g, b] = colorProbe.getImageData(0, 0, 1, 1).data;
-    const lin = (c) => ((c /= 255) <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
-    bright = 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b) > 0.3;
-  } catch {}
-  brightBars.set(key, bright);
-  return bright;
 };
 
 // The smallest change of a bar's length (share of the row) that glides;
@@ -68,6 +150,11 @@ const createMeterUI = ({
 }) => {
   const MAX_CACHE = 32;
   const cjkRegex = /[\u3400-\u9FFF\uF900-\uFAFF]/;
+  // Rows glide to their new places when the order changes (renderRows); not
+  // where the system asks for less motion.
+  const REORDER_GLIDE = !window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+  // The narrowest a readout column gets, in characters (renderRows).
+  const READOUT_MIN_CHARS = 6;
   const classIconSrcByJob = new Map();
 
   const rowViewById = new Map();
@@ -135,7 +222,9 @@ const createMeterUI = ({
       '<svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" stroke="rgba(28,16,0,0.9)" ' +
       'stroke-width="1.3" stroke-linejoin="round" paint-order="stroke" aria-hidden="true">' +
       '<path d="M3 9l4.6 3.4L12 6l4.4 6.4L21 9l-1.9 8.6H4.9z"/><rect x="4.6" y="18.6" width="14.8" height="2.4" rx="0.6"/>' +
-      '<circle cx="3" cy="8.4" r="1.7"/><circle cx="12" cy="5" r="1.9"/><circle cx="21" cy="8.4" r="1.7"/></svg>';
+      '<circle cx="3" cy="8.4" r="1.7"/><circle cx="12" cy="5" r="1.9"/><circle cx="21" cy="8.4" r="1.7"/></svg>' +
+      // The flash across the crown and the stars round it (styles.css, html.supporterFlair).
+      '<span class="supporterGlint"></span><span class="supporterSparkles"><i>✦</i><i>✦</i><i>✦</i><i>✦</i><i>✦</i></span>';
 
     // A party member who runs A2Tools too (party_presence.rs): a small tag.
     const a2toolsBadgeEl = document.createElement("span");
@@ -151,6 +240,11 @@ const createMeterUI = ({
     const deathCountEl = document.createElement("span");
     deathCountEl.className = "deathCount";
     deathCountEl.style.display = "none";
+
+    // The parse (Parse in the metric menu): a coloured percentile.
+    const parseEl = document.createElement("span");
+    parseEl.className = "parseBadge";
+    parseEl.style.display = "none";
 
     const combatPowerEl = document.createElement("span");
     combatPowerEl.className = "combatPower";
@@ -175,8 +269,14 @@ const createMeterUI = ({
     contentEl.appendChild(nameEl);
     contentEl.appendChild(supporterBadgeEl);
     contentEl.appendChild(a2toolsBadgeEl);
-    contentEl.appendChild(combatPowerEl);
     contentEl.appendChild(deathCountEl);
+    // The name and its marks on the left; then combat power and the parse as
+    // columns lined up down the list, against the readout.
+    const spacerEl = document.createElement("span");
+    spacerEl.className = "rowSpacer";
+    contentEl.appendChild(spacerEl);
+    contentEl.appendChild(combatPowerEl);
+    contentEl.appendChild(parseEl);
     contentEl.appendChild(dpsContainer);
     rowEl.appendChild(fillTrackEl);
     rowEl.appendChild(contentEl);
@@ -204,6 +304,9 @@ const createMeterUI = ({
       lastCombatPowerText: "",
       deathCountEl,
       lastDeaths: 0,
+      parseEl,
+      lastParseKey: "",
+      lastParseFight: null,
       lastIsCjk: false,
       lastIsSupporter: false,
       lastMetricText: "",
@@ -346,6 +449,14 @@ const createMeterUI = ({
 
     const needsReorder = orderKey !== lastOrderKey;
     lastOrderKey = orderKey;
+    // Where each row is on screen before a re-sort (any glide still under
+    // way included), so after it each can glide from there to its new place.
+    const before = needsReorder && REORDER_GLIDE ? new Map() : null;
+    if (before) {
+      for (const [id, view] of rowViewById) {
+        if (view.isVisible) before.set(id, view.rowEl.getBoundingClientRect().top);
+      }
+    }
     const widest = new Map();
     const widen = (mode, text) => {
       if (mode) widest.set(mode, Math.max(widest.get(mode) || 0, String(text).length));
@@ -443,6 +554,31 @@ const createMeterUI = ({
           : "";
         view.lastDeaths = deaths;
       }
+      // The parse: on a boss with pools (parseAny), a number or a dash; on
+      // anything else nothing, so a trash pull isn't a column of dashes.
+      // A party member with no damage yet: nothing to rank, no badge.
+      const parseShown = !!row.parseAny && !row.isOthers && (!!row.parse || Number(row.dps) > 0);
+      const pv = parseShown ? parseView(row.parse) : null;
+      const parseKey = pv ? `${pv.text}|${pv.color}|${pv.few}|${pv.title}` : (row.parseAny ? "slot" : "");
+      if (view.lastParseKey !== parseKey) {
+        view.parseEl.textContent = pv ? pv.text : "";
+        // On a ranked boss every row keeps the badge's slot, empty where it
+        // has none, so the combat power beside it stays in its column.
+        view.parseEl.style.display = pv || row.parseAny ? "" : "none";
+        view.parseEl.style.visibility = pv ? "" : "hidden";
+        if (pv) view.parseEl.style.setProperty("--parse-color", pv.color);
+        else view.parseEl.style.removeProperty("--parse-color");
+        view.parseEl.classList.toggle("few", !!pv?.few);
+        view.parseEl.classList.toggle("gold", pv?.text === "100");
+        view.parseEl.classList.toggle("none", pv?.text === "–");
+        view.parseEl.title = pv ? pv.title : "";
+        view.lastParseKey = parseKey;
+      }
+      // Its entrance, the first time it shows in this fight.
+      if (pv && view.lastParseFight !== row.parseFight) {
+        view.lastParseFight = row.parseFight;
+        if (row.parseAnim !== false) parseEntrance(view.parseEl, view.rowEl, row, pv.color);
+      }
 
       // "Unknown" is a row whose class is not known yet: no icon, rather than
       // a broken image of a file that does not exist (issue #9).
@@ -454,17 +590,6 @@ const createMeterUI = ({
         else view.rowEl.style.removeProperty("--class-fill");
         view.lastClassColor = classColor;
       }
-      // A supporter's name on a bright bar: a firmer edge. Looked at again only
-      // when what decides the bar's colour changes (theme, class, own row).
-      const barKey = isSupporter
-        ? `${document.documentElement.dataset.theme || ""}|${row.job || ""}|${!!row.isUser}`
-        : "";
-      if (view.lastBarKey !== barKey) {
-        view.lastBarKey = barKey;
-        const bright = !!barKey && isBrightColor(getComputedStyle(view.fillEl).getPropertyValue("--bar"));
-        view.nameEl.classList.toggle("onBright", bright);
-      }
-
       if (row.job && row.job !== "Unknown") {
         if (!classIconSrcByJob.has(row.job)) {
           classIconSrcByJob.set(row.job, `./assets/${row.job}.png`);
@@ -583,8 +708,29 @@ const createMeterUI = ({
 
     lastVisibleIds = nextVisibleIds;
 
-    // Set only when a column's widest figure changed length.
-    for (const [mode, chars] of widest) {
+    // The re-sort's glide: each row that moved slides from where it was to
+    // its new place. Only a transform, which the graphics card does, and
+    // only on a change of order (a few times a fight).
+    if (before?.size) {
+      for (const id of nextVisibleIds) {
+        const from = before.get(id);
+        const view = rowViewById.get(id);
+        if (from == null || !view) continue;
+        view.reorderGlide?.cancel();
+        const dy = from - view.rowEl.getBoundingClientRect().top;
+        if (Math.abs(dy) < 1) continue;
+        view.reorderGlide = view.rowEl.animate(
+          [{ transform: `translateY(${dy.toFixed(1)}px)` }, { transform: "translateY(0)" }],
+          { duration: 260, easing: "cubic-bezier(0.2, 0.8, 0.2, 1)" },
+        );
+      }
+    }
+
+    // Set only when a column's widest figure changed length. Never under six
+    // characters ("123.4k", "12.34m"): as the figures grew the readout
+    // widened, and moved the combat power and parse columns beside it.
+    for (const [mode, measured] of widest) {
+      const chars = Math.max(measured, READOUT_MIN_CHARS);
       if (columnWidths.get(mode) === chars) continue;
       columnWidths.set(mode, chars);
       elList.style.setProperty(`--mw-${mode}`, `${chars}ch`);

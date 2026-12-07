@@ -442,6 +442,8 @@ mod tests {
                     gear_score: 0,
                     combat_power: 0,
                     full_nickname: String::new(),
+                    parse: None,
+                    parse_now: None,
                 })
                 .collect(),
             is_train: false,

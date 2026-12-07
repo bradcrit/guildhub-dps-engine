@@ -516,6 +516,8 @@ mod tests {
             gear_score: 0,
             combat_power: 0,
             full_nickname: String::new(),
+            parse: None,
+            parse_now: None,
         }
     }
 
@@ -1120,9 +1122,10 @@ pub async fn upload_claiming(
     };
 
     let meta = read_meta(app_data_dir, &record.id);
-    // A guest's upload names nobody, its uploader included: every name goes
-    // masked as the site shows them (Na***a), so a full name never leaves
-    // this PC without an account. Signed in, the account's fights carry the
+    // A guest's upload sends no names, its uploader's included: every name
+    // goes masked as the site shows them (N****), so a full name never
+    // leaves this PC without an account. (Each player's character key still
+    // goes, beside them: crate::char_keys.) Signed in, the account's fights carry the
     // names (the site masks the party's).
     let names: HashMap<String, String> = record
         .actors
@@ -1146,6 +1149,12 @@ pub async fn upload_claiming(
     });
     if let Some(claim) = claim {
         body["claim"] = claim_json(claim);
+    }
+    // Each character's key (crate::char_keys), beside the recording and the
+    // names, never in them: the site keeps only a keyed hash of each.
+    if let Some(keys) = crate::char_keys::for_fight(&record.id) {
+        let keys: HashMap<String, String> = keys.into_iter().map(|(id, k)| (id.to_string(), k)).collect();
+        body["charKeys"] = serde_json::json!(keys);
     }
 
     let response = client

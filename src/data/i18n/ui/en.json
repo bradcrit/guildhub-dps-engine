@@ -24,14 +24,18 @@
         "stagger": "Stagger",
         "bossStagger": "Boss stagger %",
         "statColours": "Stat colours",
-        "deaths": "Death count"
+        "deaths": "Death count",
+        "parse": "DPS percentile",
+        "rank": "Rank numbers"
       },
       "sortBy": "Sort by this",
       "menuTip": "Pick what the rows show. Wheel or right-click: next metric",
       "bossStaggerTip": "How far the boss's stagger gauge is worn down, on its HP bar",
       "sortCol": "Sort",
       "showCol": "Show",
-      "statColoursTip": "Each stat in its own colour on the rows, the menu and the button"
+      "statColoursTip": "Each stat in its own colour on the rows, the menu and the button",
+      "parseTip": "Where each player's DPS ranks, 0 to 100, among the logs on a2tools.app for this boss and class",
+      "rankTip": "Each row's place in the current sort, before the class icon"
     },
     "updates": {
       "meter": "A2Tools DPS Meter {version} is available",
@@ -165,7 +169,10 @@
       "parriedTakenTip": "Of the hits taken: parried, and in brackets perfectly parried",
       "parryRateTip": "Of your hits: the share the target parried",
       "stagger": "Stagger",
-      "staggerTip": "Stagger dealt to the bosses' gauges, and in brackets the share of all the stagger dealt"
+      "staggerTip": "Stagger dealt to the bosses' gauges, and in brackets the share of all the stagger dealt",
+      "parse": "DPS percentile",
+      "parseTip": "At the fight's end, against the logs then; today's in brackets when it differs",
+      "parseAsOf": "Logs as of {date}"
     },
     "titleFor": "for",
     "titleVs": "vs",
@@ -790,7 +797,8 @@
       "hideOutOfCombat": "The meter hides once you've been out of combat this long, and comes back with the next hit. It stays up while Settings, History or Details is open, or the mouse is over it.",
       "runAsAdmin": "Needed to show the game's frame rate. Windows asks each time the meter starts.",
       "shareData": "Shares your server's field boss timers and Supply Requests with a2tools.app, to help keep A2Tools in sync for everyone: the bosses on your map, the ones you see killed and their HP, the request boards after each reset, the ranking tables you open, and your gathers with your gathering skill levels. With the Roster plugin, also your combat power and gear score changes with the stats and items that changed with them, your class and level, to work out how the game counts combat power. Nothing that names your character is sent.",
-      "pluginAutoUpdate": "When the meter starts, plugin updates install by themselves, in the background. An update that asks for something new still waits for your yes."
+      "pluginAutoUpdate": "When the meter starts, plugin updates install by themselves, in the background. An update that asks for something new still waits for your yes.",
+      "parseAnim": "Each DPS percentile pops in as the boss dies, the highest last and biggest."
     },
     "globalHotkeys": "Use keybinds",
     "hotkeyConsent": {
@@ -865,6 +873,7 @@
       "permBlackMarket": "See the Black Cloud Merchants' stock when you open their shop: the items and their prices",
       "permKda": "Count your kills, assists and deaths against players, naming the players you kill or help kill",
       "permStats": "See your character's stats, such as cooldown reduction",
+      "permParty": "See your party members' names and classes",
       "permInventory": "See the items in your character's bag and personal warehouse",
       "permScreenshot": "Take screenshots of its own window, to the clipboard and your screenshot folder",
       "permHotkeys": "Use keybinds you set for it in Settings → Keybinds (it is told only of those)",
@@ -1053,6 +1062,7 @@
         "options": {
           "15": "15 fps",
           "30": "30 fps",
+          "45": "45 fps",
           "60": "60 fps"
         }
       },
@@ -1182,7 +1192,15 @@
       "groups": {
         "yours": "Your numbers",
         "onYou": "On you",
-        "combine": "Adding up and hiding"
+        "combine": "Adding up and hiding",
+        "motion": "Movement",
+        "onEach": "On each number",
+        "format": "Number format",
+        "theme": "Theme",
+        "size": "Size",
+        "colours": "Colours",
+        "text": "Text",
+        "shown": "Skills shown"
       }
     },
     "backup": {
@@ -1208,6 +1226,13 @@
       "restoreConfirm": "Press again to restore",
       "deleteConfirm": "Press again to delete",
       "restoring": "Downloading the backup… the meter restarts when it's done."
+    },
+    "parseAnim": "Animate DPS percentiles as they appear",
+    "groups": {
+      "fights": "Fights",
+      "hide": "Hide or close the meter",
+      "numbers": "Numbers",
+      "layout": "Layout and buttons"
     }
   },
   "support": {
@@ -1254,7 +1279,10 @@
     "a2toolsUser": "Uses A2Tools",
     "dpsSuffix": "/s",
     "others": "Others",
-    "deaths": "Died {count} times in this fight"
+    "deaths": "Died {count} times in this fight",
+    "parse": "Percentile {pct}: ahead of {pct}% of {n} logs on this boss with this class",
+    "parseFew": "Few logs yet ({n})",
+    "parseNone": "Not ranked: under 5% of the damage, or too few logs for this boss and class"
   },
   "skills": {
     "fallback": "Skill {code}",
@@ -1389,12 +1417,16 @@
   },
   "layout": {
     "title": "Edit layout",
-    "hint": "Drag any piece into place. Dropped near an edge, it snaps to it.",
+    "hint": "Drag any piece into place. Dropped near an edge, it snaps to it. Double-click a plugin's piece to lock or unlock it.",
     "snap": "Snap",
     "gridOff": "Grid: off",
     "gridOn": "Grid: {px} px",
     "cancel": "Cancel",
-    "done": "Done"
+    "done": "Done",
+    "lockAll": "Lock all",
+    "unlockAll": "Unlock all",
+    "lockAllTip": "Lock the meter and every plugin's widgets: clicks go through them to the game",
+    "unlockAllTip": "Unlock the meter and every plugin's widgets"
   },
   "netNotice": {
     "title": "Can't reach A2 Tools' servers",

@@ -818,6 +818,30 @@ impl DpsCalculator {
             self.add_party_rows(dps_data);
         }
         self.mark_supporters(dps_data);
+        self.mark_parses(dps_data);
+    }
+
+    /// Each row's parse once the fight is won (`crate::ranks`): only when the
+    /// target shown has died, as a log is ranked for a kill; then its DPS
+    /// against the pool for this boss, instance and class, its share of the
+    /// damage shown, among the rows that did damage. The saved fight gets its
+    /// own, from its record (`ranks::stamp_record`).
+    fn mark_parses(&self, dps_data: &mut DpsData) {
+        let (mob, dungeon) = (dps_data.target_mob_code, dps_data.dungeon_id);
+        if mob == 0 || dps_data.target_id == 0 || !self.data_storage.is_dead(dps_data.target_id) {
+            return;
+        }
+        let Some(ranks) = crate::ranks::current(self.data_storage.self_record_server()) else { return };
+        let dealt = dps_data.map.values().filter(|d| d.amount > 0.0 && !d.is_others).count();
+        let total: f64 = dps_data.map.values().map(|d| d.amount).sum();
+        for row in dps_data.map.values_mut() {
+            row.parse = if row.is_others || row.amount <= 0.0 {
+                None
+            } else {
+                JobClass::from_class_name(&row.job)
+                    .and_then(|job| ranks.parse_for(mob, dungeon, job.class_prefix(), row.dps, row.amount, total, dealt))
+            };
+        }
     }
 
     /// Flag supporters so the UI can render their names gold.
@@ -1335,6 +1359,8 @@ impl DpsCalculator {
                             .filter(|&cp| cp > 0)
                             .unwrap_or_else(|| self.data_storage.self_combat_power(nick)),
                         full_nickname: nick.clone(),
+                        parse: None,
+                        parse_now: None,
                     }
                 })
                 .collect();
@@ -1412,6 +1438,24 @@ impl DpsCalculator {
                 track,
                 player_genus: self.data_storage.own_genus(),
             };
+            // Each player's parse against the pools held now: a fight is
+            // saved again as it goes, so the one kept is its end's.
+            let mut record = record;
+            if let Some(ranks) = crate::ranks::current(record.server_id) {
+                crate::ranks::stamp_record(&mut record, &ranks, false);
+            }
+            // Each player's character key, from their full name before the
+            // record masked it: kept in memory for the upload, never in the
+            // record or on disk (crate::char_keys).
+            let keys: HashMap<i32, String> = record
+                .actors
+                .iter()
+                .filter_map(|a| {
+                    let (nick, _) = record_actors.get(&a.actor_id)?;
+                    Some((a.actor_id, crate::char_keys::key(nick, a.server_id)?))
+                })
+                .collect();
+            crate::char_keys::remember(&record.id, keys);
 
             if is_ended {
                 self.saved_boss_targets.insert(target_id, target_data.last_damage_time);
@@ -1461,6 +1505,17 @@ impl DpsCalculator {
         let party_members = self.data_storage.get_party_members();
         let mob_hp_data = self.data_storage.get_mob_hp_data();
         let mob_data = self.data_storage.get_mob_data();
+        // Each player's parse as the meter's rows show it (mark_parses, on
+        // the last rows): the live Details list showed none, only saved
+        // fights had them.
+        let parses: HashMap<i32, crate::ranks::Parse> = self
+            .last_dps_snapshot
+            .clone()
+            .map(|mut rows| {
+                self.mark_parses(&mut rows);
+                rows.map.iter().filter_map(|(&id, row)| row.parse.map(|p| (id, p))).collect()
+            })
+            .unwrap_or_default();
 
         let mut actor_meta: HashMap<i32, (String, String)> = HashMap::new();
         let mut targets = Vec::new();
@@ -1597,6 +1652,8 @@ impl DpsCalculator {
                     gear_score: 0,
                     combat_power: 0,
                     full_nickname: String::new(),
+                    parse: parses.get(&id).copied(),
+                    parse_now: None,
                 }
             })
             .collect();

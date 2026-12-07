@@ -158,10 +158,13 @@ const PLUGIN_SURFACE_COMMANDS: &[&str] = &[
     // a plugin's own window is refused there).
     "dock_close", "dock_fold", "dock_hello", "layout_edit_start", "meter_shown", "open_settings_at", "open_settings_window",
     "open_url", "plugin_abyss_siege", "plugin_boss_follow", "plugin_boss_timers", "plugin_character_sheets", "plugin_close",
-    "plugin_fps_admin", "plugin_fps_watch", "plugin_hello", "plugin_screenshot", "plugin_set_docked", "plugin_storage_get",
+    "plugin_fps_admin", "plugin_fps_watch", "plugin_hello", "plugin_log", "plugin_screenshot", "plugin_set_docked", "plugin_storage_get",
     "plugin_storage_set", "plugin_widget_area", "plugin_widget_close", "plugin_widget_drag",
     "plugin_widget_hello", "plugin_widget_open", "plugin_widget_place", "plugin_widget_post",
     "plugin_widget_send", "plugin_widget_where", "plugin_widgets_lock", "plugin_widgets_locked",
+    // A widget's outline, double-clicked in the layout editor: its own
+    // plugin's lock only, only while editing.
+    "layout_toggle_widget_lock",
     "plugin_window", "plugin_window_fit", "set_meter_shown", "start_tool_drag",
 ];
 
@@ -771,6 +774,7 @@ impl PluginHost {
                 let mut sheets_seq = 0u64;
                 let mut second_told = Instant::now();
                 let mut hp_told: Option<Option<(i32, Option<i32>)>> = None;
+                let mut party_told: Option<Value> = None;
                 loop {
                     // Woken by each queued event; the timeout lets settling
                     // events go once their wait is over.
@@ -821,6 +825,14 @@ impl PluginHost {
                     if hp_told != Some(hp) {
                         hp_told = Some(hp);
                         host.tell_permitted(&app, "events:character", "hp", hp.map_or_else(|| serde_json::json!({ "hp": null, "max": null }), hp_event));
+                    }
+                    // The party members whose HP the game sends: names and
+                    // classes, to plugins with events:party, as they change.
+                    if let Some(party) = party_event(&app) {
+                        if party_told.as_ref() != Some(&party) {
+                            host.tell_party(&app, &party);
+                            party_told = Some(party);
+                        }
                     }
                     // A map the player opened: its field bosses, to plugins
                     // with feed:boss-timers at once (the shared feed lags).
@@ -1133,6 +1145,18 @@ impl PluginHost {
         }
     }
 
+    /// The party (`party_event`) to each plugin with `events:party`: with
+    /// names only to a reviewed plugin (from the signed catalog); one loaded
+    /// from a folder gets ids and classes, its names null.
+    fn tell_party(&self, app: &tauri::AppHandle, party: &Value) {
+        let ids = self.on_ids(|l| l.manifest.permissions.iter().any(|p| p == "events:party"));
+        for id in ids {
+            let reviewed = self.with(&id, |l| l.reviewed).unwrap_or(false);
+            let data = if reviewed { party.clone() } else { without_names(party) };
+            emit_plugin(app, &id, serde_json::json!({ "plugin": id, "event": "party", "data": data }));
+        }
+    }
+
     /// The character, to every plugin allowed to know it (pluginHost.js hands
     /// an unnumbered event straight on).
     fn tell_character(&self, app: &tauri::AppHandle, who: Option<Value>) {
@@ -1245,6 +1269,11 @@ fn window_plugin(window: &tauri::WebviewWindow, plugin: Option<&str>) -> Result<
 /// Whether plugin `id` is installed and on (a developer copy counts).
 pub fn plugin_on(app: &tauri::AppHandle, id: &str) -> bool {
     host(app).is_ok_and(|h| !h.on_ids(|l| l.manifest.id == id).is_empty())
+}
+
+/// The plugins (on) that ask for `permission`.
+pub(crate) fn ids_with(app: &tauri::AppHandle, permission: &str) -> Vec<String> {
+    host(app).map(|h| h.on_ids(|l| l.manifest.permissions.iter().any(|p| p == permission))).unwrap_or_default()
 }
 
 fn host(app: &tauri::AppHandle) -> Result<Arc<PluginHost>, String> {
@@ -1476,6 +1505,7 @@ struct PromptTexts {
     perm_black_market: String,
     perm_kda: String,
     perm_stats: String,
+    perm_party: String,
     perm_screenshot: String,
     perm_hotkeys: String,
 }
@@ -1503,8 +1533,7 @@ pub(crate) fn ui_text(app: &tauri::AppHandle, section: &[&str], key: &str, fallb
     let lang = state.settings.get("dpsMeter.language").unwrap_or_else(|| "en".into());
     let lang = LANGUAGES.iter().find(|known| known.eq_ignore_ascii_case(&lang)).copied().unwrap_or("en");
     let load = |lang: &str| -> Option<Value> {
-        let path = state.i18n_data_dir.as_ref()?.join("i18n").join("ui").join(format!("{lang}.json"));
-        serde_json::from_str(&std::fs::read_to_string(path).ok()?).ok()
+        serde_json::from_str(&crate::data_files::read(state.i18n_data_dir.as_deref(), &format!("i18n/ui/{lang}.json"))?).ok()
     };
     [load(lang), load("en")]
         .iter()
@@ -1516,8 +1545,7 @@ pub(crate) fn ui_text(app: &tauri::AppHandle, section: &[&str], key: &str, fallb
 #[cfg_attr(not(feature = "online"), allow(dead_code))]
 fn prompt_texts(data_dir: Option<&Path>, lang: &str) -> PromptTexts {
     let load = |lang: &str| -> Option<Value> {
-        let path = data_dir?.join("i18n").join("ui").join(format!("{lang}.json"));
-        serde_json::from_str(&std::fs::read_to_string(path).ok()?).ok()
+        serde_json::from_str(&crate::data_files::read(data_dir, &format!("i18n/ui/{lang}.json"))?).ok()
     };
     let lang = LANGUAGES.iter().find(|known| known.eq_ignore_ascii_case(lang)).copied().unwrap_or("en");
     let (ui, en) = (load(lang), load("en"));
@@ -1552,9 +1580,41 @@ fn prompt_texts(data_dir: Option<&Path>, lang: &str) -> PromptTexts {
         perm_black_market: perm("permBlackMarket", "See the Black Cloud Merchants' stock when you open their shop: the items and their prices"),
         perm_kda: perm("permKda", "Count your kills, assists and deaths against players, naming the players you kill or help kill"),
         perm_stats: perm("permStats", "See your character's stats, such as cooldown reduction"),
+        perm_party: perm("permParty", "See your party members' names and classes"),
         perm_screenshot: perm("permScreenshot", "Take screenshots of its own window, to the clipboard and your screenshot folder"),
         perm_hotkeys: perm("permHotkeys", "Use keybinds you set for it in Settings → Keybinds (it is told only of those)"),
     }
+}
+
+/// The party for `events:party`: `[{ id, name, class }]`, the class the
+/// plugins' key ("cleric", the Spiritmaster "elementalist"), each null where
+/// not known yet.
+fn party_event(app: &tauri::AppHandle) -> Option<Value> {
+    let state = app.try_state::<AppState>()?;
+    Some(Value::Array(
+        state
+            .data_storage
+            .party_hp_members()
+            .into_iter()
+            .map(|(id, name, class)| {
+                serde_json::json!({ "id": id, "name": name, "class": class.map(crate::combat::death_recap::class_key) })
+            })
+            .collect(),
+    ))
+}
+
+/// The party with every name null: for a plugin not from the reviewed
+/// catalog, which may have ids and classes but never names.
+fn without_names(party: &Value) -> Value {
+    let mut out = party.clone();
+    if let Value::Array(members) = &mut out {
+        for m in members {
+            if let Some(o) = m.as_object_mut() {
+                o.insert("name".into(), Value::Null);
+            }
+        }
+    }
+    out
 }
 
 /// A permission, in plain words, as Settings words it.
@@ -1573,6 +1633,7 @@ fn describe_permission(t: &PromptTexts, permission: &str) -> String {
         "events:black-market" => t.perm_black_market.clone(),
         "events:kda" => t.perm_kda.clone(),
         "events:stats" => t.perm_stats.clone(),
+        "events:party" => t.perm_party.clone(),
         "events:inventory" => t.perm_inventory.clone(),
         "screenshot" => t.perm_screenshot.clone(),
         "hotkeys" => t.perm_hotkeys.clone(),
@@ -2554,6 +2615,13 @@ pub fn plugin_hello(app: tauri::AppHandle, window: tauri::WebviewWindow, plugin:
         } else {
             None
         },
+        // Your party: each member's id (as `1b 92` names it), name and class
+        // (meter 2.1.18 on), with events:party.
+        "party": if manifest.permissions.iter().any(|p| p == "events:party") {
+            party_event(&app).map(|p| if reviewed { p } else { without_names(&p) })
+        } else {
+            None
+        },
         "ping": app.try_state::<AppState>().and_then(|s| s.ping_tracker.current_ping_ms()),
         "abyssPairing": crate::capture::matchup::latest().map(|m| m.to_json()),
         "supplyBoards": app.try_state::<AppState>()
@@ -2845,6 +2913,68 @@ pub fn plugin_storage_get(app: tauri::AppHandle, window: tauri::WebviewWindow, p
     let id = window_plugin(&window, plugin.as_deref())?;
     require(&app, &id, "storage")?;
     Ok(std::fs::read_to_string(data_file(&app, &id, &key)?).ok())
+}
+
+/// Most a plugin's line may be, in characters; longer is cut.
+const LOG_LINE_MAX: usize = 300;
+/// Most lines a plugin may log a minute; the rest are counted, and the
+/// count told with its next line.
+const LOG_LINES_PER_MINUTE: u32 = 30;
+
+/// A plugin's line as it goes in the meter's log: one line (line ends and
+/// other control characters are spaces, so it can't pass for the meter's own
+/// lines), at most `LOG_LINE_MAX` characters.
+fn log_line(message: &str) -> String {
+    let mut line: String = message.chars().take(LOG_LINE_MAX).map(|c| if c.is_control() { ' ' } else { c }).collect();
+    if message.chars().nth(LOG_LINE_MAX).is_some() {
+        line.push('…');
+    }
+    line
+}
+
+/// Each plugin's lines this minute: when the minute began, lines logged,
+/// lines dropped.
+#[derive(Default)]
+struct LogBudget {
+    since: Option<Instant>,
+    logged: u32,
+    dropped: u32,
+}
+
+impl LogBudget {
+    /// Whether a line at `now` is logged, and how many were dropped before
+    /// it (told with it).
+    fn take(&mut self, now: Instant) -> Option<u32> {
+        if self.since.is_none_or(|t| now.duration_since(t) >= Duration::from_secs(60)) {
+            self.since = Some(now);
+            self.logged = 0;
+        }
+        if self.logged >= LOG_LINES_PER_MINUTE {
+            self.dropped += 1;
+            return None;
+        }
+        self.logged += 1;
+        Some(std::mem::take(&mut self.dropped))
+    }
+}
+
+/// A line from a plugin to the meter's debug log (`a2.log`, meter 2.1.18
+/// on), so a report says what a plugin saw, when it saw it: Event Timers'
+/// countdowns froze with nothing in the log to say why (#205). Any plugin
+/// may: it is its player's own log, sent only with their logs.
+#[tauri::command]
+pub fn plugin_log(window: tauri::WebviewWindow, plugin: Option<String>, message: String) -> Result<(), String> {
+    static BUDGETS: std::sync::OnceLock<Mutex<HashMap<String, LogBudget>>> = std::sync::OnceLock::new();
+    let id = window_plugin(&window, plugin.as_deref())?;
+    let dropped = BUDGETS.get_or_init(Mutex::default).lock().unwrap_or_else(|p| p.into_inner()).entry(id.clone()).or_default().take(Instant::now());
+    let Some(dropped) = dropped else { return Ok(()) };
+    let line = log_line(&message);
+    if dropped > 0 {
+        tracing::info!(target: "plugin_log", "{id}: {line} ({dropped} lines before it not logged: more than {LOG_LINES_PER_MINUTE} a minute)");
+    } else {
+        tracing::info!(target: "plugin_log", "{id}: {line}");
+    }
+    Ok(())
 }
 
 #[tauri::command]
@@ -3171,6 +3301,7 @@ mod tests {
     fn plugin_windows_reach_only_their_own_commands() {
         for label in ["plugin-ping", "plugins-dock", "pw_ping_ping"] {
             assert!(allowed_from(label, "plugin_storage_get"), "{label}");
+            assert!(allowed_from(label, "plugin_log"), "{label}");
             assert!(allowed_from(label, "open_url"), "{label}");
             for cmd in ["show_update_window", "send_logs_to_dev", "plugin_add_folder", "plugin_install", "update_settings", "capture_screenshot", "set_run_as_admin"] {
                 assert!(!allowed_from(label, cmd), "{label} {cmd}");
@@ -3182,10 +3313,42 @@ mod tests {
         }
     }
 
+    #[test]
+    fn a_plugins_log_line_is_one_line_and_short() {
+        assert_eq!(super::log_line("tick\nFAKE meter line\r\t"), "tick FAKE meter line  ");
+        let long = "x".repeat(400);
+        let line = super::log_line(&long);
+        assert_eq!(line.chars().count(), super::LOG_LINE_MAX + 1);
+        assert!(line.ends_with('…'));
+        assert_eq!(super::log_line(&"é".repeat(super::LOG_LINE_MAX)), "é".repeat(super::LOG_LINE_MAX));
+    }
+
+    #[test]
+    fn a_plugin_logs_so_many_lines_a_minute_and_says_how_many_it_dropped() {
+        let start = std::time::Instant::now();
+        let mut budget = super::LogBudget::default();
+        for _ in 0..super::LOG_LINES_PER_MINUTE {
+            assert_eq!(budget.take(start), Some(0));
+        }
+        assert_eq!(budget.take(start), None);
+        assert_eq!(budget.take(start + std::time::Duration::from_secs(30)), None);
+        assert_eq!(budget.take(start + std::time::Duration::from_secs(61)), Some(2), "the next minute's first line tells the dropped");
+        assert_eq!(budget.take(start + std::time::Duration::from_secs(62)), Some(0));
+    }
+
     use super::{allowed_from, base64, content_policy, inline_page, inlined_policy, with_meter_fonts, prompt_texts, should_start, take_ready};
     use super::{update_prompt, updates_to_offer, within_reach, Pending, PluginAvailable, PluginInfo, LANGUAGES, SETTLE};
     use std::collections::{HashMap, HashSet};
     use std::time::{Duration, Instant};
+
+    #[test]
+    fn a_plugin_not_reviewed_gets_the_party_without_names() {
+        let party = serde_json::json!([{ "id": 7, "name": "Naicha", "class": "cleric" }, { "id": 9, "name": null, "class": null }]);
+        assert_eq!(
+            super::without_names(&party),
+            serde_json::json!([{ "id": 7, "name": null, "class": "cleric" }, { "id": 9, "name": null, "class": null }])
+        );
+    }
 
     fn available(id: &str, from: &str, to: &str, new_permissions: &[&str]) -> PluginAvailable {
         PluginAvailable {

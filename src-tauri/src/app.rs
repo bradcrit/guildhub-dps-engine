@@ -667,6 +667,17 @@ async fn load_fight(app: tauri::AppHandle, id: String) -> Result<FightRecord, St
         // on each actor precisely so a dbid-keyed roster resolves everyone — see
         // `crate::supporters::KeyKind`.
         crate::supporters::apply_to_record(&mut record, &state.data_storage.supporters());
+        // Party members' names masked the older way, in today's form.
+        for actor in &mut record.actors {
+            if let Some(name) = crate::entity::fight_record::remask(&actor.nickname) {
+                actor.nickname = name;
+            }
+        }
+        // Each player's parse against today's pools, beside the one saved at
+        // the fight's end (Warcraft Logs shows both).
+        if let Some(ranks) = crate::ranks::current(record.server_id) {
+            crate::ranks::stamp_record(&mut record, &ranks, true);
+        }
         Ok(record)
     }).await?
 }
@@ -734,6 +745,11 @@ fn auto_upload(app: tauri::AppHandle, record: FightRecord) {
 /// finished ones when that is on.
 #[cfg_attr(not(feature = "online"), allow(unused_variables))]
 fn save_fight_records(app: &tauri::AppHandle, state: &AppState, records: Vec<FightRecord>, names: &share::SliceNames) {
+    // A development replay's fights: not saved, sliced or uploaded.
+    #[cfg(debug_assertions)]
+    if crate::clock::replay_now().is_some() {
+        return;
+    }
     apply_history_limit(state);
     for record in &records {
         let _ = state.fight_history.save_fight(record);
@@ -1406,6 +1422,23 @@ pub(crate) fn toggle_meter(app: &tauri::AppHandle) {
 
 /// Toggle the click-through lock, and tell the page so its button and saved
 /// setting follow: its keybind and the tray's.
+/// Whether the meter is locked (click-through).
+pub(crate) fn overlay_locked(app: &tauri::AppHandle) -> bool {
+    app.try_state::<AppState>().is_some_and(|s| s.overlay_lock.locked.load(std::sync::atomic::Ordering::SeqCst))
+}
+
+/// Lock or unlock the meter, as its lock button would (its page keeps the
+/// setting); not where the lock isn't offered.
+pub(crate) fn lock_overlay(app: &tauri::AppHandle, locked: bool) {
+    if locked && !lock_offered() {
+        return;
+    }
+    if overlay_locked(app) != locked {
+        apply_overlay_lock(app, locked);
+        let _ = app.emit("overlay-lock-changed", locked);
+    }
+}
+
 pub(crate) fn toggle_overlay_lock(app: &tauri::AppHandle) {
     let locked = app
         .try_state::<AppState>()
@@ -1621,11 +1654,15 @@ fn set_character_name(state: tauri::State<'_, AppState>, name: String, manual: O
     // last session is at best the same and at worst another character. A name
     // the player typed (`manual`) is taken anyway: it is their call, and the
     // game's next self record replaces it if it was wrong.
-    if state.data_storage.local_identity_from_self_record() && !manual.unwrap_or(false) {
+    if (state.data_storage.local_identity_from_self_record() || state.data_storage.name_awaits_game()) && !manual.unwrap_or(false) {
         return;
     }
     let trimmed = name.trim().to_string();
-    state.data_storage.set_local_character_name(Some(name));
+    if manual.unwrap_or(false) {
+        state.data_storage.set_typed_character_name(Some(name));
+    } else {
+        state.data_storage.set_local_character_name(Some(name));
+    }
     // If an actor ID was already bound, propagate the new character name
     // into nickname_storage immediately so the main meter window updates.
     // Not onto an id only read from party-scope records unless typed: nothing
@@ -2594,6 +2631,8 @@ fn build_features() -> serde_json::Value {
     serde_json::json!({
         "online": cfg!(feature = "online"),
         "devSupporter": dev_supporter,
+        // Parse percentiles (crate::ranks): off in releases for now.
+        "parse": crate::ranks::enabled(),
         "meterAnchor": platform::window::meter_anchor_available(),
         "meterAnchorDefault": platform::meter_anchor::Anchor::platform_default().name(),
     })
@@ -2959,8 +2998,18 @@ fn keep_on_top_while_ours(app: &tauri::AppHandle, label: &str, focused: bool) {
         let handle = app.clone();
         let _ = app.run_on_main_thread(move || {
             let Some(window) = handle.get_webview_window(&label) else { return };
-            if !window.is_focused().unwrap_or(false) && !platform::window::front_is_ours_or_game() {
+            if window.is_focused().unwrap_or(false) {
+                return;
+            }
+            if !platform::window::front_is_ours_or_game() {
                 let _ = window.set_always_on_top(false);
+            } else {
+                // The focus went to another of ours (Battle History opening a
+                // fight in Details, a click on the meter) or the game: on top
+                // still, and unpinned once another app takes the front. Asked
+                // only here, it never was: History floated over every app
+                // after a fight was opened from it (2026-12-08).
+                unpin_when_left(&handle, &label);
             }
         });
     });
@@ -4382,6 +4431,11 @@ pub fn run() {
                 });
             }
 
+            // The translations ship built into the app, not beside it
+            // (crate::data_files): read them from its pages.
+            let resolver = app.asset_resolver();
+            crate::data_files::set_embedded(move |path| resolver.get(path.to_string()).map(|asset| asset.bytes().to_vec()));
+
             // Load resources — try multiple paths (dev vs production)
             let skill_lookup = SkillLookup::new();
             let npc_lookup = NpcLookup::new();
@@ -4400,7 +4454,9 @@ pub fn run() {
             // Find the data directory
             let mut found_data_dir: Option<std::path::PathBuf> = None;
             for data_dir in &candidate_dirs {
-                if data_dir.exists() && data_dir.join("i18n").join("skills").exists() {
+                // A data file every data folder has: the translations may be
+                // built into the app instead (crate::data_files).
+                if data_dir.join("dot_skill_ids.json").exists() {
                     found_data_dir = Some(data_dir.clone());
                     break;
                 }
@@ -4628,13 +4684,15 @@ pub fn run() {
                     // overlay takes no focus, so a click on it leaves the game
                     // focused (#71); nor do plugins' icons. Plugin windows
                     // stay above the game, so their alerts are seen; so do
-                    // Floating Numbers and the FP pin.
-                    let rules: [(&str, fn(bool) -> Result<bool, String>); 5] = [
+                    // Floating Numbers and the FP pin. One shown for an alert
+                    // takes no focus as it appears.
+                    let rules: [(&str, fn(bool) -> Result<bool, String>); 6] = [
                         ("above", platform::window_rules::keep_above_fullscreen),
                         ("no-focus", platform::window_rules::click_without_focus),
                         ("icons", platform::window_rules::icons_without_focus),
                         ("plugin windows", platform::window_rules::plugin_windows_above),
                         ("pieces", platform::window_rules::pieces_above),
+                        ("quiet", platform::window_rules::plugin_windows_quiet),
                     ];
                     for (name, ensure) in rules {
                         if let Err(e) = ensure(false) {
@@ -4736,7 +4794,19 @@ pub fn run() {
             let (tx, rx) = mpsc::channel::<CapturedPayload>(4096);
 
             let capturer = PcapCapturer::new(tx, port_detector.clone());
-            if npcap_available {
+            // A development replay (crate::dev_replay) instead of the game.
+            #[cfg(debug_assertions)]
+            let replaying = crate::dev_replay::start_from_env(
+                data_storage.clone(),
+                skill_lookup.clone(),
+                npc_lookup.clone(),
+                dot_ids.clone(),
+            );
+            #[cfg(not(debug_assertions))]
+            let replaying = false;
+            if replaying {
+                tracing::info!("Development replay: live capture not started");
+            } else if npcap_available {
                 capturer.start();
             } else {
                 // Offer to install it, and start capturing once it is in.
@@ -5205,6 +5275,12 @@ pub fn run() {
             #[cfg(feature = "online")]
             crate::pairings::spawn(app.state::<AppState>().http.clone());
 
+            // The parse pools (crate::ranks): the copy on disk at once, then
+            // the CDN's at start and every 6 hours.
+            crate::ranks::load_cached(&app.state::<AppState>().app_data_dir);
+            #[cfg(feature = "online")]
+            crate::ranks::spawn(app.state::<AppState>().http.clone(), app.state::<AppState>().app_data_dir.clone());
+
             // The PC's clock being changed under the meter: the offset to
             // real time (crate::server_clock) follows at once.
             crate::server_clock::spawn(app.handle().clone());
@@ -5344,6 +5420,9 @@ pub fn run() {
             crate::layout::layout_options,
             crate::layout::layout_set_options,
             crate::layout::layout_bar_drag,
+            crate::layout::layout_all_locked,
+            crate::layout::layout_lock_all,
+            crate::plugins::widgets::layout_toggle_widget_lock,
             crate::plugins::boss_live::plugin_boss_follow,
             crate::plugins::fps::plugin_fps_watch,
             set_run_as_admin,
@@ -5359,6 +5438,7 @@ pub fn run() {
             crate::plugins::plugin_character_sheets,
             crate::plugins::plugin_abyss_siege,
             crate::plugins::plugin_storage_set,
+            crate::plugins::plugin_log,
             get_dps_snapshot,
             get_skill_details,
             get_details_context,

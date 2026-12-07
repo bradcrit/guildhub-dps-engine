@@ -127,6 +127,10 @@
 //                                              typing in chat counts as a menu too. No permission; heard
 //                                              whatever the meter's "Hide overlays for game menus" says
 //   a2.on("hp", ({ hp, max }) => ...)         your HP and its maximum, at start and as they change
+//   a2.on("party", (members) => ...)          (permission "events:party", meter 2.1.18 on) your party:
+//                                              [{ id, name, class }], id as the "1b 92" HP packet's
+//                                              member, class "cleric"/"elementalist"/…, null where not
+//                                              known yet; at start and as it changes
 //                                              (permission "events:character", meter 2.1.13 on); each
 //                                              null until the game has sent it (the maximum comes at
 //                                              login and when it changes)
@@ -201,6 +205,10 @@
 // opacity the user picks.
 //   await a2.storage.get("state")              the plugin's own saved data
 //   await a2.storage.set("state", value)
+//   a2.log("what happened")                    a line in the meter's debug log, which the player's
+//                                              log reports send (meter 2.1.18 on; no permission):
+//                                              one line, at most 300 characters, 30 a minute
+//                                              (older meters lack it: call a2.log?.(...))
 //   a2.notify("Text")                          a short message in the plugin's window
 //   await a2.characterSheets()                 each character the meter has seen: [{ key, name, serverId,
 //                                              class, level, combatPower, gearScore, stats (by EStat id),
@@ -366,6 +374,8 @@
     clockOffset: () => clockOffset,
     now: () => Date.now() + clockOffset,
     notify: (text) => call("notify", [String(text)]),
+    // Meter 2.1.18 on: a line in the meter's debug log (what a report sends).
+    log: (message) => call("log", [String(message)]),
     bossTimers: (server) => call("bossTimers", [Number(server)]),
     // Meter 2.1.7 on: each character's kept sheet, with its character code.
     characterSheets: () => call("characterSheets", []),

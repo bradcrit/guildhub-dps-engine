@@ -21,6 +21,11 @@ pub mod i18n;
 pub mod rederive;
 pub mod supporters;
 pub mod pairings;
+pub mod ranks;
+pub mod data_files;
+pub mod char_keys;
+#[cfg(all(debug_assertions, feature = "desktop"))]
+pub mod dev_replay;
 #[cfg(feature = "online")]
 pub mod cdn;
 

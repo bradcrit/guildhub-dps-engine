@@ -988,19 +988,27 @@ html:not(.hoverStale) .list .item:hover { background: rgba(255, 255, 255, 0.075)
   min-width: 13px;
   text-align: right;
   font-family: var(--hud-tech);
-  font-variation-settings: "wght" 600, "wdth" 75;
-  font-size: 11px;
+  font-variation-settings: "wght" 700, "wdth" 75;
+  font-size: 12px;
   font-variant-numeric: tabular-nums;
   line-height: 1;
-  color: var(--hud-faint);
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9);
+  /* Clear on any bar: near-white, a tight dark edge under it (two halos) and
+     a drop shadow. The faint grey it was got lost on bright bars. */
+  color: rgba(255, 255, 255, 0.88);
+  text-shadow:
+    0 0 1px rgba(0, 0, 0, 0.95),
+    0 0 1px rgba(0, 0, 0, 0.95),
+    0 1px 2px rgba(0, 0, 0, 0.9);
 }
-.list .item.isRankOne .rank { color: rgba(255, 255, 255, 0.8); }
+.list .item.isRankOne .rank { color: #fff; }
+/* Turned off in the meter's display menu. */
+body.noRank .list .item .rank { display: none !important; }
 
 .list .item .classIcon {
   flex: 0 0 auto;
-  width: 20px;
-  height: 20px;
+  /* In a 30 px row (22 px slim, below): as large as fits with room round it. */
+  width: 23px;
+  height: 23px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1026,7 +1034,19 @@ html:not(.hoverStale) .list .item:hover { background: rgba(255, 255, 255, 0.075)
   font-variation-settings: "wght" 500;
   line-height: 1;
   color: var(--hud-name);
-  text-shadow: var(--player-name-shadow, var(--text-shadow));
+  /* A clean outline: a stroke drawn behind the letters (half of it hidden
+     under them), and a soft shadow below. The ring of eight 1 px shadows it
+     was looked jagged, and darkened the gaps between close letters. */
+  -webkit-text-stroke: 2.4px rgba(0, 0, 0, 0.8);
+  paint-order: stroke fill;
+  /* A touch more air between letters, for the outline round each. */
+  letter-spacing: 0.02em;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.65);
+  /* Room for the outline inside the box, which hides what spills out (for
+     long names' "…"): the last letter's edge and descenders were cut off.
+     The layout is unchanged. */
+  padding: 5px 3px;
+  margin: -5px -3px;
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
@@ -1046,10 +1066,9 @@ html:not(.hoverStale) .list .item:hover { background: rgba(255, 255, 255, 0.075)
   display: flex;
   align-items: baseline;
   gap: 7px;
-  /* Holds the readout against the right edge now that the name no longer grows
-     to fill the row. Independent of the combat power, which is absent for
-     anyone outside your party. */
-  margin-left: auto;
+  /* Against the right edge: the row's spacer (.rowSpacer) takes the room
+     between the name and the columns before it. */
+  margin-left: 0;
   margin-right: -8px;
   padding: 0 8px 0 18px;
   background: linear-gradient(
@@ -1118,26 +1137,35 @@ body:not(.noStatColours) .detailsPanel .detailsPartyBarDmg { color: var(--metric
    information about the player, not something that moves during a fight — and
    it holds its own width so the name ellipsis never fights it for space. Only
    rendered for players the party roster packet covers. */
+/* Combat power / gear score away while a fight is on (battleTime.js
+   body.inCombat): reference, not something to read mid-fight. */
+body.inCombat .list .item .combatPower { display: none !important; }
+/* Between the name (with its crown and deaths) and the columns. */
+.list .item .rowSpacer {
+  flex: 1 1 0;
+  min-width: 0;
+  margin-left: -7px;
+}
 .list .item .combatPower {
   flex: 0 0 auto;
-  /* Pulls back against the row's 7px flex gap so the figure reads as part of
-     the name rather than as the leading edge of the DPS readout. */
-  margin-left: -3px;
+  /* A column: the same width on every row, figures right-aligned. */
+  min-width: 26px;
+  text-align: right;
   font-family: var(--hud-tech);
   font-variant-numeric: tabular-nums;
   font-variation-settings: "wght" 600, "wdth" 75;
-  font-size: 10px;
+  font-size: 11px;
   line-height: 1;
   letter-spacing: 0.02em;
   /* The cyan the game itself uses for combat power, so the number reads as the
      same stat players already know from the character sheet. */
   color: #78f2fb;
-  /* A thin dark edge (two tight halos) under the drop shadow, so the light
-     cyan stays legible on a bright bar or texture; a text stroke would thin
-     glyphs this small. */
+  /* Outlined in a dark version of its cyan (a 1 px ring of shadows; a text
+     stroke would thin glyphs this small), a drop shadow under it, so it
+     reads on any bar or texture. */
   text-shadow:
-    0 0 1px rgba(0, 0, 0, 0.95),
-    0 0 1px rgba(0, 0, 0, 0.95),
+    1px 0 0 #073f46, -1px 0 0 #073f46, 0 1px 0 #073f46, 0 -1px 0 #073f46,
+    1px 1px 0 #073f46, -1px 1px 0 #073f46, 1px -1px 0 #073f46, -1px -1px 0 #073f46,
     0 1px 2px rgba(0, 0, 0, 0.9);
   white-space: nowrap;
   /* Optical centring against the name. The row centres flex items by their
@@ -1157,7 +1185,7 @@ body:not(.noStatColours) .detailsPanel .detailsPartyBarDmg { color: var(--metric
   top: 0.5px;
 }
 :is(.meter, .barPreviewPanel).slim .list .item .combatPower {
-  font-size: 9px;
+  font-size: 10px;
   /* Same correction at the slim type scale (11.5px name / 9px figure). */
   top: 1px;
 }
@@ -1553,9 +1581,9 @@ body:not(.noStatColours) .metricMenu:not(.targetMenu) .metricMenuItem.isShown .m
 .barPreviewPanel.slim { --hud-row-h: 22px; --hud-gap: 2px; }
 :is(.meter, .barPreviewPanel).slim .list .item { padding: 0 6px 0 4px; }
 :is(.meter, .barPreviewPanel).slim .list .item .content { gap: 5px; }
-:is(.meter, .barPreviewPanel).slim .list .item .rank { min-width: 11px; font-size: 9px; }
-:is(.meter, .barPreviewPanel).slim .list .item .classIcon { width: 15px; height: 15px; }
-:is(.meter, .barPreviewPanel).slim .list .item .name { font-size: 11.5px; }
+:is(.meter, .barPreviewPanel).slim .list .item .rank { min-width: 11px; font-size: 10.5px; }
+:is(.meter, .barPreviewPanel).slim .list .item .classIcon { width: 17px; height: 17px; }
+:is(.meter, .barPreviewPanel).slim .list .item .name { font-size: 11.5px; -webkit-text-stroke-width: 2px; }
 :is(.meter, .barPreviewPanel).slim .list .item .name.isCjk { font-size: 11px; }
 :is(.meter, .barPreviewPanel).slim .list .item .dps { gap: 5px; margin-right: -6px; padding: 0 6px 0 14px; }
 :is(.meter, .barPreviewPanel).slim .list .item .dps > p { font-size: 12.5px; }
@@ -3043,31 +3071,9 @@ body.mainPlayerNamesBold .settingsPanel .themeDropdownMenu .settingsDropdownItem
    what an upload contains is a thing you should be able to do without first
    entering a mode that exists to make deletion deliberate. */
 /* Supporter names. Cosmetic only: never the bar, never the ordering, never a
-   number — a meter that flatters whoever paid is not one anyone should trust.
-   One rule per layout because Standard and Slim are one DOM under the
-   .meter.slim switch, and each sets its own name colour.
-
-   Two layers, and the split is deliberate. The base rule is a plain gold with
-   the standard name shadow, which is what keeps the text readable over whatever
-   the game happens to be drawing underneath. The sweep is added on top only
-   where the browser can clip a gradient to text — if that ever fails, the name
-   is still gold and still legible rather than turning invisible. */
-.meter .item .content .name.isSupporter,
-.detailsPanel .detailsPartyBarName.isSupporter,
-.hoverDetailsTooltipHeader .isSupporter {
-  /* !important for the details party bars, which set colour inline from
-     jobColorMap and would otherwise win. Their selector carries .detailsPanel
-     because `.detailsPanel .detailsPartyBarName` comes later with the same
-     weight: its name shadow then showed through the transparent glyphs of
-     the sweep and the name turned dark instead of gold. */
-  color: var(--supporter-name, #ffcf5c) !important;
-  text-shadow:
-    0 0 1px rgba(0, 0, 0, 1),
-    0 1px 1.5px rgba(0, 0, 0, 1),
-    0 0 6px rgba(255, 191, 60, 0.45),
-    var(--player-name-shadow, var(--text-shadow));
-}
-
+   number. The name itself is as anyone's; the crown after it marks them
+   (.supporterBadge), with its flash and stars, and a gold hairline runs along
+   the bar's foot. */
 /* A party member who runs A2Tools too (party_presence.rs): a small "A2" tag
    after the name, in the meter's cyan, quieter than the supporter crown. */
 .a2toolsBadge {
@@ -3111,6 +3117,63 @@ body.mainPlayerNamesBold .settingsPanel .themeDropdownMenu .settingsDropdownItem
   white-space: nowrap;
 }
 body.noDeaths .list .item .deathCount { display: none !important; }
+/* The parse (meter.js parseView): the percentile in its tier's colour, set
+   inline; dimmed while the pool has few logs. */
+.parseBadge:is(.list .item *, .detailsPanel .detailsPartyBar *) {
+  --parse-color: #9097a5;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  /* A column: the same width on every row (three digits fit). */
+  width: 30px;
+  height: 17px;
+  padding: 0 2px;
+  box-sizing: border-box;
+  border-radius: 3px;
+  /* A small plate of dark metal, brushed, its edge in the tier's colour. */
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0.03) 45%, rgba(0, 0, 0, 0.18) 55%, rgba(0, 0, 0, 0.35) 100%),
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.025) 0 1px, transparent 1px 3px),
+    linear-gradient(180deg, #4a505c, #23272f);
+  border: 1px solid color-mix(in srgb, var(--parse-color) 55%, #0b0d12);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.5),
+    0 1px 2px rgba(0, 0, 0, 0.7),
+    0 0 6px color-mix(in srgb, var(--parse-color) 35%, transparent);
+  /* The number engraved: cut in, its lower edge catching the light. */
+  color: var(--parse-color);
+  font: 800 12px/1 var(--hud-tech, sans-serif);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+  text-shadow: 0 -1px 0 rgba(0, 0, 0, 0.85), 0 1px 0 rgba(255, 255, 255, 0.18);
+  white-space: nowrap;
+}
+/* 100: a plate of gold. */
+.parseBadge:is(.list .item *, .detailsPanel .detailsPartyBar *).gold {
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.45) 0%, rgba(255, 255, 255, 0.08) 45%, rgba(0, 0, 0, 0.12) 55%, rgba(0, 0, 0, 0.3) 100%),
+    linear-gradient(180deg, #e9d28f, #8a6a22);
+  border-color: #f3e2a6;
+  color: #3a2a06;
+  text-shadow: 0 1px 0 rgba(255, 245, 210, 0.6), 0 -1px 0 rgba(0, 0, 0, 0.35);
+}
+/* Not ranked: a bare plate. */
+.parseBadge:is(.list .item *, .detailsPanel .detailsPartyBar *).none { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 1px 2px rgba(0, 0, 0, 0.6); color: #6d7488; }
+.parseBadge:is(.list .item *, .detailsPanel .detailsPartyBar *).few { opacity: 0.55; }
+/* A build that doesn't rank (build_features parse): no Parse setting. */
+html.a2-noparse .settingsToggle:has(.parseAnimLabel) { display: none; }
+.parseBadge:is(.list .item *, .detailsPanel .detailsPartyBar *) { position: relative; overflow: visible; }
+/* The highest parse's entrance (meter.js parseEntrance): a ring in its tier's colour. */
+.parseBadge:is(.list .item *, .detailsPanel .detailsPartyBar *) .parseFlash {
+  position: absolute;
+  inset: -3px;
+  border-radius: 6px;
+  border: 2px solid var(--parse-color, #e5cc80);
+  box-shadow: 0 0 8px var(--parse-color, #e5cc80);
+  pointer-events: none;
+}
 .meter.slim .list .item .deathCount {
   height: 12px;
   font-size: 9px;
@@ -3124,11 +3187,11 @@ body.noDeaths .list .item .deathCount { display: none !important; }
 .supporterBadge {
   align-items: center;
   justify-content: center;
-  /* Tucked in against the name: the row's own gap is wider than a mark wants. */
-  margin-left: -3px;
+  /* A little apart from the name on the meter's rows (their gap is 7 px). */
+  margin-left: -1px;
   flex: 0 0 auto;
-  color: #ffe08a;
-  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.9)) drop-shadow(0 0 4px rgba(255, 205, 90, 0.75));
+  color: #f2d27a;
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.9));
   line-height: 0;
 }
 
@@ -3137,12 +3200,123 @@ body.noDeaths .list .item .deathCount { display: none !important; }
   height: 12px;
 }
 
+/* Every few seconds (core.js sets html.supporterFlair for one burst) the
+   crown pops and glows as a flash of light crosses it, and stars spin up
+   round it and the end of the name, one after another. Only movement and
+   fading, which the graphics card does without redrawing the page, and
+   nothing runs between bursts: the meter is a transparent window over the
+   game, where anything always moving keeps it drawing. */
+.supporterBadge {
+  position: relative;
+}
+.supporterGlint {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M3 9l4.6 3.4L12 6l4.4 6.4L21 9l-1.9 8.6H4.9z'/%3E%3Crect x='4.6' y='18.6' width='14.8' height='2.4' rx='0.6'/%3E%3Ccircle cx='3' cy='8.4' r='1.7'/%3E%3Ccircle cx='12' cy='5' r='1.9'/%3E%3Ccircle cx='21' cy='8.4' r='1.7'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M3 9l4.6 3.4L12 6l4.4 6.4L21 9l-1.9 8.6H4.9z'/%3E%3Crect x='4.6' y='18.6' width='14.8' height='2.4' rx='0.6'/%3E%3Ccircle cx='3' cy='8.4' r='1.7'/%3E%3Ccircle cx='12' cy='5' r='1.9'/%3E%3Ccircle cx='21' cy='8.4' r='1.7'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+}
+.supporterGlint::after {
+  content: "";
+  position: absolute;
+  top: -2px;
+  bottom: -2px;
+  left: -14px;
+  width: 12px;
+  background: linear-gradient(100deg, transparent, #fff, transparent);
+  transform: translateX(0);
+}
+/* Spread over the name and the crown: from the name's start (--name-reach,
+   measured by core.js at each burst) to the crown's end. */
+.supporterSparkles {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: 0;
+  left: calc(-1 * var(--name-reach, 24px));
+  pointer-events: none;
+}
+.supporterSparkles i {
+  position: absolute;
+  font-style: normal;
+  line-height: 1;
+  color: #fff3c2;
+  text-shadow: 0 0 5px rgba(255, 210, 90, 1), 0 0 10px rgba(255, 190, 60, 0.8);
+  opacity: 0;
+}
+/* Over the name, from its first letter to the crown, inside the row. */
+.supporterSparkles i:nth-child(1) { left: -4px; top: -6px; font-size: 11px; }
+.supporterSparkles i:nth-child(2) { left: 30%; bottom: -6px; font-size: 9px; }
+.supporterSparkles i:nth-child(3) { left: 55%; top: -6px; font-size: 8px; }
+.supporterSparkles i:nth-child(4) { left: 78%; bottom: -5px; font-size: 10px; }
+.supporterSparkles i:nth-child(5) { right: -9px; top: -5px; font-size: 9px; }
+html.supporterFlair .supporterBadge > svg {
+  animation: a2toolsCrownPop 1.6s ease-in-out both;
+}
+html.supporterFlair .supporterGlint::after {
+  animation: a2toolsCrownGlint 1.6s ease-in-out both;
+}
+html.supporterFlair .supporterSparkles i {
+  animation: a2toolsSparkle 0.9s ease-in-out both;
+}
+html.supporterFlair .supporterSparkles i:nth-child(2) { animation-delay: 0.25s; }
+html.supporterFlair .supporterSparkles i:nth-child(3) { animation-delay: 0.5s; }
+html.supporterFlair .supporterSparkles i:nth-child(4) { animation-delay: 0.75s; }
+html.supporterFlair .supporterSparkles i:nth-child(5) { animation-delay: 1s; }
+/* The name's letters (split by core.js for the burst) hop one after another
+   with the stars, flashing gold. The name gets headroom for the hop, its
+   layout unchanged: it hides what spills out of it, for long names' "…". */
+.meter .item .content .name.isSupporter,
+.detailsPanel .detailsPartyBarName.isSupporter {
+  padding-block: 5px;
+  margin-block: -5px;
+  /* Spaced the same split into letters for the ripple as whole: kerning
+     and ligatures work only within a run of text, so with them the
+     letters closed up again when the burst ended. */
+  font-kerning: none;
+  font-variant-ligatures: none;
+}
+.supporterLetter {
+  display: inline-block;
+  white-space: pre;
+}
+html.supporterFlair .supporterLetter {
+  animation: a2toolsLetterHop 0.55s ease-in-out both;
+}
+@keyframes a2toolsLetterHop {
+  0%, 100% { transform: translateY(0) scale(1); }
+  45% { transform: translateY(-4px) scale(1.15); color: #ffd96a; }
+}
+@keyframes a2toolsCrownPop {
+  0%, 100% { transform: scale(1); }
+  35% { transform: scale(1.35) rotate(-8deg); }
+  70% { transform: scale(1); }
+}
+@keyframes a2toolsCrownGlint {
+  0%, 15% { transform: translateX(0); }
+  65%, 100% { transform: translateX(34px); }
+}
+@keyframes a2toolsSparkle {
+  0%, 100% { opacity: 0; transform: scale(0.2) rotate(0deg); }
+  45% { opacity: 1; transform: scale(1.15) rotate(60deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  html.supporterFlair .supporterBadge > svg,
+  html.supporterFlair .supporterGlint::after,
+  html.supporterFlair .supporterSparkles i,
+  html.supporterFlair .supporterLetter {
+    animation: none;
+  }
+}
+
 /* A supporter's row carries a gold hairline along its foot, fading out to the
    right: visible at a glance in every layout, and still. The left edge is
    your own row's rail. Nothing here loops: the meter is a transparent window
    over the game, and anything that never stops animating has it redrawn every
    frame (an endless sweep and glow cost about 5% CPU, 2026-10-07). */
-.list .item.isSupporterRow::after {
+.list .item.isSupporterRow::after,
+.detailsPanel .detailsPartyBar.isSupporterRow::after {
   content: "";
   position: absolute;
   left: 0;
@@ -3152,113 +3326,6 @@ body.noDeaths .list .item .deathCount { display: none !important; }
   z-index: 2;
   pointer-events: none;
   background: linear-gradient(90deg, rgba(255, 214, 110, 0.95) 0%, rgba(255, 214, 110, 0.35) 45%, rgba(255, 214, 110, 0) 80%);
-}
-
-/* A narrow bright band travelling across a warm gold base. The band is only a
-   few percent of the gradient, so most of the time most of the name is plain
-   gold — it reads as an occasional glint rather than a flashing element sitting
-   on top of someone's game.
-
-   The range is 100%→0% and not something wider, and that is load bearing rather
-   than arbitrary. With `background-size` above 100% the image is wider than the
-   text, and percentage positioning maps 0%/100% to "flush left"/"flush right",
-   so anywhere in that range the gradient still covers every glyph. Positions
-   outside it scroll the image clear of the text, and since the fill is
-   transparent and clipped to the gradient, the name simply disappears for part
-   of every cycle — which is exactly what the first version of this did.
-   The metal underneath is its own layer at 100%, so the name stays gold
-   wherever the shine is. */
-@keyframes a2toolsGoldFlow {
-  /* Liquid gold: light and shade drift slowly through the letters and back
-     (alternate). Kept within 0%..100%, so the gradient covers every glyph at
-     every moment (see above). */
-  0%   { background-position: 0% 40%; }
-  100% { background-position: 100% 60%; }
-}
-
-@supports ((background-clip: text) or (-webkit-background-clip: text)) {
-  .meter .item .content .name.isSupporter,
-  .detailsPanel .detailsPartyBarName.isSupporter,
-  .hoverDetailsTooltipHeader .isSupporter {
-    /* Two highlight bands, not one. The element only ever shows about a third of
-       the gradient at a time, so with a single band most of the cycle is flat
-       gold and the effect reads as a rare glint. A second band roughly opposite
-       it means one is nearly always crossing the name. Both ends are the same
-       gold so the wrap stays invisible. */
-    /* Two layers, clipped to the glyphs. Underneath, polished metal: light
-       liquid gold whose light and shade drift through the letters
-       (a2toolsGoldFlow), outlined in dark bronze. */
-    /* Liquid gold: one long band of molten light and shade, wider than the
-       name, drifting through it (a2toolsGoldFlow). Bright enough at every
-       point to read at 13 px; the outline below does the rest. */
-    /* Metallic gold, not amber: shade a deep olive gold, body the classic
-       #d4af37, light a pale champagne. */
-    background-image: linear-gradient(
-      115deg,
-      #a8872c 0%,
-      #e6c55c 14%,
-      #fff4c6 22%,
-      #e2bf4c 34%,
-      #b8952f 46%,
-      #f4dc82 60%,
-      #fffbe4 66%,
-      #d9b43f 78%,
-      #a8872c 100%
-    );
-    background-size: 260% 260%;
-    -webkit-background-clip: text;
-    background-clip: text;
-    -webkit-text-fill-color: transparent;
-    /* text-shadow paints *behind* the glyph, so with a transparent fill it
-       shows through the letters and turns them muddy. drop-shadow works on the
-       composited result instead, which is what keeps the name readable once the
-       gradient is doing the colouring. */
-    text-shadow: none;
-    /* One crisp bronze edge and a short shadow, so the gold reads over bright
-       and gold bars without a heavy black halo; then a warm glow. */
-    /* A real outline: a hairline of dark bronze on every side, so the gold
-       stands off any bar, gold ones too; then a short lift and a faint glow. */
-    /* A glow instead of an outline, dark enough to read by: a deep burnt
-       rim and a dark amber halo hugging the letters (darker than a gold bar,
-       opposite blue, so the gold stands off both), and only a faint orange
-       bloom. A bright halo swamped the letters at the meter's size. */
-    filter:
-      drop-shadow(0 0 0.8px rgba(60, 18, 0, 1))
-      drop-shadow(0 0 1.6px rgba(120, 40, 0, 0.9))
-      drop-shadow(0 0 5px rgba(255, 120, 30, 0.28));
-    /* Liquid gold, always moving, slowly (a2toolsGoldFlow). */
-    animation: a2toolsGoldFlow 7s ease-in-out infinite alternate;
-  }
-  /* Still gold in Details. Each frame of the sweep repainted the page around
-     the name, ~150 ms of every 250 for its 2.4 s, and a fight's window would
-     not move until it ended (2026-10-18). A layer of its own made it worse. */
-  .detailsPanel .detailsPartyBarName.isSupporter {
-    animation: none;
-    background-position: 30% 50%;
-  }
-}
-
-/* On a bright bar (gold, yellow, pale: meter.js and the OBS page set
-   .onBright) no light glow separates gold letters from it: a dark aura
-   instead, still a glow and not a hard outline, so the gold reads. */
-@supports ((background-clip: text) or (-webkit-background-clip: text)) {
-  .meter .item .content .name.isSupporter.onBright {
-    filter:
-      drop-shadow(0 0 0.8px rgba(30, 10, 0, 1))
-      drop-shadow(0 0 1.5px rgba(30, 10, 0, 0.95))
-      drop-shadow(0 0 4px rgba(30, 10, 0, 0.7));
-  }
-}
-
-/* Someone who has asked their OS for less motion should not get a name that
-   never stops moving. Keep the gradient — it still looks gold — and stop it. */
-@media (prefers-reduced-motion: reduce) {
-  .meter .item .content .name.isSupporter,
-  .detailsPanel .detailsPartyBarName.isSupporter,
-  .hoverDetailsTooltipHeader .isSupporter {
-    animation: none;
-    background-position: 30% 50%;
-  }
 }
 
 /* The device-grant code. Shown rather than hidden behind the browser: opening
@@ -4630,6 +4697,16 @@ body.noDeaths .list .item .deathCount { display: none !important; }
 .detailsPanel .detailsPartyBarNameWrap .detailsPartyBarName {
   flex: 0 1 auto;
 }
+/* Details' crown tucked in against the name (the name space's gap is 5 px). */
+.detailsPanel .detailsPartyBarNameWrap .supporterBadge {
+  margin-left: -1px;
+}
+/* The figure a column at the name space's end, lined up down the list. */
+.detailsPanel .detailsPartyBarNameWrap .detailsPartyBarStat {
+  margin-left: auto;
+  min-width: 30px;
+  text-align: right;
+}
 /* As in the meter: the cyan the game uses for combat power. */
 .detailsPanel .detailsPartyBarStat {
   flex: none;
@@ -4640,12 +4717,12 @@ body.noDeaths .list .item .deathCount { display: none !important; }
   line-height: 1;
   letter-spacing: 0.02em;
   color: #78f2fb;
-  /* A thin dark edge (two tight halos) under the drop shadow, so the light
-     cyan stays legible on a bright bar or texture; a text stroke would thin
-     glyphs this small. */
+  /* Outlined in a dark version of its cyan (a 1 px ring of shadows; a text
+     stroke would thin glyphs this small), a drop shadow under it, so it
+     reads on any bar or texture. */
   text-shadow:
-    0 0 1px rgba(0, 0, 0, 0.95),
-    0 0 1px rgba(0, 0, 0, 0.95),
+    1px 0 0 #073f46, -1px 0 0 #073f46, 0 1px 0 #073f46, 0 -1px 0 #073f46,
+    1px 1px 0 #073f46, -1px 1px 0 #073f46, 1px -1px 0 #073f46, -1px -1px 0 #073f46,
     0 1px 2px rgba(0, 0, 0, 0.9);
   white-space: nowrap;
   position: relative;
@@ -4684,7 +4761,6 @@ body.noDeaths .list .item .deathCount { display: none !important; }
 }
 .detailsPanel .detailsPartyBarPct {
   width: 40px;
-  opacity: 0.6;
 }
 
 .detailsPanel .detailsBody {
@@ -7042,12 +7118,16 @@ body.isHistoryWindow .historyPanel .historyHeader .closeX {
   gap: 6px;
 }
 .detailsPanel .detailsPartyBarIcon {
-  width: 19px;
-  height: 19px;
+  width: 22px;
+  height: 22px;
 }
 .detailsPanel .detailsPartyBarName {
+  /* Room for the shadow inside the box, which hides what spills out (for
+     long names' "…"): it was cut off at the end and under descenders. */
+  padding: 5px 3px;
+  margin: -5px -3px;
   font-family: var(--hud-ident);
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 500;
   letter-spacing: 0.01em;
   color: var(--hud-name);
@@ -7085,7 +7165,9 @@ body.isHistoryWindow .historyPanel .historyHeader .closeX {
   font-weight: 600;
   font-size: 12px;
   opacity: 1;
-  color: var(--hud-sub);
+  /* Light, as the DPS beside it: the faint grey it was turned dark over a
+     coloured bar. */
+  color: rgba(255, 255, 255, 0.86);
 }
 
 /* Stat readouts: as many 150px columns as fit, each a label/figure pair on
@@ -8058,6 +8140,13 @@ html.settingsWindow .settingsFooter {
 html.settingsWindow .settingsHeader {
   flex: 0 0 auto;
   background: var(--settings-bg);
+  /* The grab hand, focused or not, as the plugin dock's bar shows it: a
+     press here moves the window at once (start_tool_drag). */
+  cursor: grab;
+  user-select: none;
+}
+html.settingsWindow .settingsHeader :is(button, a, input, select, [data-no-drag]) {
+  cursor: pointer;
 }
 
 /* ============================================================
@@ -8137,7 +8226,9 @@ html.settingsWindow .meter {
 }
 @font-face {
   font-family: "A2 Pretendard";
-  src: url("./fonts/PretendardVariable.woff2") format("woff2");
+  /* The file the pages' Pretendard already loads (public/vendor/fonts), so
+     it ships once: a copy of its own here was the same 2 MB again. */
+  src: url("/vendor/fonts/pretendard/files/PretendardVariable.woff2") format("woff2");
   font-weight: 45 920;
   font-display: block;
 }
@@ -8372,7 +8463,9 @@ html.a2-offline .historyUploadBtn {
    page has one vertical line from top to bottom.
    ============================================================ */
 .detailsPanel {
-  --details-sidebar-w: var(--details-sidebar-set, 340px);
+  /* 380 px unless set by dragging: room for the DPS percentile beside each
+     name in the party list (it was 340 before the badges). */
+  --details-sidebar-w: var(--details-sidebar-set, 380px);
 }
 .detailsPanel .detailsBody {
   display: grid;
@@ -10473,6 +10566,144 @@ html.a2-offline .historyUploadBtn {
 .settingsPanel .dnClassTab { display: inline-flex; align-items: center; gap: 5px; }
 .settingsPanel .dnClassIcon { width: 18px; height: 18px; object-fit: contain; }
 
+/* Grouped settings (Meter Settings; Floating Numbers' tabs): a heading per
+   group, its rows divided by hairlines, groups set apart by space rather
+   than lines. The heading is plain text in the accent with a short tick
+   before it, the one mark that says where a group starts. */
+.settingsPanel .settingsGrouped > * + * { border-top: 0; }
+.settingsPanel .settingsGroup { display: flex; flex-direction: column; min-width: 0; }
+.settingsPanel .settingsGroup + .settingsGroup { margin-top: 16px; }
+.settingsPanel .settingsGroup > * + *:not(.settingsGroupHead) { border-top: 1px solid var(--hud-hairline); }
+.settingsPanel .settingsGroupHead + * { border-top: 0 !important; }
+.settingsPanel .settingsGroupHead,
+.settingsPanel .dnGroupHead,
+.settingsPanel .dnSkillGroup {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0;
+  padding: 0 0 5px;
+  font-size: 12.5px;
+  font-weight: 650;
+  letter-spacing: 0.01em;
+  text-transform: none;
+  color: color-mix(in srgb, var(--settings-accent, var(--isUser-fill)) 70%, var(--title, #e8eef6));
+  border-bottom: 1px solid color-mix(in srgb, var(--settings-accent, var(--isUser-fill)) 30%, transparent);
+}
+.settingsPanel .settingsGroupHead::before,
+.settingsPanel .dnGroupHead::before,
+.settingsPanel .dnSkillGroup::before {
+  content: "";
+  flex: none;
+  width: 3px;
+  height: 11px;
+  border-radius: 2px;
+  background: var(--settings-accent, var(--isUser-fill));
+}
+/* Rows in a group sit a little tighter than the panel's other rows. */
+.settingsPanel .settingsGroup > .settingsToggle,
+.settingsPanel .settingsGroup > .settingsRow,
+.settingsPanel .dnSettingsBody > .settingsToggle,
+.settingsPanel .dnSettingsBody > .settingsRow {
+  min-height: 30px;
+  padding-top: 3px;
+  padding-bottom: 3px;
+}
+/* Floating Numbers: a heading opens each group of a tab's flat list. */
+.settingsPanel .dnSettingsBody > .dnGroupHead { margin-top: 16px; border-top: 0; }
+.settingsPanel .dnSettingsBody > .dnGroupHead:first-child { margin-top: 12px; }
+.settingsPanel .dnSettingsBody > .dnGroupHead + * { border-top: 0; }
+/* Its top: the switch, then Preview and Place on screen as a pair on the
+   left, then the three tabs as one even segmented control. */
+.settingsPanel .settingsGroupBody > .dnActions { justify-content: flex-start; gap: 6px; border-top: 0; padding-top: 0; }
+.settingsPanel .settingsGroupBody > .dnTabs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 2px;
+  margin: 8px 0 2px;
+  padding: 3px;
+  border: 1px solid var(--set-field-border);
+  border-top: 1px solid var(--set-field-border);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.035);
+}
+.settingsPanel .dnTabs > .dnTab {
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  padding: 5px 8px;
+  font-size: 12.5px;
+}
+.settingsPanel .dnTabs > .dnTab:hover { background: rgba(255, 255, 255, 0.07); }
+.settingsPanel .dnTabs > .dnTab.isActive { background: var(--settings-accent, var(--isUser-fill)); color: #fff; }
+.settingsPanel .settingsGroupBody > .dnSettingsBody { border-top: 0; }
+/* Reset options, which puts every option back, at the foot and quiet. */
+.settingsPanel .settingsGroupBody > .dnFoot { border-top: 0; display: flex; justify-content: flex-end; padding-top: 12px; }
+.settingsPanel .dnReset {
+  font: inherit;
+  font-size: 12px;
+  color: var(--hud-sub);
+  background: none;
+  border: 0;
+  padding: 2px 0;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.settingsPanel .dnReset:hover { color: var(--hud-name); }
+/* The colours, in one grid: each swatch over its name. */
+.settingsPanel .dnColorGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+  gap: 10px 12px;
+  padding-top: 8px !important;
+  padding-bottom: 6px !important;
+}
+.settingsPanel .dnSwatch {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 11.5px;
+  color: var(--hud-sub);
+  cursor: pointer;
+  min-width: 0;
+}
+.settingsPanel .dnSwatch .dnColor { width: 100%; height: 22px; }
+.settingsPanel .dnSwatch span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Choices with many options (the fonts): the label above, the options
+   across from the left. */
+.settingsPanel .dnRow.dnWide { flex-direction: column; align-items: stretch; gap: 6px; padding-top: 6px !important; padding-bottom: 6px !important; }
+.settingsPanel .dnRow.dnWide .dnSeg { justify-content: flex-start; }
+/* Skills: two columns, a class's list half as long. */
+.settingsPanel .dnSkillList {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 18px;
+  row-gap: 0;
+}
+/* Damage / Healing / Other: a step below the group's heading. */
+.settingsPanel .dnSkillList > .dnSkillGroup {
+  grid-column: 1 / -1;
+  margin-top: 12px;
+  margin-bottom: 2px;
+  padding-bottom: 3px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--hud-sub);
+  border-bottom: 0;
+}
+.settingsPanel .dnSkillList > .dnSkillGroup::before { display: none; }
+.settingsPanel .dnSkillList > .dnSkillGroup:first-child { margin-top: 6px; }
+.settingsPanel .dnSkillList > .dnSkill {
+  min-height: 28px;
+  padding: 2px 0;
+  border-bottom: 1px solid var(--hud-hairline);
+  gap: 8px;
+}
+.settingsPanel .dnSkillList .dnSkillName { min-width: 0; font-size: 12.5px; }
+.settingsPanel .dnSkillList .dnSkillName > span:not(.dnSkillUsed) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.settingsPanel .dnSkillList .dnSkillIcon { width: 20px; height: 20px; flex: none; }
+
 /* "Only apply to my bar" (core.js setTextureMine): the texture stays on your
    own row; every other row and the boss's HP bar go back to the plain bar.
    After the texture rules, and one class weightier for the rows. */
@@ -10480,4 +10711,62 @@ html.a2-offline .historyUploadBtn {
 :root[data-texture-mine] .bossHpFill {
   background: var(--bar-base);
   background-blend-mode: normal;
+}
+
+/* Details' controls a size up (2026-12-08): the header's icon buttons, its
+   pills (History, DMG / HEAL, the difficulty), the timeline's chips and the
+   replay's buttons, each about 15% larger. Here at the end so each wins
+   over its rule above. */
+.detailsPanel .detailsHeader .detailsScreenshotBtn svg,
+.detailsPanel .detailsHeader .detailsChatCopyBtn svg,
+.detailsPanel .detailsHeader .fightCompareBtn svg,
+.detailsPanel .detailsHeader .detailsSettingsBtn svg,
+.detailsPanel .detailsHeader .detailsRefreshBtn svg {
+  width: 17px;
+  height: 17px;
+}
+html.detailsWindow .detailsWindowClose {
+  width: 27px;
+  height: 27px;
+}
+html.detailsWindow .detailsWindowClose svg { width: 16px; height: 16px; }
+.detailsPanel .detailsHeader .detailsModeBtn {
+  height: 27px;
+  min-width: 48px;
+  padding: 0 10px;
+  font-size: 12.5px;
+}
+.detailsPanel .detailsBackBtn {
+  height: 27px;
+  padding: 0 10px;
+  font-size: 13px;
+}
+.detailsPanel .detailsBackBtn svg { width: 15px; height: 15px; }
+.detailsPanel .detailsHeader .difficultyBadge {
+  padding: 2px 6px;
+  font-size: 11px;
+}
+.detailsPanel .buffChip {
+  font-size: 12.5px;
+  padding: 4px 10px;
+}
+.detailsPanel .fightReplayBtn {
+  width: 34px;
+  height: 34px;
+}
+.detailsPanel .fightReplayBtn svg { width: 17px; height: 17px; }
+.detailsPanel .fightReplayPlay {
+  width: auto;
+  height: 34px;
+  min-width: 136px;
+  font-size: 14.5px;
+}
+.detailsPanel .fightReplayPlay svg { width: 15px; height: 15px; }
+.detailsPanel .fightReplaySpeed { height: 34px; }
+/* The label's capitals centred on the button's middle: this face sits its
+   capitals high in their box (as the combat power beside names does). */
+.detailsPanel .fightReplayPlayText {
+  position: relative;
+  top: 1.5px;
+  line-height: 1;
 }

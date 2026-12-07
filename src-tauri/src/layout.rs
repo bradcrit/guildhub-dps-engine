@@ -35,8 +35,9 @@ const SNAP_KEY: &str = "dpsMeter.layoutSnap";
 const GRID_KEY: &str = "dpsMeter.layoutGrid";
 /// How near (logical px) an edge must be dropped to snap to it.
 const REACH: f64 = 12.0;
-const BAR_WIDTH: f64 = 760.0;
-const BAR_HEIGHT: f64 = 56.0;
+// Room for the hint on two lines beside five buttons (Lock all, 2.1.18).
+const BAR_WIDTH: f64 = 960.0;
+const BAR_HEIGHT: f64 = 72.0;
 
 static EDITING: AtomicBool = AtomicBool::new(false);
 
@@ -268,6 +269,29 @@ pub fn layout_set_options(app: tauri::AppHandle, window: tauri::WebviewWindow, s
     let state = app.try_state::<AppState>().ok_or("not ready")?;
     state.settings.set(SNAP_KEY, if snap { "true" } else { "false" });
     state.settings.set(GRID_KEY, &grid.min(200).to_string());
+    Ok(())
+}
+
+/// Whether everything the bar's Lock all covers is locked: the meter (and
+/// with it the flight power pin) and every plugin's widgets.
+#[tauri::command]
+pub fn layout_all_locked(app: tauri::AppHandle, window: tauri::WebviewWindow) -> Result<bool, String> {
+    from_meter(&window)?;
+    let meter = crate::app::overlay_locked(&app);
+    Ok(meter && crate::plugins::ids_with(&app, "widgets").iter().all(|id| crate::plugins::widgets::plugin_locked(&app, id)))
+}
+
+/// Lock or unlock everything at once: the meter's lock (the flight power pin
+/// follows it) and every plugin's widgets. Each piece stays movable while
+/// the layout is edited, and is as set here after.
+#[tauri::command]
+pub fn layout_lock_all(app: tauri::AppHandle, window: tauri::WebviewWindow, locked: bool) -> Result<(), String> {
+    from_meter(&window)?;
+    crate::app::lock_overlay(&app, locked);
+    for id in crate::plugins::ids_with(&app, "widgets") {
+        crate::plugins::widgets::set_plugin_lock(&app, &id, locked);
+    }
+    apply_locks(&app);
     Ok(())
 }
 

@@ -42,9 +42,11 @@ pkgver() {
   cd "$(_root)"
   local version
   version=$(grep -m1 '^version' src-tauri/Cargo.toml | cut -d'"' -f2)
-  # pkgver allows no "-": a test build's 2.1.5-hypr1 is 2.1.5.hypr1, which
-  # pacman sorts below the release 2.1.5.
-  local pkg=${version//-/.}
+  # pkgver allows no "-": a test build's 2.1.18-catson1 is 2.1.18catson1,
+  # which pacman sorts below the release 2.1.18 (letters straight after a
+  # number are a pre-release to vercmp). With a dot, 2.1.18.catson1 sorted
+  # above it, and the real 2.1.18 would have been a downgrade.
+  local pkg=${version//-/}
   if git tag --points-at HEAD | grep -qx "v$version"; then
     printf '%s' "$pkg"
   else
@@ -60,11 +62,8 @@ build() {
      && [ -f src-tauri/target/release/a2tools-hotkeys ]; then
     return 0
   fi
-  # Files a clean checkout lacks (they are gitignored mirrors of src/data).
-  mkdir -p public/i18n public/data public/src/data
-  cp -r src/data/i18n/* public/i18n/
-  cp src/data/skill_icons.json src/data/dot_skill_ids.json public/data/
-  cp src/data/skill_icons.json src/data/dot_skill_ids.json public/src/data/
+  # The pages' copies of src/data (public/i18n, public/data) are made by the
+  # build itself (vite.config.ts).
   npm ci
   npx tauri build --no-bundle
   # The hotkeys helper, run without the meter's capture permission
@@ -81,7 +80,10 @@ package() {
   # Tauri resolves resources to /usr/lib/<name>; ship both spellings of the
   # name so either resolution finds the data.
   install -d "$pkgdir/usr/lib/A2Tools DPS Meter"
-  cp -r "$root/src/data" "$pkgdir/usr/lib/A2Tools DPS Meter/data"
+  # The data files only: the translations (src/data/i18n) are built into
+  # the meter's pages and read from there (src-tauri/src/data_files.rs).
+  install -d "$pkgdir/usr/lib/A2Tools DPS Meter/data"
+  install -m644 "$root"/src/data/*.json "$pkgdir/usr/lib/A2Tools DPS Meter/data/"
   ln -s "A2Tools DPS Meter" "$pkgdir/usr/lib/a2tools-dps-meter"
 
   install -Dm644 "$root/src-tauri/icons/128x128.png" \

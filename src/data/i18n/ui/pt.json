@@ -24,14 +24,18 @@
         "stagger": "Atordoamento",
         "bossStagger": "Atordoamento do chefe %",
         "statColours": "Cores por estatística",
-        "deaths": "Contador de mortes"
+        "deaths": "Contador de mortes",
+        "parse": "Percentil de DPS",
+        "rank": "Números de posição"
       },
       "sortBy": "Ordenar por isto",
       "menuTip": "Escolha o que as linhas mostram. Roda ou clique direito: próxima métrica",
       "bossStaggerTip": "Quanto da barra de atordoamento do chefe já foi gasta, na barra de vida dele",
       "sortCol": "Ordem",
       "showCol": "Mostrar",
-      "statColoursTip": "Cada estatística na sua cor nas linhas, no menu e no botão"
+      "statColoursTip": "Cada estatística na sua cor nas linhas, no menu e no botão",
+      "parseTip": "Onde o DPS de cada jogador fica, de 0 a 100, entre os registros do a2tools.app deste chefe e classe",
+      "rankTip": "A posição de cada linha na ordenação atual, antes do ícone da classe"
     },
     "updates": {
       "meter": "A2Tools DPS Meter {version} está disponível",
@@ -160,7 +164,10 @@
       "parriedTakenTip": "Dos golpes recebidos: aparados e, entre parênteses, aparados perfeitamente",
       "parryRateTip": "Dos seus golpes: a parte que o alvo aparou",
       "stagger": "Atordoamento",
-      "staggerTip": "Atordoamento causado às barras dos chefes e, entre parênteses, a parte de todo o atordoamento"
+      "staggerTip": "Atordoamento causado às barras dos chefes e, entre parênteses, a parte de todo o atordoamento",
+      "parse": "Percentil de DPS",
+      "parseTip": "No fim da luta, contra os registros de então; o de hoje entre parênteses quando difere",
+      "parseAsOf": "Registros de {date}"
     },
     "titleFor": "de",
     "titleVs": "contra",
@@ -782,7 +789,8 @@
       "runAsAdmin": "Necessário para mostrar o FPS do jogo. O Windows pergunta toda vez que o medidor inicia.",
       "shareData": "Compartilha os timers de chefes de campo e os Pedidos de suprimentos do seu servidor com o a2tools.app, para manter o A2Tools atualizado para todos: os chefes no seu mapa, os que você vê serem derrotados e o HP deles, os quadros de pedidos após cada reinício, os rankings que você abre e suas coletas com os níveis das suas habilidades de coleta. Com o plugin Roster, também as mudanças do seu poder de combate e da sua pontuação de equipamento com os atributos e itens que mudaram junto, sua classe e seu nível, para descobrir como o jogo calcula o poder de combate. Nada que identifique o seu personagem é enviado.",
       "pluginAutoUpdate": "Ao iniciar o medidor, as atualizações de plugins se instalam sozinhas, em segundo plano. Uma atualização que pede algo novo continua esperando sua confirmação.",
-      "meterAnchor": "A borda do medidor que fica parada quando linhas entram ou saem."
+      "meterAnchor": "A borda do medidor que fica parada quando linhas entram ou saem.",
+      "parseAnim": "Cada percentil de DPS surge quando o chefe cai; o mais alto por último e maior."
     },
     "globalHotkeys": "Usar atalhos de teclado",
     "hotkeyConsent": {
@@ -857,6 +865,7 @@
       "permBlackMarket": "Ver o estoque do Mercador da Nuvem Negra ao abrir a loja: os itens e seus preços",
       "permKda": "Contar seus abates, assistências e mortes contra jogadores, com o nome dos jogadores que você abate ou ajuda a abater",
       "permStats": "Ver os atributos do seu personagem, como a redução de recarga",
+      "permParty": "Ver os nomes e classes dos membros do seu grupo",
       "permInventory": "Ver os itens da bolsa e do armazém pessoal do seu personagem",
       "permScreenshot": "Tirar capturas da própria janela, para a área de transferência e sua pasta de capturas",
       "permHotkeys": "Usar os atalhos que você definir para ele em Configurações → Atalhos de teclado (só é avisado desses)",
@@ -1053,6 +1062,7 @@
         "options": {
           "15": "15 fps",
           "30": "30 fps",
+          "45": "45 fps",
           "60": "60 fps"
         }
       },
@@ -1182,7 +1192,15 @@
       "groups": {
         "yours": "Seus números",
         "onYou": "Em você",
-        "combine": "Somar e ocultar"
+        "combine": "Somar e ocultar",
+        "motion": "Movimento",
+        "onEach": "Em cada número",
+        "format": "Formato dos números",
+        "theme": "Tema",
+        "size": "Tamanho",
+        "colours": "Cores",
+        "text": "Texto",
+        "shown": "Habilidades exibidas"
       }
     },
     "backup": {
@@ -1208,6 +1226,13 @@
       "restoreConfirm": "Pressione de novo para restaurar",
       "deleteConfirm": "Pressione de novo para apagar",
       "restoring": "Baixando o backup… o medidor reinicia ao terminar."
+    },
+    "parseAnim": "Animar os percentis de DPS ao aparecer",
+    "groups": {
+      "fights": "Lutas",
+      "hide": "Ocultar ou fechar o medidor",
+      "numbers": "Números",
+      "layout": "Layout e botões"
     }
   },
   "support": {
@@ -1254,7 +1279,10 @@
     "a2toolsUser": "Usa o A2Tools",
     "dpsSuffix": "/s",
     "others": "Outros",
-    "deaths": "Morreu {count} vezes nesta luta"
+    "deaths": "Morreu {count} vezes nesta luta",
+    "parse": "Percentil {pct}: à frente de {pct}% de {n} registros deste chefe com esta classe",
+    "parseFew": "Ainda poucos registros ({n})",
+    "parseNone": "Sem classificação: menos de 5% do dano, ou poucos registros deste chefe e classe"
   },
   "skills": {
     "fallback": "Habilidade {code}",
@@ -1389,12 +1417,16 @@
   },
   "layout": {
     "title": "Editar layout",
-    "hint": "Arraste cada peça para o lugar. Solta perto de uma borda, ela se encaixa.",
+    "hint": "Arraste cada peça para o lugar. Perto de uma borda, ela se encaixa. Clique duas vezes na peça de um plugin para travá-la ou destravá-la.",
     "snap": "Encaixar",
     "gridOff": "Grade: não",
     "gridOn": "Grade: {px} px",
     "cancel": "Cancelar",
-    "done": "Concluir"
+    "done": "Concluir",
+    "lockAll": "Travar tudo",
+    "unlockAll": "Destravar tudo",
+    "lockAllTip": "Travar o medidor e os widgets de todos os plugins: os cliques passam para o jogo",
+    "unlockAllTip": "Destravar o medidor e os widgets de todos os plugins"
   },
   "netNotice": {
     "title": "Não é possível acessar os servidores do A2 Tools",

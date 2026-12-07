@@ -183,25 +183,34 @@ impl FightRecord {
     }
 }
 
-/// Obscure a nickname for privacy: keep first char and last char, mask the middle.
-/// For CJK names (2-3 chars), keep first char, mask rest.
-/// The local player's name is NOT obscured.
+/// A party member's name as fights keep and upload it: its first character
+/// and four stars (`Naicha` is `N****`), so neither its end nor its length
+/// shows; a name of one or two characters (common in Chinese and Korean),
+/// whose first is half of it, only `****`. The first two characters, the
+/// last and up to four stars before (`Na***a`) left too much to tell who it
+/// was. The local player's name is not obscured.
 pub fn obscure_nickname(name: &str) -> String {
-    let chars: Vec<char> = name.chars().collect();
-    // One character would be the name itself (#131).
-    if chars.len() <= 1 {
-        return if chars.is_empty() { String::new() } else { "*".to_string() };
+    const STARS: &str = "****";
+    let mut chars = name.trim().chars();
+    match (chars.next(), chars.next(), chars.next()) {
+        (None, _, _) => String::new(),
+        (Some(first), Some(_), Some(_)) => format!("{first}{STARS}"),
+        _ => STARS.to_string(),
     }
-    if chars.len() == 2 {
-        return format!("{}*", chars[0]);
+}
+
+/// A name masked the older way ("Na***a": the first two, the last, stars) as
+/// `obscure_nickname` masks today ("N****"): fights saved before keep theirs,
+/// and are shown in today's form. A name without stars is left as it is.
+pub fn remask(name: &str) -> Option<String> {
+    if !name.contains('*') {
+        return None;
     }
-    if chars.len() == 3 {
-        return format!("{}*{}", chars[0], chars[2]);
-    }
-    // For longer names: first 2 chars + asterisks + last char
-    let mask_len = (chars.len() - 3).min(4);
-    let mask: String = std::iter::repeat_n('*', mask_len).collect();
-    format!("{}{}{}{}", chars[0], chars[1], mask, chars[chars.len() - 1])
+    let today = match name.trim().chars().next() {
+        Some(first) if first != '*' => format!("{first}****"),
+        _ => "****".to_string(),
+    };
+    (today != name).then_some(today)
 }
 
 #[cfg(test)]
@@ -209,8 +218,23 @@ mod tests {
     use super::*;
 
     #[test]
-    fn a_one_character_name_is_masked() {
-        assert_eq!(obscure_nickname("劍"), "*");
+    fn an_older_mask_reads_as_todays() {
+        assert_eq!(remask("Na***a").as_deref(), Some("N****"));
+        assert_eq!(remask("Lu****y").as_deref(), Some("L****"));
+        assert_eq!(remask("**"), Some("****".to_string()));
+        assert_eq!(remask("N****"), None, "already today's");
+        assert_eq!(remask("****"), None);
+        assert_eq!(remask("Naicha"), None, "not masked");
+    }
+
+    #[test]
+    fn a_name_keeps_its_first_character_only() {
+        assert_eq!(obscure_nickname("Naicha"), "N****");
+        assert_eq!(obscure_nickname("ICHFSxKirWee"), "I****", "no length shows");
+        assert_eq!(obscure_nickname("Kai"), "K****");
+        // One or two characters: the first would be half the name (#131).
+        assert_eq!(obscure_nickname("劍"), "****");
+        assert_eq!(obscure_nickname("나무"), "****");
         assert_eq!(obscure_nickname(""), "");
     }
 

@@ -2,6 +2,57 @@
 // kept to it (chatLineFor).
 const CHAT_LINE_MAX = 100;
 
+// Supporters' crowns (styles.css html.supporterFlair): one burst every 5 s, the
+// crown's flash, stars over the name and its letters rippling, nothing
+// animating in between, in every window with names; none during a fight.
+(() => {
+  if (typeof document === "undefined" || typeof setInterval !== "function" || !document.documentElement?.classList) return;
+  if (globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
+  if (typeof window !== "undefined" && window.__A2_VIEW__ === "settings") return; // no names there
+  const root = document.documentElement;
+  setInterval(() => {
+    if (document.hidden || !document.querySelector(".supporterBadge")) return;
+    // Still while a fight is on (battleTime.js body.inCombat).
+    if (document.body.classList.contains("inCombat")) return;
+    // How far back the name starts from each crown, for the stars over it.
+    for (const badge of document.querySelectorAll(".supporterBadge")) {
+      if (!badge.offsetParent) continue;
+      const before = badge.previousElementSibling;
+      const name = before?.matches?.(".name, .detailsPartyBarName") ? before : before?.querySelector?.(".detailsPartyBarName");
+      if (!name) continue;
+      const reach = Math.max(0, badge.getBoundingClientRect().left - name.getBoundingClientRect().left);
+      badge.style.setProperty("--name-reach", `${Math.round(reach)}px`);
+    }
+    // The name's letters, one span each for the burst (they hop in a ripple
+    // as the stars pass), put back as plain text after it. meter.js writes a
+    // name only when it changes, and Details builds its bars afresh, so the
+    // split never fights them.
+    const split = [];
+    for (const el of document.querySelectorAll(".name.isSupporter, .detailsPartyBarName.isSupporter")) {
+      if (!el.offsetParent || el.childElementCount) continue;
+      const text = el.textContent || "";
+      const chars = [...text];
+      if (!chars.length || chars.length > 24) continue;
+      el.textContent = "";
+      chars.forEach((ch, i) => {
+        const letter = document.createElement("span");
+        letter.className = "supporterLetter";
+        letter.textContent = ch;
+        letter.style.animationDelay = `${((i / chars.length) * 1.1).toFixed(2)}s`;
+        el.appendChild(letter);
+      });
+      split.push([el, text]);
+    }
+    root.classList.add("supporterFlair");
+    setTimeout(() => {
+      root.classList.remove("supporterFlair");
+      for (const [el, text] of split) {
+        if (el.isConnected && el.textContent === text) el.textContent = text;
+      }
+    }, 2200);
+  }, 5000);
+})();
+
 const SETTING_CHOICES = {
   defaultMeterMode: { allowed: ["bossTargets", "lastHitByMe", "allTargets", "trainTargets"], fallback: "bossTargets" },
   allTargetsWindowMs: { allowed: ["30000", "60000", "120000", "180000", "300000"], fallback: "120000" },
@@ -76,6 +127,7 @@ const TARGET_MENU_MODES = [
 // the control that applies them. See DpsApp.applyRemoteSettingChange().
 const REMOTE_APPLIED_SETTING_CONTROLS = {
   "dpsMeter.roundDps": ".roundDpsCheckbox",
+  "dpsMeter.parseAnim": ".parseAnimCheckbox",
   "dpsMeter.showDpsSuffix": ".showDpsSuffixCheckbox",
   "dpsMeter.pinMeToTop": ".pinMeToTopCheckbox",
   "dpsMeter.mainPlayerNamesBold": ".playerNamesBoldCheckbox",
@@ -158,8 +210,11 @@ class DpsApp {
       showBossStagger: "dpsMeter.showBossStagger",
       statColours: "dpsMeter.statColours",
       showDeaths: "dpsMeter.showDeaths",
+      showRank: "dpsMeter.showRank",
+      showParse: "dpsMeter.showParse",
       showTotalDps: "dpsMeter.showTotalDps",
       roundDps: "dpsMeter.roundDps",
+      parseAnim: "dpsMeter.parseAnim",
       autoDetectDevice: "dpsMeter.autoDetectDevice",
       manualDevice: "dpsMeter.manualDevice",
       showDpsSuffix: "dpsMeter.showDpsSuffix",
@@ -399,6 +454,7 @@ class DpsApp {
       this.showTtk = this.safeGetSetting(this.storageKeys.showTtk) !== "false";
       this.showTotalDps = this.safeGetSetting(this.storageKeys.showTotalDps) !== "false";
       this.roundDps = this.safeGetSetting(this.storageKeys.roundDps) !== "false";
+      this.parseAnim = this.safeGetSetting(this.storageKeys.parseAnim) !== "false";
       this.showDpsSuffix = this.safeGetSetting(this.storageKeys.showDpsSuffix) !== "false";
       const savedLimit = parseInt(this.safeGetSetting(this.storageKeys.playerLimit), 10);
       this.playerLimit = Number.isFinite(savedLimit) && savedLimit >= 1 ? savedLimit : 10;
@@ -574,6 +630,8 @@ class DpsApp {
     this.showTotalDps = this.safeGetSetting(this.storageKeys.showTotalDps) !== "false";
     // Defaults on: `!== "false"` treats "never set" as enabled.
     this.roundDps = this.safeGetSetting(this.storageKeys.roundDps) !== "false";
+    // The parses' entrance animation (meter.js), on unless turned off.
+    this.parseAnim = this.safeGetSetting(this.storageKeys.parseAnim) !== "false";
     // "/s" after the meter's DPS figures; on unless turned off (Advanced).
     this.showDpsSuffix = this.safeGetSetting(this.storageKeys.showDpsSuffix) !== "false";
     this.meterTotalBar = document.querySelector(".meterTotalBar");
@@ -743,7 +801,13 @@ class DpsApp {
     });
     // The death count badge (meter.js); off unless turned on.
     this.showDeaths = this.safeGetStorage(this.storageKeys.showDeaths) === "true";
+    // Each player's DPS percentile (crate::ranks): on unless turned off in
+    // the metric menu (where the build has it).
+    this.showParse = this.safeGetStorage(this.storageKeys.showParse) !== "false";
     document.body.classList.toggle("noDeaths", !this.showDeaths);
+    // The numbers before the rows (their place in the sort): on unless turned off.
+    this.showRank = this.safeGetStorage(this.storageKeys.showRank) !== "false";
+    document.body.classList.toggle("noRank", !this.showRank);
     const storedDisplayMode = this.safeGetStorage(this.storageKeys.displayMode);
     // "both" was damage with DPS beside it: now damage, with DPS as an extra.
     if (storedDisplayMode === "both" && !this.extraMetrics.includes("dps")) this.extraMetrics.push("dps");
@@ -916,7 +980,11 @@ class DpsApp {
     if (!trimmed.toLowerCase().startsWith("aion2")) return "";
     const remainder = trimmed.slice(5).trim();
     if (!remainder) return "";
-    return remainder.replace(/^[|l:-]+/i, "").trim();
+    const name = remainder.replace(/^[|l:-]+/i, "").trim();
+    // Only what could be a character's name: one word of letters and
+    // digits. A browser tab titled "AION2 TIMERS — Dashboard ... - Google
+    // Chrome" became a character before 2.1.10's program check (Roster).
+    return /^[\p{L}\p{N}]{1,20}$/u.test(name) ? name : "";
   }
 
   checkAion2WindowTitle() {
@@ -1854,7 +1922,7 @@ class DpsApp {
       : null;
 
     const mapObj = payload?.map && typeof payload.map === "object" ? payload.map : {};
-    const rows = this.buildRowsFromMapObject(mapObj, localPlayerId);
+    const rows = this.buildRowsFromMapObject(mapObj, localPlayerId, targetId);
 
     const battleTimeMsRaw = payload?.battleTime;
     const battleTimeMs = Number.isFinite(Number(battleTimeMsRaw)) ? Number(battleTimeMsRaw) : null;
@@ -1900,7 +1968,7 @@ class DpsApp {
   // id even before it has a name: matching by name alone left an unnamed
   // "#id" row of yours unmarked, so it was neither pinned nor kept past the
   // player limit, and you dropped off a busy meter.
-  buildRowsFromMapObject(mapObj, localPlayerId = null) {
+  buildRowsFromMapObject(mapObj, localPlayerId = null, fightKey = 0) {
     const rows = [];
     const localId = Number(localPlayerId);
     const hasLocalId = Number.isFinite(localId) && localId > 0;
@@ -1978,7 +2046,26 @@ class DpsApp {
         // A party member who runs A2Tools too (party_presence.rs).
         usesA2tools: !!(isObj && value.usesA2tools),
         deaths: isObj ? Math.max(0, Number(value.deaths) || 0) : 0,
+        parse: isObj && value.parse ? value.parse : null,
       });
+    }
+    // Parses show on a boss with pools: a number or a dash on each row then,
+    // nothing on any other fight (meter.js).
+    const parseAny = !!this.showParse && !!window.a2Build?.parse && rows.some((r) => r.parse);
+    // Their entrance (meter.js): lowest percentile first, rising, the
+    // highest last and bigger; once per fight (its target).
+    const ranked = parseAny
+      ? rows.filter((r) => !r.isOthers && Number.isFinite(Number(r.parse?.pct)) && r.parse.pct !== null)
+        .sort((a, b) => a.parse.pct - b.parse.pct || (Number(a.dps) || 0) - (Number(b.dps) || 0))
+      : [];
+    const top = ranked.reduce((best, r) => (!best || r.parse.pct > best.parse.pct ? r : best), null);
+    for (const r of rows) {
+      r.parseAny = parseAny;
+      r.parseFight = String(fightKey || "");
+      r.parseOrder = Math.max(0, ranked.indexOf(r));
+      r.parseCount = ranked.length;
+      r.parseTop = r === top;
+      r.parseAnim = this.parseAnim !== false;
     }
 
     const dedupedByName = new Map();
@@ -3578,6 +3665,14 @@ class DpsApp {
         this.roundDps = !!event.target?.checked;
         this.safeSetSetting(this.storageKeys.roundDps, String(this.roundDps));
         this.renderCurrentRows();
+      });
+    }
+    this.parseAnimCheckbox = document.querySelector(".parseAnimCheckbox");
+    if (this.parseAnimCheckbox) {
+      this.parseAnimCheckbox.checked = this.parseAnim;
+      this.parseAnimCheckbox.addEventListener("change", (event) => {
+        this.parseAnim = !!event.target?.checked;
+        this.safeSetSetting(this.storageKeys.parseAnim, String(this.parseAnim));
       });
     }
     this.showDpsSuffixCheckbox = document.querySelector(".showDpsSuffixCheckbox");
@@ -6418,6 +6513,20 @@ class DpsApp {
         this.renderMetricMenu();
         return;
       }
+      if (mode === "parse") {
+        this.showParse = !this.showParse;
+        this.safeSetStorage(this.storageKeys.showParse, String(this.showParse));
+        this.renderMetricMenu();
+        this.renderCurrentRows();
+        return;
+      }
+      if (mode === "rank") {
+        this.showRank = !this.showRank;
+        this.safeSetStorage(this.storageKeys.showRank, String(this.showRank));
+        document.body.classList.toggle("noRank", !this.showRank);
+        this.renderMetricMenu();
+        return;
+      }
       if (mode === "deaths") {
         this.showDeaths = !this.showDeaths;
         this.safeSetStorage(this.storageKeys.showDeaths, String(this.showDeaths));
@@ -6743,7 +6852,19 @@ class DpsApp {
     const deaths = item("deaths", t("header.display.names.deaths", "Death count"), this.showDeaths === true, {
       sortable: false,
     });
-    menu.append(cp, gs, deaths);
+    const rank = item("rank", t("header.display.names.rank", "Rank numbers"), this.showRank !== false, {
+      sortable: false,
+    });
+    rank.title = t("header.display.rankTip", "Each row's place in the current sort, before the class icon");
+    menu.append(rank, cp, gs, deaths);
+    // Parse: only in a build that ranks (build_features).
+    if (window.a2Build?.parse) {
+      const parse = item("parse", t("header.display.names.parse", "DPS percentile"), this.showParse === true, {
+        sortable: false,
+      });
+      parse.title = t("header.display.parseTip", "Where each player's DPS ranks, 0 to 100, among the logs on a2tools.app for this boss and class");
+      menu.appendChild(parse);
+    }
     const colours = item("statColours", t("header.display.names.statColours", "Stat colours"), this.statColours !== false, {
       sortable: false,
     });
@@ -6825,7 +6946,10 @@ class DpsApp {
     }
   }
 
-  formatAbbreviatedNumber(value) {
+  // `fixed`: always two decimals ("1.20m", "3.00m"), so a figure that keeps
+  // changing keeps its length (the meter's readout); otherwise trailing
+  // zeros go ("1.2m", "3m").
+  formatAbbreviatedNumber(value, { fixed = false } = {}) {
     const n = Number(value);
     if (!Number.isFinite(n)) return "-";
     const abs = Math.abs(n);
@@ -6838,8 +6962,7 @@ class DpsApp {
     for (const unit of units) {
       if (abs >= unit.value) {
         const scaled = (n / unit.value).toFixed(2);
-        const trimmed = scaled.replace(/\.?0+$/, "");
-        return `${trimmed}${unit.suffix}`;
+        return `${fixed ? scaled : scaled.replace(/\.?0+$/, "")}${unit.suffix}`;
       }
     }
     return this.dpsFormatter.format(n);
@@ -7201,12 +7324,12 @@ class DpsApp {
       const totalDamage = Number(row?.totalDamage) || 0;
       return {
         value: totalDamage,
-        text: this.formatAbbreviatedNumber(totalDamage),
+        text: this.formatAbbreviatedNumber(totalDamage, { fixed: true }),
       };
     }
     if (mode === "damageReceived") {
       const received = Number(row?.damageReceived) || 0;
-      return { value: received, text: this.formatAbbreviatedNumber(received) };
+      return { value: received, text: this.formatAbbreviatedNumber(received, { fixed: true }) };
     }
     if (mode === "hps") {
       const hps = Number(row?.hps) || 0;
@@ -7214,7 +7337,7 @@ class DpsApp {
     }
     if (mode === "totalHeal") {
       const healAmount = Number(row?.healAmount) || 0;
-      return { value: healAmount, text: this.formatAbbreviatedNumber(healAmount) };
+      return { value: healAmount, text: this.formatAbbreviatedNumber(healAmount, { fixed: true }) };
     }
     if (mode === "stagger") {
       // Gauge points, small whole numbers (a Story boss's gauge is 40).
@@ -8561,6 +8684,8 @@ class DpsApp {
         dpsBold: this.mainPlayerDpsBold !== false,
         statColours: this.statColours !== false,
         deaths: !!this.showDeaths,
+        rank: this.showRank !== false,
+        parse: !!this.showParse && !!window.a2Build?.parse,
         bossStagger: !!this.showBossStagger,
         total: this.showTotalDps !== false,
         roundDps: this.roundDps !== false,
