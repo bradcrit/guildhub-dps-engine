@@ -21,6 +21,7 @@ use crate::entity::damage_packet::ParsedDamagePacket;
 use crate::entity::job_class::JobClass;
 use crate::entity::special_damage::SpecialDamage;
 use crate::entity::summon_resolver;
+use crate::combat::fight_track::moved_id;
 
 /// Entities whose resources are kept (`note_resources`): the monsters in
 /// sight send their HP that way too.
@@ -1187,6 +1188,11 @@ struct Inner {
     /// such a name onto a different id. Lives parallel to `nickname_storage`:
     /// survives a combat flush, cleared by `reset_nicknames`, evicted alongside.
     authoritative_name_ids: HashSet<i32>,
+    /// A character the game named again under a new id (name eviction,
+    /// same character): old id → (new id, when). What was logged under the
+    /// old id until then is theirs — a saved fight's track, buffs and stagger
+    /// hits go by the id its rows have (`fight_track::moved_id`).
+    same_character_moves: HashMap<i32, (i32, i64)>,
     confirmed_summon_ids: HashSet<i32>,
     /// Ids that spawned via a `40/41 36` mob/summon spawn (as opposed to a
     /// `44/45 36` player spawn). A real player never spawns this way, so an
@@ -1593,6 +1599,7 @@ impl DataStorage {
                 mob_current_hp: HashMap::new(),
                 known_player_ids: HashSet::new(),
                 authoritative_name_ids: HashSet::new(),
+                same_character_moves: HashMap::new(),
                 confirmed_summon_ids: HashSet::new(),
                 summon_spawn_ids: HashSet::new(),
                 low_id_entities: HashSet::new(),
@@ -2493,9 +2500,15 @@ impl DataStorage {
     /// owner of its summon chain, so a spirit's buff is its summoner's.
     pub fn fight_abnormal_tracks(&self, start_ms: i64, end_ms: i64, entities: &HashSet<i32>) -> Vec<abnormal::Track> {
         let links = self.get_summon_data();
+        let moves = self.same_character_moves();
         let instances: Vec<abnormal::Instance> = self
             .abnormal_instances(start_ms, end_ms)
             .into_iter()
+            .map(|mut i| {
+                i.entity = moved_id(&moves, i.entity, i.start_ms);
+                i.caster = moved_id(&moves, i.caster, i.start_ms);
+                i
+            })
             .filter(|i| {
                 entities.is_empty()
                     || entities.contains(&i.entity)
@@ -2625,12 +2638,19 @@ impl DataStorage {
         let max_hp_of = |id: i32| {
             self.resources.lock().get(&id).and_then(|r| r.wide(resources::HP)).map_or(0, |g| i32::try_from(g.max).unwrap_or(i32::MAX))
         };
-        crate::combat::fight_track::for_fight(&self.track.lock(), start_ms, end_ms, me, actors, &bosses, code_of, max_hp_of)
+        let moves = self.same_character_moves();
+        crate::combat::fight_track::for_fight(&self.track.lock(), start_ms, end_ms, me, actors, &bosses, &moves, code_of, max_hp_of)
+    }
+
+    /// Ids a character left for a new one (`same_character_moves`).
+    pub fn same_character_moves(&self) -> HashMap<i32, (i32, i64)> {
+        self.inner.read().same_character_moves.clone()
     }
 
     pub fn fight_stagger(&self, start_ms: i64, end_ms: i64) -> Vec<StaggerWindow> {
         let windows = self.stagger.lock().windows_between(start_ms, end_ms);
         let inner = self.inner.read();
+        let moves = &inner.same_character_moves;
         windows
             .into_iter()
             .map(|w| StaggerWindow {
@@ -2648,7 +2668,7 @@ impl DataStorage {
                     .iter()
                     .map(|h| StaggerHit {
                         t: h.ms - start_ms,
-                        actor: summon_resolver::resolve(h.actor, &inner.summon_storage),
+                        actor: summon_resolver::resolve(moved_id(moves, h.actor, h.ms), &inner.summon_storage),
                         skill: h.skill,
                         value: h.value,
                         ambiguous: h.ambiguous,
@@ -6415,6 +6435,8 @@ fn shop_limits_of(inner: &Inner, now: i64) -> std::collections::BTreeMap<u32, (u
         .collect()
 }
 
+/// A character's old id is kept for this long after they come back under a new one.
+const MOVES_KEPT_MS: i64 = 60 * 60 * 1000;
 const DAY_MS: i64 = 24 * 60 * 60 * 1000;
 const WEEK_MS: i64 = 7 * DAY_MS;
 /// Your entity id, when the game stated it: a self record, the `4A 36`
@@ -6634,6 +6656,14 @@ fn append_nickname_inner_with_force(inner: &mut Inner, uid: i32, nickname: &str,
         inner.authoritative_name_ids.remove(&old_id);
         inner.pending_nicknames.remove(&old_id);
         if same_character {
+            // The end of a run (2026-12-07, Shattered Arkanis): the game named
+            // you again under a new id after the last boss fell, the fight was
+            // saved once more with your rows on that id — and its replay had
+            // no you, your spots all under the old one.
+            let at = now_ms();
+            inner.same_character_moves.retain(|_, &mut (_, t)| at - t <= MOVES_KEPT_MS);
+            inner.same_character_moves.remove(&uid);
+            inner.same_character_moves.insert(old_id, (uid, at));
             for owner in inner.summon_storage.values_mut() {
                 if *owner == old_id {
                     *owner = uid;
@@ -7022,6 +7052,41 @@ mod tests {
         let track = storage.fight_track(30_000, 32_000, 50, 777, &[14159, 2001]).unwrap();
         let kinds: Vec<(&str, i32)> = track.ents.iter().map(|e| (e.kind.as_str(), e.id)).collect();
         assert_eq!(kinds, vec![("you", 14159), ("player", 2001), ("boss", 50)]);
+        crate::clock::set_override(None);
+    }
+
+    #[test]
+    fn named_again_under_a_new_id_after_the_last_boss_keeps_you_in_its_replay() {
+        // Shattered Arkanis, 2026-12-07: you fought Talisra as 13138; after
+        // she fell the game named you again as 7176 and the fight, saved once
+        // more, had your rows on 7176 — and no you in its replay.
+        let storage = DataStorage::new();
+        let spot = |x: f32| Position { x, y: 0.0, z: 0.0 };
+        storage.set_local_character_name(Some("Bradcrit".into()));
+        storage.append_nickname_authoritative(13138, "Bradcrit");
+        storage.append_nickname_authoritative(8284, "Mate");
+        storage.append_mob(50, 777);
+        for t in [10_000, 11_000, 12_000] {
+            crate::clock::set_override(Some(t));
+            storage.note_spotted(Spotted::You(spot(1_000.0)));
+            storage.note_spotted(Spotted::Entity(8284, spot(1_100.0)));
+            storage.note_spotted(Spotted::Entity(50, spot(1_200.0)));
+            storage.note_party_hp(13138, 900, 1000);
+            storage.note_heading(13138, 90.0);
+        }
+        crate::clock::set_override(Some(13_000));
+        storage.append_nickname_authoritative(7176, "Bradcrit");
+        assert_eq!(storage.local_player_id(), Some(7176));
+        let track = storage.fight_track(10_000, 12_000, 50, 777, &[7176, 8284]).unwrap();
+        let kinds: Vec<(&str, i32)> = track.ents.iter().map(|e| (e.kind.as_str(), e.id)).collect();
+        assert_eq!(kinds, vec![("you", 7176), ("player", 8284), ("boss", 50)]);
+        assert!(track.hp.contains_key(&7176) && track.hdg.contains_key(&7176));
+        // What 13138 is after the move is someone else's: not yours.
+        crate::clock::set_override(Some(20_000));
+        storage.note_spotted(Spotted::Entity(13138, spot(1_150.0)));
+        storage.note_spotted(Spotted::Entity(50, spot(1_200.0)));
+        let later = storage.fight_track(19_000, 20_000, 50, 777, &[7176, 8284]).unwrap();
+        assert!(later.ents.iter().all(|e| e.id != 7176));
         crate::clock::set_override(None);
     }
 

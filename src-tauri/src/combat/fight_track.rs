@@ -74,6 +74,19 @@ const MAX_SAVED_CASTS: usize = 6_000;
 pub const LEAD_MS: i64 = 5_000;
 pub const TAIL_MS: i64 = 3_000;
 
+/// `id` as it is named now: a character who came back under a new id
+/// (`moves`: old id → (new id, when), `DataStorage::same_character_moves`)
+/// is their new one for what was logged under the old one until then.
+pub fn moved_id(moves: &HashMap<i32, (i32, i64)>, mut id: i32, at: i64) -> i32 {
+    for _ in 0..8 {
+        match moves.get(&id) {
+            Some(&(new, when)) if at <= when && new != id => id = new,
+            _ => break,
+        }
+    }
+    id
+}
+
 /// What an entity was when its spot was logged.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Kind {
@@ -330,8 +343,9 @@ fn near(a: &Position, b: &Position) -> bool {
 /// The track of a fight from `start` to `end` (first and last hit, unix ms).
 ///
 /// `me`: your id then; `actors`: the fight's players; `bosses`: the target
-/// and any other boss. Players who weren't in the fight are left out; mobs
-/// and NPCs only near the boss.
+/// and any other boss; `moves`: ids characters left for new ones (`moved_id`),
+/// what they logged under the old one is the new one's. Players who weren't
+/// in the fight are left out; mobs and NPCs only near the boss.
 #[allow(clippy::too_many_arguments)]
 pub fn for_fight(
     log: &TrackLog,
@@ -340,17 +354,18 @@ pub fn for_fight(
     me: Option<i32>,
     actors: &[i32],
     bosses: &[i32],
+    moves: &HashMap<i32, (i32, i64)>,
     code_of: impl Fn(i32) -> i32,
     max_hp_of: impl Fn(i32) -> i32,
 ) -> Option<FightTrack> {
     let (from, to) = (start - LEAD_MS, end + TAIL_MS);
     let mut raw: HashMap<i32, Vec<(i64, Position, bool)>> = HashMap::new();
     for p in log.points.iter().filter(|p| p.at >= from && p.at <= to) {
-        let id = if p.id == SELF_KEY { me.unwrap_or(SELF_KEY) } else { p.id };
+        let id = if p.id == SELF_KEY { me.unwrap_or(SELF_KEY) } else { moved_id(moves, p.id, p.at) };
         raw.entry(id).or_default().push((p.at, p.pos, p.exact));
     }
     let by_id: HashMap<i32, Vec<(i64, Position)>> = raw.into_iter().map(|(id, v)| (id, clean(v))).collect();
-    let casters: std::collections::HashSet<i32> = log.casts.iter().filter(|c| c.at >= from && c.at <= to).map(|c| c.caster).collect();
+    let casters: std::collections::HashSet<i32> = log.casts.iter().filter(|c| c.at >= from && c.at <= to).map(|c| moved_id(moves, c.caster, c.at)).collect();
     let anchor = bosses
         .iter()
         .find_map(|b| by_id.get(b).and_then(|v| centre(v)))
@@ -401,10 +416,11 @@ pub fn for_fight(
         }
     }
     // Helper NPCs that stand still and only cast: their spot is the cast's.
-    let casts: Vec<&Cast> = log
+    let casts: Vec<Cast> = log
         .casts
         .iter()
         .filter(|c| c.at >= from && c.at <= to)
+        .map(|c| Cast { caster: moved_id(moves, c.caster, c.at), target: moved_id(moves, c.target, c.at), ..*c })
         .filter(|c| !actors.contains(&c.caster) && Some(c.caster) != me && log.kind(c.caster).0 != Kind::Player)
         .filter(|c| near(&c.pos, &anchor))
         .take(MAX_SAVED_CASTS)
@@ -432,11 +448,11 @@ pub fn for_fight(
             c.aimed as u8
         ));
     }
-    let hp = hp_tracks(log, from, to, start, me, actors, max_hp_of);
+    let hp = hp_tracks(log, from, to, start, me, actors, moves, max_hp_of);
     // Headings of the entities kept.
     let kept: std::collections::HashSet<i32> = ents.iter().map(|e| e.id).collect();
     let mut hdg: std::collections::BTreeMap<i32, String> = std::collections::BTreeMap::new();
-    for &(at, id, deg) in log.headings.iter().filter(|h| h.0 >= from && h.0 <= to && kept.contains(&h.1)) {
+    for (at, id, deg) in log.headings.iter().map(|&(at, id, deg)| (at, moved_id(moves, id, at), deg)).filter(|h| h.0 >= from && h.0 <= to && kept.contains(&h.1)) {
         let text = hdg.entry(id).or_default();
         if !text.is_empty() {
             text.push(';');
@@ -446,9 +462,10 @@ pub fn for_fight(
     // Whom the NPCs hit: the fight's players, by monsters that aren't players.
     let players = |id: i32| actors.contains(&id) || Some(id) == me;
     let mut hits = String::new();
-    for &(at, monster, skill, player) in log
+    for (at, monster, skill, player) in log
         .npc_hits
         .iter()
+        .map(|&(at, monster, skill, player)| (at, moved_id(moves, monster, at), skill, moved_id(moves, player, at)))
         .filter(|h| h.0 >= from && h.0 <= to && players(h.3) && !players(h.1))
         .take(MAX_SAVED_HITS)
     {
@@ -461,6 +478,7 @@ pub fn for_fight(
 }
 
 /// The players' HP in the window, as thousandths of their max HP.
+#[allow(clippy::too_many_arguments)]
 fn hp_tracks(
     log: &TrackLog,
     from: i64,
@@ -468,12 +486,14 @@ fn hp_tracks(
     start: i64,
     me: Option<i32>,
     actors: &[i32],
+    moves: &HashMap<i32, (i32, i64)>,
     max_hp_of: impl Fn(i32) -> i32,
 ) -> std::collections::BTreeMap<i32, String> {
     let wanted = |id: i32| actors.contains(&id) || Some(id) == me;
     let mut by_id: HashMap<i32, Vec<(i64, i32, i32)>> = HashMap::new();
     let mut before: HashMap<i32, (i32, i32)> = HashMap::new();
     for &(at, id, hp, max) in &log.hp {
+        let id = moved_id(moves, id, at);
         if !wanted(id) || at > to {
             continue;
         }
@@ -546,7 +566,7 @@ mod tests {
         log.note_hp(11_000, 5, 450, 0);
         log.note_hp(11_500, 5, 450, 0);
         log.note_hp(12_000, 7, 0, 2_000);
-        let track = for_fight(&log, 10_500, 13_000, Some(5), &[5, 7], &[50], |_| 0, |_| 0).unwrap();
+        let track = for_fight(&log, 10_500, 13_000, Some(5), &[5, 7], &[50], &HashMap::new(), |_| 0, |_| 0).unwrap();
         assert_eq!(track.hp.get(&5).map(String::as_str), Some("-5000,900;500,450"));
         assert_eq!(track.hp.get(&7).map(String::as_str), Some("1500,0"));
         let kinds: Vec<(&str, i32)> = track.ents.iter().map(|e| (e.kind.as_str(), e.id)).collect();
