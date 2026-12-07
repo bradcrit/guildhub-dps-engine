@@ -2017,7 +2017,11 @@ impl DataStorage {
         } else {
             (Kind::Other, spawned.filter(|&(mid, _)| mid == id).map_or(0, |(_, code)| code))
         };
-        if !inner.dead_entity_ids.contains(&id) {
+        // A player's death is no end: they're revived and go on (their
+        // death is the replay's own, from the death log). Only a dead mob's
+        // spots stop — a player dropped here vanished from every later replay
+        // of the run (died before the last boss: not in its replay, 2026-12-07).
+        if kind == Kind::Player || !inner.dead_entity_ids.contains(&id) {
             self.track.lock().note(now_ms(), id, pos, kind, code, exact);
         }
         match spotted {
@@ -4536,6 +4540,7 @@ impl DataStorage {
                 inner.death_hits.pop_front();
             }
         } else if hp > 0 && before == Some(0) {
+            inner.dead_entity_ids.remove(&entity_id);
             let now = now_ms();
             if let Some(death) = inner.death_log.iter_mut().rev().find(|d| d.0 == entity_id && d.2.is_none()) {
                 death.2 = Some(now);
@@ -6989,6 +6994,34 @@ mod tests {
         storage.append_mob(5, 777);
         storage.note_spotted(Spotted::Entity(5, spot(1_500_000.0, 7_000.0)));
         assert_eq!(storage.mobs_in_sight(60_000).get(&777), Some(&(1, None)));
+        crate::clock::set_override(None);
+    }
+
+    #[test]
+    fn a_player_who_died_earlier_in_the_run_stays_in_the_replay() {
+        let storage = DataStorage::new();
+        let spot = |x: f32| Position { x, y: 0.0, z: 0.0 };
+        storage.set_local_player_id(Some(14159));
+        crate::clock::set_override(Some(1_000));
+        storage.note_spotted(Spotted::You(spot(0.0)));
+        storage.note_party_hp(2001, 500, 1000);
+        storage.note_spotted(Spotted::Entity(2001, spot(100.0)));
+        // Both die on trash (death flag 3), are revived and walk on to the boss.
+        storage.mark_entity_dead(14159);
+        storage.mark_entity_dead(2001);
+        storage.note_party_hp(2001, 0, 1000);
+        crate::clock::set_override(Some(20_000));
+        storage.note_party_hp(2001, 1000, 1000);
+        storage.append_mob(50, 777);
+        for t in [30_000, 31_000, 32_000] {
+            crate::clock::set_override(Some(t));
+            storage.note_spotted(Spotted::You(spot(1_000.0)));
+            storage.note_spotted(Spotted::Entity(2001, spot(1_100.0)));
+            storage.note_spotted(Spotted::Entity(50, spot(1_200.0)));
+        }
+        let track = storage.fight_track(30_000, 32_000, 50, 777, &[14159, 2001]).unwrap();
+        let kinds: Vec<(&str, i32)> = track.ents.iter().map(|e| (e.kind.as_str(), e.id)).collect();
+        assert_eq!(kinds, vec![("you", 14159), ("player", 2001), ("boss", 50)]);
         crate::clock::set_override(None);
     }
 
