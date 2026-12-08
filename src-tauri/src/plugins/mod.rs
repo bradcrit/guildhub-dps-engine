@@ -2573,7 +2573,10 @@ pub fn plugin_close(app: tauri::AppHandle, window: tauri::WebviewWindow, plugin:
 /// What a plugin window's host page needs to start: the manifest, the run's
 /// events so far (the page delivers those it has not yet), and the character
 /// (for `events:character`).
-#[tauri::command]
+// Off the main thread (async): at start ~12 hellos and ~55 storage reads
+// queued there behind the windows being made. Order doesn't matter for
+// these; storage writes stay in order (plugin_storage_set, sync).
+#[tauri::command(async)]
 pub fn plugin_hello(app: tauri::AppHandle, window: tauri::WebviewWindow, plugin: Option<String>, fresh: Option<bool>) -> Result<Value, String> {
     let id = window_plugin(&window, plugin.as_deref())?;
     tracing::debug!("Plugins: {id} starts (in {})", window.label());
@@ -2759,10 +2762,10 @@ pub fn tell_game_menu(app: &tauri::AppHandle, open: Option<bool>) {
     let data = serde_json::json!({ "open": open });
     broadcast(app, "gameMenu", data.clone());
     // A widget hears its own plugin's events only.
-    for (label, window) in app.webview_windows() {
+    for label in app.webview_windows().into_keys() {
         if let Some((id, _)) = widgets::parse_label(&label) {
             let event = serde_json::json!({ "plugin": id, "event": "gameMenu", "data": data });
-            let _ = window.emit("plugin-event", event);
+            let _ = app.emit_to(label.as_str(), "plugin-event", event);
         }
     }
 }
@@ -2775,10 +2778,14 @@ fn hp_event((hp, max): (i32, Option<i32>)) -> Value {
 
 /// Tell every open plugin window something every plugin may know, such as the
 /// meter's language when the user changes it.
+/// Sent to each plugin window by its label (`emit_to`): `window.emit` is a
+/// global emit in Tauri v2, so each plugin window's send reached every
+/// window, and every page handled each broadcast once per plugin window.
 pub fn broadcast(app: &tauri::AppHandle, event: &str, data: Value) {
-    for (label, window) in app.webview_windows() {
+    let payload = serde_json::json!({ "event": event, "data": data });
+    for label in app.webview_windows().into_keys() {
         if is_plugin_window(&label) {
-            let _ = window.emit("plugin-event", serde_json::json!({ "event": event, "data": data }));
+            let _ = app.emit_to(label.as_str(), "plugin-event", payload.clone());
         }
     }
 }
@@ -2908,7 +2915,10 @@ async fn feed_file(_app: &tauri::AppHandle, _feed: &'static str, _server: u32) -
     Err("this meter is built without network features".into())
 }
 
-#[tauri::command]
+// Off the main thread (async): at start ~12 hellos and ~55 storage reads
+// queued there behind the windows being made. Order doesn't matter for
+// these; storage writes stay in order (plugin_storage_set, sync).
+#[tauri::command(async)]
 pub fn plugin_storage_get(app: tauri::AppHandle, window: tauri::WebviewWindow, plugin: Option<String>, key: String) -> Result<Option<String>, String> {
     let id = window_plugin(&window, plugin.as_deref())?;
     require(&app, &id, "storage")?;
@@ -2962,7 +2972,10 @@ impl LogBudget {
 /// on), so a report says what a plugin saw, when it saw it: Event Timers'
 /// countdowns froze with nothing in the log to say why (#205). Any plugin
 /// may: it is its player's own log, sent only with their logs.
-#[tauri::command]
+// Off the main thread (async): at start ~12 hellos and ~55 storage reads
+// queued there behind the windows being made. Order doesn't matter for
+// these; storage writes stay in order (plugin_storage_set, sync).
+#[tauri::command(async)]
 pub fn plugin_log(window: tauri::WebviewWindow, plugin: Option<String>, message: String) -> Result<(), String> {
     static BUDGETS: std::sync::OnceLock<Mutex<HashMap<String, LogBudget>>> = std::sync::OnceLock::new();
     let id = window_plugin(&window, plugin.as_deref())?;
@@ -3158,7 +3171,19 @@ fn inline_page(html: &str, root: &Path, page_dir: &Path) -> (String, Vec<String>
                 // checkout) was refused, and no plugin ran (2026-10-28).
                 let code = code.replace("</script", "<\\/script").replace("\r\n", "\n").replace('\r', "\n");
                 hashes.push(base64(&sha2::Sha256::digest(code.as_bytes())));
-                out.push_str("<script>");
+                // A script kept as text (type="text/plain", data-clips: a
+                // plugin's built-in voice, run only once wanted) stays text:
+                // inlined as a running script, its megabytes were parsed at
+                // every start. Its hash is listed, so the page can run a
+                // copy of it later.
+                let inert = attribute(tag, "type").is_some_and(|t| t.eq_ignore_ascii_case("text/plain"));
+                if inert {
+                    let clips = attribute(tag, "data-clips").unwrap_or_default();
+                    let clips: String = clips.chars().filter(|c| c.is_ascii_alphanumeric() || *c == '_').collect();
+                    out.push_str(&format!("<script type=\"text/plain\" data-clips=\"{clips}\">"));
+                } else {
+                    out.push_str("<script>");
+                }
                 out.push_str(&code);
                 out.push_str("</script>");
                 rest = &rest[end + 1 + "</script>".len()..];
@@ -3513,6 +3538,16 @@ mod tests {
         let policy = inlined_policy("plugin", &hashes);
         assert!(policy.contains(&format!("script-src 'sha256-{}' 'sha256-{}';", hashes[0], hashes[1])), "{policy}");
         assert!(policy.contains("connect-src 'none'"));
+        // Kept as text (a built-in voice run only once wanted): inlined
+        // inert, its hash listed for the copy the page runs later.
+        std::fs::write(dir.join("plugin/voice.js"), "window.V={a:1};").unwrap();
+        let (page, hashes) = inline_page(
+            "<script type=\"text/plain\" data-clips=\"V-x\" src=\"voice.js\"></script>",
+            &root,
+            &root,
+        );
+        assert_eq!(page, "<script type=\"text/plain\" data-clips=\"Vx\">window.V={a:1};</script>");
+        assert_eq!(hashes.len(), 1);
         let _ = std::fs::remove_dir_all(&dir);
     }
 

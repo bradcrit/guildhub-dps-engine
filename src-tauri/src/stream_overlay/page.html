@@ -223,8 +223,8 @@
       '<div class="fillTrack"><div class="fill"></div></div><div class="content"><span class="rank"></span>' +
       '<div class="classIcon"><img class="classIconImg" alt="" style="visibility:hidden"></div><div class="name"></div>' +
       `<span class="supporterBadge" style="display:none" aria-hidden="true">${CROWN}</span>` +
-      '<span class="a2toolsBadge" style="display:none">A2</span><span class="deathCount" style="display:none"></span>' +
-      '<span class="rowSpacer"></span><span class="combatPower" style="display:none"></span>' +
+      '<span class="a2toolsBadge" style="display:none">A2</span><span class="combatPower" style="display:none"></span>' +
+      '<span class="deathCount" style="display:none"></span><span class="rowSpacer"></span>' +
       '<span class="parseBadge" style="display:none"></span><div class="dps"><p></p><p class="dpsExtra" style="display:none"></p>' +
       '<p class="dpsContribution"></p></div></div>';
     const q = (s) => row.querySelector(s);
@@ -409,8 +409,8 @@
     el.time.classList.add("isVisible");
     el.time.classList.toggle("state-fighting", now - lastTimeAt < 3000);
     el.time.classList.toggle("state-ended", now - lastTimeAt >= 3000);
-    // In combat while the timer moves: combat power hidden, crowns still
-    // (styles.css body.inCombat, as the meter).
+    // In combat while the timer moves: the supporter crowns rest (as the
+    // meter, core.js body.inCombat).
     document.body.classList.toggle("inCombat", now - lastTimeAt < 3000);
     setText(el.tick, formatTime(snap.timeMs));
     if (look.total !== false && rows.length > 1) {

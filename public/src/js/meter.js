@@ -4,15 +4,18 @@
 // 2,410"). Empty when the party roster never named the player: only your own
 // party's members are on it. Shared with details.js, which loads after this
 // file.
+// One formatter, made once: toLocaleString() made a new one on every call,
+// for every row on every update (a profile's busiest formatting, 2026-12-08).
+const statNumber = new Intl.NumberFormat();
 const partyStatText = (row, stat) => {
   if (stat === "off") return "";
   const gearScore = Number(row?.gearScore) || 0;
-  const gearScoreText = gearScore > 0 ? gearScore.toLocaleString() : "";
+  const gearScoreText = gearScore > 0 ? statNumber.format(gearScore) : "";
   if (stat === "gearScore") return gearScoreText;
   const combatPower = Number(row?.combatPower) || 0;
   const thousands = Math.round(combatPower / 1000);
   const combatPowerText =
-    combatPower <= 0 ? "" : thousands > 0 ? `${thousands.toLocaleString()}k` : combatPower.toLocaleString();
+    combatPower <= 0 ? "" : thousands > 0 ? `${statNumber.format(thousands)}k` : statNumber.format(combatPower);
   if (stat === "both") return [combatPowerText, gearScoreText].filter(Boolean).join(" · ");
   return combatPowerText;
 };
@@ -269,13 +272,14 @@ const createMeterUI = ({
     contentEl.appendChild(nameEl);
     contentEl.appendChild(supporterBadgeEl);
     contentEl.appendChild(a2toolsBadgeEl);
+    // Combat power / gear score beside the name, as part of it (not a column).
+    contentEl.appendChild(combatPowerEl);
     contentEl.appendChild(deathCountEl);
-    // The name and its marks on the left; then combat power and the parse as
-    // columns lined up down the list, against the readout.
+    // The name and its marks on the left; then the parse as a column lined up
+    // down the list, against the readout.
     const spacerEl = document.createElement("span");
     spacerEl.className = "rowSpacer";
     contentEl.appendChild(spacerEl);
-    contentEl.appendChild(combatPowerEl);
     contentEl.appendChild(parseEl);
     contentEl.appendChild(dpsContainer);
     rowEl.appendChild(fillTrackEl);
