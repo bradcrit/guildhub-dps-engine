@@ -127,6 +127,10 @@
     "name": "Vakron Sky Island",
     "difficulty": "normal"
   },
+  "600081": {
+    "name": "Abyssal Forge: Ludra",
+    "difficulty": "exploration"
+  },
   "600082": {
     "name": "Abyssal Forge: Ludra",
     "difficulty": "normal"
