@@ -38,6 +38,9 @@
 //! | `GET  /v1/fights`      | saved fights (`FightSummary[]`)                 |
 //! | `GET  /v1/fights/<id>` | one saved fight (`FightRecord`)                 |
 //! | `POST /v1/reset`       | save the open fights, then clear the meter      |
+//! | `POST /v1/capture?bosses=<codes>&dungeons=<ids>` | GuildHub's mechanic research: keep the allow-listed combat frames in those dungeons and write a capture when a fight with one of those bosses is saved (`capture::mech_capture`); no bosses: stop and forget the frames |
+//! | `GET  /v1/capture`     | `{"armed","live","frames"}`                     |
+//! | `GET  /v1/captures/<fight id>` | a written capture (`.txt.gz`); `DELETE` removes it |
 //! | `POST /v1/config?mode=<id>&window=<ms>&trainReset=<ms>` | which targets the meter follows (`TargetSelectionMode` ids), the all-targets window, the Train pause that ends a dummy fight (`TRAIN_PAUSE_MS`, 0: off) |
 //! | `POST /v1/character?name=<name>` | the character played, as the parent read it off the game's screen just now |
 //!
@@ -48,6 +51,10 @@
 //! the game's ping, null without a game connection) on
 //! every change, at most each second, and once on connecting: the connection
 //! read from the TCP headers (`capture::net_health`);
+//! `capture` (`{"fightId","boss","dungeon","killed","bytes"}`) when a
+//! mechanic research capture was written (again: a fight is saved every 30 s
+//! while it lasts) to `<data-dir>/mech-captures/<fight id>.txt.gz`.
+//!
 //! `fight` (`{"id","killed"}`) when a fight is written to
 //! history; `bossKill` (`{"npc","at","server"}`) when a field boss dies in the
 //! open world; `bossMap` (`{"server","map","seenAt","bosses":[{"npc","up","at"}]}`)
@@ -237,6 +244,7 @@ use a2tools_dps_meter_lib::capture::field_bosses::npc_of_map_id;
 use a2tools_dps_meter_lib::capture::game_lists::CURRENCIES;
 use a2tools_dps_meter_lib::capture::commendation::{self, Commendation};
 use a2tools_dps_meter_lib::capture::gather_round::{self, Gathered};
+use a2tools_dps_meter_lib::capture::mech_capture::{self, Recorder};
 use a2tools_dps_meter_lib::capture::own_loot::{Loot, LootReader};
 use a2tools_dps_meter_lib::capture::combat_port_detector::CombatPortDetector;
 use a2tools_dps_meter_lib::capture::pcap_capturer::PcapCapturer;
@@ -527,6 +535,32 @@ struct Engine {
     loot: Arc<Mutex<Vec<(i64, Loot)>>>,
     /// Gathering rounds read (`capture::gather_round`), waiting to be passed on: when read (unix ms), what.
     gathered: Arc<Mutex<Vec<(i64, Gathered)>>>,
+    /// GuildHub's mechanic research captures (`POST /v1/capture`).
+    mech: Arc<MechState>,
+    /// `<data-dir>/mech-captures`.
+    mech_dir: PathBuf,
+}
+
+/// The written captures kept on disk; the parent uploads and deletes them.
+const MECH_FILES_KEPT: usize = 20;
+
+#[derive(Default)]
+struct MechState {
+    /// Frames are kept: armed and in one of the asked-for dungeons (set on the SELF_RATE tick).
+    live: AtomicBool,
+    ask: Mutex<Option<MechAsk>>,
+    recorder: Mutex<Recorder>,
+}
+
+struct MechAsk {
+    bosses: HashSet<i32>,
+    /// Empty: any dungeon.
+    dungeons: HashSet<i32>,
+}
+
+/// `1,2,3` → the numbers, at most 200.
+fn id_list(value: Option<&str>) -> HashSet<i32> {
+    value.unwrap_or("").split(&[',', '+'][..]).filter_map(|v| v.trim().parse().ok()).filter(|&v: &i32| v > 0).take(200).collect()
 }
 
 /// What the `skills` event names skills and abnormals with: skill icons by
@@ -819,9 +853,68 @@ impl Engine {
                     // again every 30 s while it lasts.
                     let killed = self.storage.is_entity_dead(record.target_id);
                     let _ = self.events.send(("fight", serde_json::json!({ "id": record.id, "killed": killed }).to_string()));
+                    self.write_mech_capture(&record, killed);
                 }
                 Err(e) => tracing::warn!("Could not save fight {}: {e}", record.id),
             }
+        }
+    }
+
+    /// Keep frames only while armed and in an asked-for dungeon; leaving forgets them.
+    fn update_mech_live(&self) {
+        let dungeon = self.storage.current_dungeon_id();
+        let live = dungeon > 0
+            && self.mech.ask.lock().as_ref().is_some_and(|a| a.dungeons.is_empty() || a.dungeons.contains(&dungeon));
+        if self.mech.live.swap(live, Ordering::Relaxed) && !live {
+            self.mech.recorder.lock().clear();
+        }
+    }
+
+    /// A saved fight with an asked-for boss: its window to `mech-captures/`, and a `capture` event.
+    fn write_mech_capture(&self, record: &FightRecord, killed: bool) {
+        let asked = self.mech.ask.lock().as_ref().is_some_and(|a| a.bosses.contains(&record.mob_code));
+        if !asked || record.is_train || record.dungeon_id <= 0 || !is_plain_name(&record.id) {
+            return;
+        }
+        let lines = self.mech.recorder.lock().window(record.start_time_ms, record.start_time_ms + record.duration_ms);
+        if lines.len() < 50 {
+            return;
+        }
+        let header = mech_capture::Header {
+            fight_id: record.id.clone(),
+            boss_code: record.mob_code,
+            dungeon_id: record.dungeon_id,
+            start_ms: record.start_time_ms,
+            duration_ms: record.duration_ms,
+            killed,
+            local_actor_id: record.local_actor_id,
+            boss_id: record.target_id,
+        };
+        let Ok(gz) = mech_capture::gzip(&mech_capture::render(&header, &lines)) else { return };
+        let _ = std::fs::create_dir_all(&self.mech_dir);
+        if let Err(e) = std::fs::write(self.mech_dir.join(format!("{}.txt.gz", record.id)), &gz) {
+            tracing::warn!("Could not write the mechanic capture of {}: {e}", record.id);
+            return;
+        }
+        self.prune_mech_files();
+        let _ = self.events.send((
+            "capture",
+            serde_json::json!({ "fightId": record.id, "boss": record.mob_code, "dungeon": record.dungeon_id, "killed": killed, "bytes": gz.len() }).to_string(),
+        ));
+    }
+
+    /// Only the newest MECH_FILES_KEPT captures stay.
+    fn prune_mech_files(&self) {
+        let Ok(dir) = std::fs::read_dir(&self.mech_dir) else { return };
+        let mut files: Vec<_> = dir
+            .flatten()
+            .filter(|e| e.file_name().to_string_lossy().ends_with(".txt.gz"))
+            .filter_map(|e| Some((e.metadata().ok()?.modified().ok()?, e.path())))
+            .collect();
+        files.sort();
+        let extra = files.len().saturating_sub(MECH_FILES_KEPT);
+        for (_, path) in files.into_iter().take(extra) {
+            let _ = std::fs::remove_file(path);
         }
     }
 
@@ -1446,6 +1539,8 @@ async fn run(args: Args, token: String) -> std::process::ExitCode {
         pets: Arc::new(Mutex::new(Vec::new())),
         loot: Arc::new(Mutex::new(Vec::new())),
         gathered: Arc::new(Mutex::new(Vec::new())),
+        mech: Arc::new(MechState::default()),
+        mech_dir: args.data_dir.join("mech-captures"),
     });
 
     // The pet records and your loot, off every frame the parser reads.
@@ -1462,6 +1557,7 @@ async fn run(args: Args, token: String) -> std::process::ExitCode {
         let gathered = engine.gathered.clone();
         let loot_reader = Mutex::new(LootReader::new());
         let events = engine.events.clone();
+        let mech = engine.mech.clone();
         frame_tap::set(Some(Arc::new(move |packet: &[u8]| {
             // Not on the SELF_RATE tick: the overlay hides for the window's cursor within a second.
             if let Some(window) = commendation::read(packet) {
@@ -1485,6 +1581,9 @@ async fn run(args: Args, token: String) -> std::process::ExitCode {
                 return;
             }
             let at = len as usize;
+            if mech.live.load(Ordering::Relaxed) && mech_capture::allowed(packet, at) {
+                mech.recorder.lock().push(a2tools_dps_meter_lib::clock::now_ms(), packet);
+            }
             let Some(opcode) = packet.get(at..at + 2) else { return };
             if opcode == SHOP_OPCODE {
                 if let Some(data) = shop_event(&packet[at + 2..]) {
@@ -1682,6 +1781,7 @@ async fn run(args: Args, token: String) -> std::process::ExitCode {
                 interval.tick().await;
                 engine.apply_screen_name();
                 engine.remember_faction();
+                engine.update_mech_live();
                 let me = engine.self_json();
                 if **engine.me.borrow() != *me {
                     engine.me.send_replace(Arc::from(me));
@@ -2028,12 +2128,47 @@ async fn handle(mut stream: TcpStream, engine: Arc<Engine>) {
             engine.apply_screen_name();
             json(&mut stream, "{\"ok\":true}").await;
         }
+        ("POST", "/v1/capture") => {
+            let bosses = id_list(req.param("bosses"));
+            let dungeons = id_list(req.param("dungeons"));
+            *engine.mech.ask.lock() = (!bosses.is_empty()).then_some(MechAsk { bosses, dungeons });
+            engine.update_mech_live();
+            if engine.mech.ask.lock().is_none() {
+                engine.mech.recorder.lock().clear();
+            }
+            json(&mut stream, "{\"ok\":true}").await;
+        }
+        ("GET", "/v1/capture") => {
+            let body = serde_json::json!({
+                "armed": engine.mech.ask.lock().is_some(),
+                "live": engine.mech.live.load(Ordering::Relaxed),
+                "frames": engine.mech.recorder.lock().len(),
+            });
+            json(&mut stream, &body.to_string()).await;
+        }
+        (method @ ("GET" | "DELETE"), path) if path.starts_with("/v1/captures/") => {
+            let id = path["/v1/captures/".len()..].to_string();
+            if !is_plain_name(&id) {
+                respond(&mut stream, 400, "text/plain", b"bad fight id").await;
+                return;
+            }
+            let file = engine.mech_dir.join(format!("{id}.txt.gz"));
+            if method == "DELETE" {
+                let _ = std::fs::remove_file(&file);
+                json(&mut stream, "{\"ok\":true}").await;
+                return;
+            }
+            match std::fs::read(&file) {
+                Ok(bytes) => respond(&mut stream, 200, "application/gzip", &bytes).await,
+                Err(_) => respond(&mut stream, 404, "text/plain", b"no such capture").await,
+            }
+        }
         ("POST", "/v1/reset") => {
             let e = engine.clone();
             let _ = tokio::task::spawn_blocking(move || e.reset()).await;
             json(&mut stream, "{\"ok\":true}").await;
         }
-        (_, "/v1/status" | "/v1/dps" | "/v1/self" | "/v1/events" | "/v1/fights" | "/v1/reset" | "/v1/config" | "/v1/character") => {
+        (_, "/v1/status" | "/v1/dps" | "/v1/self" | "/v1/events" | "/v1/fights" | "/v1/reset" | "/v1/config" | "/v1/character" | "/v1/capture") => {
             respond(&mut stream, 405, "text/plain", b"method not allowed").await;
         }
         _ => respond(&mut stream, 404, "text/plain", b"not found").await,

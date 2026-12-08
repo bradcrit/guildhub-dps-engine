@@ -11,6 +11,7 @@ pub mod skills;
 pub mod rankings;
 pub mod flight_power;
 pub mod loot;
+pub mod mech_capture;
 pub mod inventory;
 pub mod gathering;
 pub mod loot_rolls;
