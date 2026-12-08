@@ -1413,6 +1413,10 @@ struct Inner {
     train_auto_reset_ms: i64,
     /// Your last direct hit on a training dummy (packet time), for it.
     train_last_hit_at: Option<i64>,
+    /// Train solo (the GuildHub engine): in Train mode a dummy's fight holds
+    /// only your own damage and your summons', with or without a time limit.
+    /// The others at the dummies showed in it and kept its time running.
+    train_solo: bool,
     /// On a training dummy, DoT ticks that landed after their actor's latest
     /// direct hit, keyed (target, actor). They are counted when that actor
     /// hits directly again; if the player has stopped attacking, they never
@@ -1681,6 +1685,7 @@ impl DataStorage {
                 train_limit_hit: false,
                 train_auto_reset_ms: 0,
                 train_last_hit_at: None,
+                train_solo: false,
                 held_dot_ticks: HashMap::new(),
                 has_boss_in_segment: false,
                 zone_reset_held: false,
@@ -4311,6 +4316,16 @@ impl DataStorage {
             inner.train_last_hit_at = Some(at);
         }
 
+        // Train solo: on a dummy, only your own hits (and your summons').
+        // Until the meter knows who you are, everyone's count.
+        if inner.train_mode && inner.train_solo && on_dummy {
+            if let Some(me) = inner.local_player_id.and_then(|id| i32::try_from(id).ok()) {
+                if me != resolved {
+                    return;
+                }
+            }
+        }
+
         // The Train time limit: on a dummy, only the player's own damage (and
         // their summons'), from their first direct hit, for train_limit_ms;
         // nothing after it until the refresh. Other players at the dummies
@@ -5095,6 +5110,22 @@ impl DataStorage {
         inner.train_last_hit_at = None;
     }
 
+    /// Train solo (see the field): on, a dummy's fight holds only your own damage.
+    pub fn set_train_solo(&self, on: bool) {
+        self.inner.write().train_solo = on;
+    }
+
+    /// In Train mode with the auto-reset on, once you have paused for its
+    /// length: your last direct hit on a dummy (packet time). The dummy fight
+    /// is over then — your next hit clears it — and goes to history before.
+    pub fn train_paused_since(&self) -> Option<i64> {
+        let inner = self.inner.read();
+        if !inner.train_mode || inner.train_auto_reset_ms <= 0 {
+            return None;
+        }
+        inner.train_last_hit_at.filter(|&last| now_ms() - last >= inner.train_auto_reset_ms)
+    }
+
     /// Whether the meter is in Train mode, the only one the time limit
     /// applies in. A change starts the limit again.
     pub fn set_train_mode(&self, on: bool) {
@@ -5105,7 +5136,8 @@ impl DataStorage {
             inner.train_limit_hit = false;
             // Into Train mode under a limit: the dummies' hits so far were
             // recorded for another mode, everyone's, and are no fight of yours.
-            if train_limit_active(&inner) {
+            // So are they under Train solo.
+            if train_limit_active(&inner) || (on && inner.train_solo) {
                 clear_dummy_fights(&mut inner);
                 self.damage_generation.fetch_add(1, Ordering::Relaxed);
             }
@@ -8249,6 +8281,36 @@ mod tests {
         s.set_train_auto_reset_ms(0);
         s.append_damage(hit(1454, 500, 52_000, 100, false));
         assert_eq!(total(&s), Some(200), "off");
+    }
+
+    #[test]
+    fn train_solo_keeps_only_your_hits_on_a_dummy_and_says_when_you_paused() {
+        let s = DataStorage::new();
+        s.register_training_dummy(500);
+        s.set_train_solo(true);
+        s.set_train_auto_reset_ms(10_000);
+        let total = |s: &DataStorage| s.get_combat_snapshot().get(&500).map(|t| t.total_damage);
+        // Not in Train mode: everyone's.
+        s.append_damage(hit(2000, 500, 0, 10, false));
+        assert_eq!(total(&s), Some(10));
+        s.set_train_mode(true);
+        assert!(s.get_combat_snapshot().get(&500).is_none(), "Train mode under solo starts clean");
+        // Before the meter knows who you are: everyone's.
+        s.append_damage(hit(2000, 500, 1_000, 10, false));
+        assert_eq!(total(&s), Some(10));
+        s.set_local_player_id(Some(1454));
+        s.append_damage(hit(1454, 500, 2_000, 100, false));
+        s.append_damage(hit(2000, 500, 3_000, 10, false));
+        s.append_damage(hit(1454, 600, 3_000, 100, false));
+        assert_eq!(total(&s), Some(110), "the other player's hit left out");
+        assert_eq!(s.get_combat_snapshot().get(&600).map(|t| t.total_damage), Some(100), "not a dummy: counted");
+        crate::clock::set_override(Some(11_999));
+        assert_eq!(s.train_paused_since(), None);
+        crate::clock::set_override(Some(12_000));
+        assert_eq!(s.train_paused_since(), Some(2_000), "10 s after your last hit");
+        s.set_train_mode(false);
+        assert_eq!(s.train_paused_since(), None, "only in Train mode");
+        crate::clock::set_override(None);
     }
 
     #[test]

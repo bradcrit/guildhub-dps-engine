@@ -38,7 +38,7 @@
 //! | `GET  /v1/fights`      | saved fights (`FightSummary[]`)                 |
 //! | `GET  /v1/fights/<id>` | one saved fight (`FightRecord`)                 |
 //! | `POST /v1/reset`       | save the open fights, then clear the meter      |
-//! | `POST /v1/config?mode=<id>&window=<ms>` | which targets the meter follows (`TargetSelectionMode` ids) and the all-targets window |
+//! | `POST /v1/config?mode=<id>&window=<ms>&trainReset=<ms>` | which targets the meter follows (`TargetSelectionMode` ids), the all-targets window, the Train pause that ends a dummy fight (`TRAIN_PAUSE_MS`, 0: off) |
 //! | `POST /v1/character?name=<name>` | the character played, as the parent read it off the game's screen just now |
 //!
 //! Events: `dps` (the view, each `map` entry with its player's home `server`,
@@ -261,6 +261,10 @@ const VERSION: &str = env!("CARGO_PKG_VERSION");
 const DPS_RATE: Duration = Duration::from_millis(200);
 /// How often open boss fights are written to history (as upstream does).
 const SAVE_EVERY: Duration = Duration::from_secs(30);
+/// Train mode: this long without a direct hit of yours on a dummy ends the
+/// fight (saved then); your next hit starts a new one. The history's own
+/// "ended" mark is 10 s too. `/v1/config?trainReset=<ms>` changes it, 0: off.
+const TRAIN_PAUSE_MS: i64 = 10_000;
 /// How often your character, Odyle energy and field boss kills are looked at.
 const SELF_RATE: Duration = Duration::from_secs(1);
 /// `npcs`: the mobs' spots to the nearest this many metres.
@@ -1357,6 +1361,9 @@ async fn run(args: Args, token: String) -> std::process::ExitCode {
     let npcs = Arc::new(npcs);
 
     let storage = Arc::new(DataStorage::new());
+    // Training is yours alone, one fight per round of hits (TRAIN_PAUSE_MS).
+    storage.set_train_solo(true);
+    storage.set_train_auto_reset_ms(TRAIN_PAUSE_MS);
     if let Some(text) = &abnormals {
         storage.set_abnormal_stack_limits(a2tools_dps_meter_lib::capture::abnormal::stack_limits(&text));
     }
@@ -1781,6 +1788,26 @@ async fn run(args: Args, token: String) -> std::process::ExitCode {
         });
     }
 
+    // Train mode: a dummy fight goes to history once you've paused for the
+    // auto-reset's length — your next hit clears it, and the 30-second save
+    // above could come too late.
+    {
+        let engine = engine.clone();
+        tokio::spawn(async move {
+            let mut saved_for: Option<i64> = None;
+            loop {
+                tokio::time::sleep(SELF_RATE).await;
+                let Some(last) = engine.storage.train_paused_since() else { continue };
+                if saved_for == Some(last) {
+                    continue;
+                }
+                saved_for = Some(last);
+                let engine = engine.clone();
+                let _ = tokio::task::spawn_blocking(move || engine.save_all_fights()).await;
+            }
+        });
+    }
+
     let listener = match TcpListener::bind(("127.0.0.1", 0)).await {
         Ok(l) => l,
         Err(e) => {
@@ -1981,6 +2008,9 @@ async fn handle(mut stream: TcpStream, engine: Arc<Engine>) {
         ("POST", "/v1/config") => {
             let mode = req.param("mode").map(str::to_string);
             let window = req.param("window").and_then(|w| w.parse::<i64>().ok());
+            if let Some(ms) = req.param("trainReset").and_then(|w| w.parse::<i64>().ok()).filter(|ms| (0..=600_000).contains(ms)) {
+                engine.storage.set_train_auto_reset_ms(ms);
+            }
             {
                 let mut calc = engine.calculator.lock();
                 if let Some(mode) = &mode {
