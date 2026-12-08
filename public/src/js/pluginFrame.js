@@ -17,6 +17,10 @@
     let frame = null;
     let manifest = null;
     let ready = false;
+    // Never ready: most likely a script error at start (see pluginWidget.js).
+    setTimeout(() => {
+      if (!ready) call("plugin_log", { message: "its page has not called a2.ready() 15 s after opening (a script error at start?)" }).catch(() => {});
+    }, 15000);
     let compact = !!folded;
     const queue = [];
     // The dock names the plugin each call is for; a plugin's own window is
@@ -122,6 +126,8 @@
       // A line in the meter's debug log (meter 2.1.18): cut and rate-limited
       // by the meter (plugins::plugin_log).
       log: ([message]) => call("plugin_log", { message: String(message).slice(0, 1000) }),
+      // The page answering the meter's clock, for its watchdog (2.1.20).
+      alive: () => call("plugin_alive", {}),
       "window.show": () => {
         if (!allowed("window")) throw new Error('the plugin lacks the "window" permission');
         return call("plugin_window", { visible: true });

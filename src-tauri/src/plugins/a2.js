@@ -334,6 +334,7 @@
   let clockOffset = 0;
   const pending = new Map();
   let seq = 0;
+  let seconds = 0;
   const call = (name, args) =>
     new Promise((resolve, reject) => {
       const id = ++seq;
@@ -354,14 +355,34 @@
     if (msg.event) {
       if (msg.event === "theme") setTheme(msg.data);
       if (msg.event === "clock") clockOffset = Number(msg.data?.offset) || 0;
+      // The page still runs: told to the meter's watchdog every 5th
+      // "second" (meter 2.1.20 on; older meters refuse it, unheard).
+      if (msg.event === "second" && ++seconds % 5 === 0) call("alive", []).catch(() => {});
       for (const fn of handlers[msg.event] || []) {
         try {
           fn(msg.data, { character: msg.character ?? null, at: msg.at ?? null });
         } catch (e) {
           console.error(e);
+          reportError(`in its a2.on("${msg.event}") handler: ${e?.message || e}`);
         }
       }
     }
+  });
+  // Errors on the page into the meter's debug log (meter 2.1.20 on; a2.log's
+  // limit applies), so a plugin broken on one player's PC shows in their log
+  // report: a widget script that threw at start stayed silent (Boss
+  // Telegraph 0.2.3's box stuck on its sample, 2026-12-09).
+  const reportError = (what) => {
+    call("log", [`page error: ${what}`.slice(0, 1000)]).catch(() => {});
+  };
+  window.addEventListener("error", (e) => {
+    const file = e.filename ? String(e.filename).split(/[/?#]/).filter(Boolean).pop() : "";
+    const where = file ? ` (${file}:${e.lineno}:${e.colno})` : "";
+    reportError(`${e.message || e.error || "error"}${where}`);
+  });
+  window.addEventListener("unhandledrejection", (e) => {
+    const r = e.reason;
+    reportError(`unhandled rejection: ${(r && (r.message || r)) || "?"}`);
   });
   window.a2 = Object.freeze({
     on(event, fn) {
