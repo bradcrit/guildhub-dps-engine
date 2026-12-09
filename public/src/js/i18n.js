@@ -2,7 +2,7 @@ const createI18n = ({
   defaultLanguage = "en",
   storageKey = "dpsMeter.language",
   supportedLanguages = [
-    "en", "de", "es", "fr", "ja", "ko", "pt", "ru", "zh-Hant", "zh-Hans",
+    "en", "de", "es", "fr", "ja", "ko", "pt", "ru", "tr", "zh-Hant", "zh-Hans",
   ],
 } = {}) => {
   let currentLanguage = defaultLanguage;
@@ -352,17 +352,80 @@ const createI18n = ({
   // are Exploration, Conquest Normal and Conquest Hard; a dungeon with nine
   // ids (Deus Research Base, Shattered Arkanis) has levels instead; the older
   // dungeons' fourth id is not named yet.
+  // The numbered tier the NPC table gives an instance's bosses ("Stage 1",
+  // "1단계": Transcendence; a number in every language), when they all
+  // agree; built once per language. Unnumbered tiers (Conquest [Normal],
+  // Exploration, Ordeal) are what the dungeon table already says.
+  //
+  // The stage is the tier's place among the instance's (by its name across
+  // ids: Shattered Arkanis is 60006x and 610062), not the table's number:
+  // the game lists Deus Research Base and Shattered Arkanis as Stages 1-4,
+  // which the table numbers 1, 3, 6, 9 (the internal name suffix,
+  // DeusCenter_G_06). Where it numbers them 1-4 already, nothing changes. The number in the table's own wording is replaced, so
+  // "Stage 9" reads "Stage 4", "9단계" "4단계".
+  let dungeonTiers = null;
+  let dungeonTiersFrom = null;
+  const npcTierOfDungeon = (dungeonId) => {
+    if (dungeonTiersFrom !== npcStrings || !dungeonTiers?.names) {
+      dungeonTiersFrom = npcStrings;
+      const found = new Map();
+      for (const value of Object.values(npcStrings || {})) {
+        if (!value || typeof value !== "object" || !value.tier || !value.dungeonId || !/\d/.test(String(value.tier))) continue;
+        const key = Number(value.dungeonId);
+        if (!found.has(key)) found.set(key, new Set());
+        found.get(key).add(String(value.tier));
+      }
+      const single = new Map([...found].filter(([, tiers]) => tiers.size === 1).map(([key, tiers]) => [key, [...tiers][0]]));
+      // Each instance's stage numbers, in order.
+      const nameOf = (id) => dungeonStrings?.[String(id)]?.name || `#${id - (id % 10)}`;
+      const numbers = new Map();
+      for (const [id, tier] of single) {
+        const name = nameOf(id);
+        if (!numbers.has(name)) numbers.set(name, new Set());
+        numbers.get(name).add(Number(tier.match(/\d+/)[0]));
+      }
+      const order = new Map([...numbers].map(([name, set]) => [name, [...set].sort((a, b) => a - b)]));
+      // Only where the table's numbers pass 4 (no instance has more than four
+      // stages: Dungeon.json): Deus and Arkanis' 1/3/6/9. Elsewhere they are
+      // the stages already, and a stage missing from the table (Noiran's
+      // Hidden Legacy's 2) mustn't move the others down.
+      dungeonTiers = new Map([...single].map(([id, tier]) => {
+        const sorted = order.get(nameOf(id));
+        if (sorted[sorted.length - 1] <= 4) return [id, tier];
+        const rank = sorted.indexOf(Number(tier.match(/\d+/)[0])) + 1;
+        return [id, tier.replace(/\d+/, String(rank))];
+      }));
+      dungeonTiers.names = !!dungeonStrings && Object.keys(dungeonStrings).length > 0;
+    }
+    return dungeonTiers.get(Number(dungeonId)) || "";
+  };
+
+  // A family (ids differing in the last digit) any of whose instances the
+  // NPC table gives a stage (Transcendence). Its last digit is no
+  // difficulty there.
+  const tieredFamily = (group) => {
+    npcTierOfDungeon(0);
+    for (const id of dungeonTiers.keys()) if (id - (id % 10) === group) return true;
+    return false;
+  };
+
   const getDungeonDifficulty = (dungeonId) => {
     const id = Number(dungeonId) || 0;
     const entry = dungeonStrings?.[String(id)];
     if (!entry) return null;
     const n = id % 10;
     const group = id - n;
+    // The stage the instance's bosses have in the NPC table ("Stage 1"),
+    // when it has one. The last digit misled for Transcendence: 600063
+    // (Shattered Arkanis, Stage 1) showed Level 3, 610011 (Submerged Life
+    // Temple, Stage 2) Exploration.
+    const tier = npcTierOfDungeon(id);
+    if (tier) return { key: "level", label: tier };
+    // Another instance of the family has a tier: so would this one, it's
+    // just not in the table. Name alone, rather than a guess.
+    if (tieredFamily(group)) return null;
     const size = Object.keys(dungeonStrings).filter((k) => Number(k) - (Number(k) % 10) === group).length;
-    if (size >= 9) {
-      const label = format("dungeon.difficulty.level", { n }, "");
-      return label ? { key: "level", label } : null;
-    }
+    if (size >= 9) return null;
     const key = entry.difficulty || { 1: "exploration", 2: "normal", 3: "hard" }[n];
     const label = key ? t(`dungeon.difficulty.${key}`, "") : "";
     return label ? { key, label } : null;
