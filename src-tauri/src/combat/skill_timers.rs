@@ -177,6 +177,15 @@ impl SkillTimers {
             .collect();
     }
 
+    /// A login (character switch, reconnect): the cooldowns were the last
+    /// character's. The game sends the new one's running cooldowns (`47 38`)
+    /// as it enters the world.
+    pub fn login(&mut self) {
+        self.cooldowns.clear();
+        self.casts.clear();
+        self.deadlines.clear();
+    }
+
     /// A map load: the monsters cast nothing anymore, their limits are gone.
     pub fn map_load(&mut self) {
         self.casts.clear();
@@ -238,6 +247,15 @@ mod tests {
         let mut next = SkillTimers::default();
         next.set_learned(learned);
         assert_eq!(next.cast_time(1_233_610), Some(1_154));
+    }
+
+    #[test]
+    fn a_login_drops_the_last_characters_cooldowns() {
+        let mut timers = SkillTimers::default();
+        timers.note(cast(7, 14_000_010, 30_000), 1_000, Some(7));
+        assert_eq!(timers.cooldowns(2_000).len(), 1);
+        timers.login();
+        assert!(timers.cooldowns(2_000).is_empty());
     }
 
     #[test]

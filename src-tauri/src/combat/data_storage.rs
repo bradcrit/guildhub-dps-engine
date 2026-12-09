@@ -3000,6 +3000,7 @@ impl DataStorage {
     /// names no one.
     pub fn note_login_start(&self) {
         tracing::info!("login started");
+        self.skill_timers.lock().login();
         self.inner.write().login_started = Some(now_ms());
     }
 
