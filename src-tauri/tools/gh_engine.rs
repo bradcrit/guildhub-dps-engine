@@ -166,6 +166,13 @@
 //! minutes — null where the game didn't say; `opening` "you" or "other" once
 //! someone started to open it, else null. `opened`: the cubes you opened (a
 //! key used) since the engine started.
+//! `hitFeed` (`{"lines":[{"id","skill","name","icon","damage","hits","crit",
+//! "basic","proc","at"}]}`, every 33 ms at most, as your hits land and once
+//! on connecting): your last skills, a line per use and newest first, each
+//! with what that use did so far (`combat::hit_feed`) — `basic` the plain
+//! attacks in a row, `proc` what you didn't press (Theostones, passives, a
+//! buff's echoes), `at` its last hit (unix ms), `name` and `icon` null when
+//! not known.
 //! `skills` (`{"cooldowns","buffs","target"}`, every 100 ms at most, on a
 //! change, and once on connecting) for the cooldown and cast bars
 //! (`capture::skill_casts`, `combat::skill_timers`): `cooldowns` your skills
@@ -376,6 +383,8 @@ fn shop_event(body: &[u8]) -> Option<serde_json::Value> {
 
 /// How often the cooldown and cast bars' state is looked at.
 const SKILLS_RATE: Duration = Duration::from_millis(100);
+/// How often the skill feed is looked at: a number counts up with its hits.
+const HIT_FEED_RATE: Duration = Duration::from_millis(33);
 /// Where the learned monster cast times are kept between sessions.
 const CAST_TIMES_FILE: &str = "cast_times.json";
 const CAST_TIMES_SAVE_EVERY: Duration = Duration::from_secs(60);
@@ -500,6 +509,8 @@ struct Engine {
     cubes: watch::Sender<Arc<str>>,
     /// The cooldown and cast bars' state as JSON (`skills_json`).
     skill_bars: watch::Sender<Arc<str>>,
+    /// Your last skills, a line per use, as JSON (`hit_feed_json`).
+    hit_feed: watch::Sender<Arc<str>>,
     /// Your HP, MP, stamina and flight time as JSON (`resources_json`).
     resource_bars: watch::Sender<Arc<str>>,
     /// The party frames' state as JSON (`party_json`).
@@ -655,6 +666,21 @@ fn load_bar_data(dir: &std::path::Path, language: &str, abnormals: Option<&str>)
 }
 
 impl Engine {
+    /// The skill feed's lines (see the top of this file).
+    fn hit_feed_json(&self, lines: &[a2tools_dps_meter_lib::combat::hit_feed::Line]) -> String {
+        let lines: Vec<_> = lines
+            .iter()
+            .map(|l| {
+                let name = Some(self.skills.lookup_skill_name(l.skill)).filter(|n| !n.is_empty());
+                serde_json::json!({
+                    "id": l.id, "skill": l.skill, "name": name, "icon": self.bar_data.skill_icon(l.skill as u32),
+                    "damage": l.damage, "hits": l.hits, "crit": l.crit, "basic": l.basic, "proc": l.proc, "at": l.at,
+                })
+            })
+            .collect();
+        serde_json::json!({ "lines": lines }).to_string()
+    }
+
     /// The cooldown and cast bars' state (see the top of this file).
     fn skills_json(&self) -> String {
         let name = |skill: u32| Some(self.skills.lookup_skill_name(skill as i32)).filter(|n| !n.is_empty());
@@ -1486,6 +1512,7 @@ async fn run(args: Args, token: String) -> std::process::ExitCode {
     let (npcs_in_sight, _) = watch::channel::<Arc<str>>(Arc::from(""));
     let (cubes, _) = watch::channel::<Arc<str>>(Arc::from(""));
     let (skill_bars, _) = watch::channel::<Arc<str>>(Arc::from(""));
+    let (hit_feed, _) = watch::channel::<Arc<str>>(Arc::from(""));
     let (resource_bars, _) = watch::channel::<Arc<str>>(Arc::from(""));
     let (party, _) = watch::channel::<Arc<str>>(Arc::from(""));
     let (selected, _) = watch::channel::<Arc<str>>(Arc::from(""));
@@ -1520,6 +1547,7 @@ async fn run(args: Args, token: String) -> std::process::ExitCode {
         npcs: npcs_in_sight,
         cubes,
         skill_bars,
+        hit_feed,
         resource_bars,
         party,
         selected,
@@ -1697,6 +1725,24 @@ async fn run(args: Args, token: String) -> std::process::ExitCode {
                 .unwrap_or_default();
                 if !json.is_empty() && **engine.dps.borrow() != *json {
                     engine.dps.send_replace(Arc::from(json));
+                }
+            }
+        });
+    }
+
+    // The skill feed, published as your hits land.
+    {
+        let engine = engine.clone();
+        engine.storage.want_own_hits(true);
+        tokio::spawn(async move {
+            let mut interval = tokio::time::interval(HIT_FEED_RATE);
+            interval.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
+            let mut rev = 0u64;
+            loop {
+                interval.tick().await;
+                if let Some((next, lines)) = engine.storage.hit_feed_since(rev) {
+                    rev = next;
+                    engine.hit_feed.send_replace(Arc::from(engine.hit_feed_json(&lines)));
                 }
             }
         });
@@ -2191,6 +2237,7 @@ async fn events(mut stream: TcpStream, engine: Arc<Engine>) {
     let mut npcs = engine.npcs.subscribe();
     let mut cubes = engine.cubes.subscribe();
     let mut skill_bars = engine.skill_bars.subscribe();
+    let mut hit_feed = engine.hit_feed.subscribe();
     let mut resource_bars = engine.resource_bars.subscribe();
     let mut party = engine.party.subscribe();
     let mut selected = engine.selected.subscribe();
@@ -2204,6 +2251,7 @@ async fn events(mut stream: TcpStream, engine: Arc<Engine>) {
     npcs.mark_changed();
     cubes.mark_changed();
     skill_bars.mark_changed();
+    hit_feed.mark_changed();
     resource_bars.mark_changed();
     party.mark_changed();
     selected.mark_changed();
@@ -2278,6 +2326,16 @@ async fn events(mut stream: TcpStream, engine: Arc<Engine>) {
                     continue;
                 }
                 format!("event: skills\ndata: {current}\n\n")
+            }
+            changed = hit_feed.changed() => {
+                if changed.is_err() {
+                    return;
+                }
+                let current = hit_feed.borrow_and_update().clone();
+                if current.is_empty() {
+                    continue;
+                }
+                format!("event: hitFeed\ndata: {current}\n\n")
             }
             changed = resource_bars.changed() => {
                 if changed.is_err() {

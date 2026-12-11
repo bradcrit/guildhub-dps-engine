@@ -5,6 +5,7 @@ pub mod dps_calculator;
 pub mod entry_ledger;
 pub mod fight_buffs;
 pub mod fight_track;
+pub mod hit_feed;
 pub mod kda;
 pub mod nearby_players;
 pub mod ping_tracker;

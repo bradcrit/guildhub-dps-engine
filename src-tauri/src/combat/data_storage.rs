@@ -1095,6 +1095,8 @@ pub struct DataStorage {
     /// (`take_own_hits`), kept only while it is on (`want_own_hits`).
     own_hits: Mutex<Vec<OwnHit>>,
     own_hits_wanted: AtomicBool,
+    /// Your last skills, a line per use (`combat::hit_feed`): kept along with `own_hits`.
+    hit_feed: Mutex<super::hit_feed::HitFeed>,
     /// Buffs, debuffs and stats as the server reports them (see
     /// `capture::abnormal`). Recorded only, nothing reads it into a fight
     /// yet. Its own lock: it is fed every packet, and nothing here needs it
@@ -1760,6 +1762,7 @@ impl DataStorage {
             on_hit: RwLock::new(None),
             own_hits: Mutex::new(Vec::new()),
             own_hits_wanted: AtomicBool::new(false),
+            hit_feed: Mutex::default(),
             abnormals: Mutex::new(AbnormalLog { timeline: abnormal::Timeline::default(), pruned_ms: NEVER_MS }),
             nearby: Mutex::new(NearbyPlayers::default()),
             arena: Mutex::new(ArenaTracker::default()),
@@ -2375,6 +2378,11 @@ impl DataStorage {
     /// One skill record (`capture::skill_casts`), at the current time.
     pub fn note_skill_record(&self, record: skill_casts::Record) {
         let me = self.local_player_id().and_then(|id| i32::try_from(id).ok());
+        if let skill_casts::Record::Cast(cast) = &record {
+            if Some(cast.actor) == me && self.own_hits_wanted.load(Ordering::Relaxed) {
+                self.hit_feed.lock().note_cast(now_ms(), cast.skill as i32, cast.target == cast.actor);
+            }
+        }
         self.skill_timers.lock().note(record, now_ms(), me);
     }
 
@@ -2790,6 +2798,12 @@ impl DataStorage {
         std::mem::take(&mut *self.own_hits.lock())
     }
 
+    /// Your last skills (`combat::hit_feed`), newest first, if anything
+    /// changed since `rev`; only while `want_own_hits` is on.
+    pub fn hit_feed_since(&self, rev: u64) -> Option<(u64, Vec<super::hit_feed::Line>)> {
+        self.hit_feed.lock().lines_since(rev)
+    }
+
     /// Keep `pdp` for Damage Numbers if it is yours (or your summon's,
     /// `actor` resolved) and not on yourself.
     fn capture_own_hit(&self, inner: &Inner, pdp: &ParsedDamagePacket, actor: i32) {
@@ -2817,6 +2831,14 @@ impl DataStorage {
             incoming: false,
             item: false,
         };
+        self.hit_feed.lock().note_hit(super::hit_feed::Hit {
+            at: hit.at,
+            skill: hit.skill,
+            damage: hit.damage,
+            hits: hit.hits,
+            crit: hit.crit,
+            dot: hit.dot,
+        });
         let mut hits = self.own_hits.lock();
         // Nobody took them (the window closed in between): the newest only.
         if hits.len() >= OWN_HITS_KEPT {
