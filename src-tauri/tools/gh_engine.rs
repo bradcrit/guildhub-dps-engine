@@ -433,6 +433,7 @@ fn read_party_file(text: &str, now_ms: i64) -> Vec<(String, a2tools_dps_meter_li
                         server_id: (dbid >> 48) as u16,
                         dbid,
                         job,
+                        ready: false,
                     }))
                 })
                 .collect()

@@ -318,6 +318,7 @@ impl StreamProcessor {
         self.parse_party_member_update_packet(packet);
         self.parse_party_left_packet(packet);
         self.parse_party_join_packet(packet);
+        self.parse_ready_packet(packet);
         self.parse_odyle_energy_packet(packet);
         self.parse_subscription_packet(packet);
         self.parse_daily_duty_packet(packet);
@@ -589,6 +590,21 @@ impl StreamProcessor {
     fn parse_party_join_packet(&self, packet: &[u8]) {
         if let Some((name, member)) = party_join(packet) {
             self.data_storage.note_party_join(name, member);
+        }
+    }
+
+    // ===== READY MARKS (16 97, 15 97) =====
+
+    /// A party member, or you, marked Ready or undid it (`ready_mark`).
+    fn parse_ready_packet(&self, packet: &[u8]) {
+        match ready_mark(packet) {
+            Some(ReadyMark::Member(dbid, ready)) => {
+                self.data_storage.note_member_ready(dbid, ready);
+            }
+            Some(ReadyMark::Own(ready)) => {
+                self.data_storage.note_self_ready(ready);
+            }
+            None => {}
         }
     }
 
@@ -1637,6 +1653,7 @@ impl StreamProcessor {
             self.data_storage.set_current_dungeon(roster.dungeon_id);
             self.data_storage.note_party_size(roster.party_size);
             self.data_storage.set_party_roster_of(Some(roster.party_key), roster.members, roster.complete);
+            self.data_storage.set_party_leader(roster.leader_dbid);
         }
     }
 
@@ -3590,7 +3607,11 @@ fn parse_party_roster_at(data: &[u8], at: usize) -> Option<Roster> {
     let mut o = at.checked_add(4)?; // party_key u32
     let name_len = *data.get(o)? as usize;
     o += 1;
-    if !(1..=40).contains(&name_len) {
+    // The party's title, UTF-8: 40 bytes was 13 Chinese characters, and a
+    // party titled in 43 bytes went unread, its members never shown, its
+    // Ready marks never counted (2026-12-12). The checks below still tell a
+    // roster from anything else.
+    if !(1..=120).contains(&name_len) {
         return None;
     }
     std::str::from_utf8(data.get(o..o + name_len)?).ok()?;
@@ -3605,6 +3626,7 @@ fn parse_party_roster_at(data: &[u8], at: usize) -> Option<Roster> {
     // and its difficulty tier: Ferocious Horn Den is 600091/600092/600093 for
     // Exploration / Conquest [Normal] / Conquest [Hard].
     let dungeon_id = parse_u32_le(data.get(o..o + 4)?, 0) as i32;
+    let leader_dbid = u64::from_le_bytes(data.get(o + 6..o + 14)?.try_into().ok()?);
     o += 4 + 2 + 8 + 3; // dungeon_id, 2 pad, leader_dbid, 3 pad
     let count_info = read_varint(data, o);
     if count_info.length <= 0 || !(1..=12).contains(&count_info.value) {
@@ -3620,6 +3642,7 @@ fn parse_party_roster_at(data: &[u8], at: usize) -> Option<Roster> {
         if o + 20 > data.len() {
             break;
         }
+        let mask = data[o];
         let slot = data[o + 1];
         o += 2; // presence_mask, slot
         let dbid = u64::from_le_bytes(data.get(o..o + 8)?.try_into().ok()?);
@@ -3641,9 +3664,10 @@ fn parse_party_roster_at(data: &[u8], at: usize) -> Option<Roster> {
                 }
             }
         }
-        let Some((nickname, member, name_field, next)) = roster_member_at(data, o, nick_len, slot, dbid) else {
+        let Some((nickname, mut member, name_field, next)) = roster_member_at(data, o, nick_len, slot, dbid) else {
             break;
         };
+        member.ready = mask & READY_BIT != 0;
         o = next;
         name_fields.push(name_field);
         members.push((nickname, member));
@@ -3666,7 +3690,7 @@ fn parse_party_roster_at(data: &[u8], at: usize) -> Option<Roster> {
     if members.is_empty() {
         return None;
     }
-    Some(Roster { party_key, members, complete, dungeon_id, party_size, name_fields })
+    Some(Roster { party_key, leader_dbid, members, complete, dungeon_id, party_size, name_fields })
 }
 
 /// The members of an open-world party record (`00 92`, `0d 92`, `22 92`; see
@@ -3716,7 +3740,7 @@ fn open_party_members(data: &[u8], from: usize) -> Vec<(String, crate::combat::d
             })
             .unwrap_or((0, 0));
         if !out.iter().any(|(n, _)| *n == name) {
-            out.push((name, PartyMember { slot: 0, level, gear_score, combat_power: 0, server_id, dbid, job: Some(job) }));
+            out.push((name, PartyMember { slot: 0, level, gear_score, combat_power: 0, server_id, dbid, job: Some(job), ready: false }));
         }
         i = o;
     }
@@ -3743,8 +3767,45 @@ fn party_join(packet: &[u8]) -> Option<(String, crate::combat::data_storage::Par
     if nick_len == 0 {
         return None;
     }
-    let (name, member, _, _) = roster_member_at(packet, o + 11, nick_len, slot, dbid)?;
+    let (name, mut member, _, _) = roster_member_at(packet, o + 11, nick_len, slot, dbid)?;
+    member.ready = packet[o] & READY_BIT != 0;
     Some((name, member))
+}
+
+/// A member marked Ready: bit 0x02 of the mask byte before the slot in a
+/// roster's or a join notice's member record (0x0e ready, 0x0c not; the
+/// leader 0x0c, having no Ready of their own). Seen 2026-12-12 in a party
+/// formed for a dungeon: three members Ready when the player joined, and
+/// the player's own record turning 0x0e after they marked Ready.
+const READY_BIT: u8 = 0x02;
+
+/// A Ready mark as it changes: `<len> 16 97 <dbid u64> <0|1>` another
+/// member's, `<len> 15 97 00 00 <0|1>` your own (2026-12-12: five of yours
+/// in 16 s, 1 and 0 in turn, as the player clicked Ready and undid it).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum ReadyMark {
+    Member(u64, bool),
+    Own(bool),
+}
+
+fn ready_mark(packet: &[u8]) -> Option<ReadyMark> {
+    let length = read_varint(packet, 0);
+    let at = usize::try_from(length.length).ok().filter(|&n| n > 0)?;
+    let body = packet.get(at..)?;
+    let flag = |b: u8| match b {
+        0 => Some(false),
+        1 => Some(true),
+        _ => None,
+    };
+    match body {
+        [0x16, 0x97, rest @ ..] if rest.len() == 9 => {
+            let dbid = u64::from_le_bytes(rest[..8].try_into().ok()?);
+            (1000..=2999).contains(&(dbid >> 48)).then_some(())?;
+            Some(ReadyMark::Member(dbid, flag(rest[8])?))
+        }
+        [0x15, 0x97, 0x00, 0x00, f] => Some(ReadyMark::Own(flag(*f)?)),
+        _ => None,
+    }
 }
 
 /// One member record of a `02 97` roster or a `0B 97` join notice, from its
@@ -3832,6 +3893,8 @@ fn roster_member_at(
             server_id,
             dbid,
             job,
+            // Set from the record's mask byte by the caller.
+            ready: false,
         },
         name_field,
         o,
@@ -4755,6 +4818,8 @@ fn pvp_rank(data: &[u8]) -> Option<u8> {
 /// A party roster as `StreamProcessor::scan_party_roster` reads it.
 struct Roster {
     party_key: u32,
+    /// The party leader's `dbid` (0 when the header has none).
+    leader_dbid: u64,
     members: Vec<(String, crate::combat::data_storage::PartyMember)>,
     complete: bool,
     dungeon_id: i32,
@@ -5449,6 +5514,48 @@ mod tests {
         assert_eq!(names, ["Stranger"], "a party member is no enemy");
         storage.set_current_dungeon(600_101);
         assert!(storage.nearby_enemies().is_empty(), "no PvP in a dungeon");
+    }
+
+    /// Ready marks (2026-12-12): another member's by their dbid, your own.
+    #[test]
+    fn ready_marks_are_read_and_nothing_else_is() {
+        let dbid: u64 = (1318u64 << 48) | 0x0004_40DD;
+        let mut member = vec![0x0F, 0x16, 0x97];
+        member.extend_from_slice(&dbid.to_le_bytes());
+        member.push(0x01);
+        assert_eq!(ready_mark(&member), Some(ReadyMark::Member(dbid, true)));
+        *member.last_mut().unwrap() = 0x00;
+        assert_eq!(ready_mark(&member), Some(ReadyMark::Member(dbid, false)));
+        *member.last_mut().unwrap() = 0x02;
+        assert_eq!(ready_mark(&member), None, "only 0 and 1");
+        assert_eq!(ready_mark(&[0x09, 0x15, 0x97, 0x00, 0x00, 0x01]), Some(ReadyMark::Own(true)));
+        assert_eq!(ready_mark(&[0x09, 0x15, 0x97, 0x00, 0x00, 0x00]), Some(ReadyMark::Own(false)));
+        assert_eq!(ready_mark(&[0x09, 0x15, 0x97, 0x00, 0x00, 0x00, 0x00]), None, "its length exactly");
+        let mut stray = vec![0x0F, 0x16, 0x97];
+        stray.extend_from_slice(&5u64.to_le_bytes());
+        stray.push(0x01);
+        assert_eq!(ready_mark(&stray), None, "no server id in the dbid");
+    }
+
+    /// The roster's mask byte says who is Ready (0x0e) and who not (0x0c),
+    /// and its header who leads.
+    #[test]
+    fn roster_reads_each_members_ready_mark_and_the_leader() {
+        let roster = [
+            "02 97 a5 f9 08 00 0b 38 35 30 4b 20 e8 bf 9e e5 88 b7 05 63 28 09 00 00 03 85 4b 01 00 00 00 f6 03 1f 02 00 05",
+            "0c 01 85 4b 01 00 00 00 f6 03 0f e4 b9 9d e5 b7 9e e4 be 9d e7 84 b6 e5 9c a8 06 00 00 00 32 00 00 00 07 17 00 00 f6 03 f6 03 04 38 39 0d 00 00 00 00 00 00 01 01",
+            "00 02 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 04 00 00 00 00 00 00 00 00 00 00 00 00",
+            "00 03 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 04 00 00 00 00 00 00 00 00 00 00 00 00",
+            "00 04 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 04 00 00 00 00 00 00 00 00 00 00 00 00",
+            "0e 05 62 64 01 00 00 00 f6 03 02 4d 37 0e 00 00 00 32 00 00 00 5e 16 00 00 f6 03 f6 03 04 6a 03 0d 00 00 00 00 00 00 01 01",
+            "02 0e 00 36",
+        ]
+        .join(" ");
+        let data: Vec<u8> = roster.split_whitespace().map(|b| u8::from_str_radix(b, 16).unwrap()).collect();
+        let Roster { members, leader_dbid, .. } = parse_party_roster_at(&data, 2).expect("a roster");
+        let ready: Vec<(u8, bool)> = members.iter().map(|(_, m)| (m.slot, m.ready)).collect();
+        assert_eq!(ready, vec![(1, false), (5, true)]);
+        assert_eq!(leader_dbid, members[0].1.dbid, "slot 1 leads");
     }
 
     /// A roster with slots 1 and 5 filled and 2-4 vacant (bytes from a
