@@ -698,6 +698,9 @@
     setFpPin(on) {
       invoke("fp_pin_show", { on: !!on }).catch(() => {});
     },
+    refreshPlugins() {
+      return invoke("plugin_refresh");
+    },
     // The layout editor (layout.rs): every piece unlocked to arrange. A
     // promise, refused where the desktop places the windows itself.
     editLayout() {
@@ -940,6 +943,15 @@
     // prompt was refused. Off takes effect at the next start.
     setRunAsAdmin(enabled) {
       return invoke("set_run_as_admin", { enabled: !!enabled });
+    },
+    // Crash diagnostics: whether Windows keeps crash dumps of the meter
+    // ({ supported, on }), and turning them on or off (Windows asks for
+    // administrator; resolves false when the prompt was refused).
+    crashDumpsStatus() {
+      return invoke("crash_dumps_status");
+    },
+    setCrashDumps(on) {
+      return invoke("set_crash_dumps", { on: !!on });
     },
     setDebugLoggingEnabled(enabled) {
       invoke("set_debug_logging", { enabled: !!enabled }).catch(() => {});
