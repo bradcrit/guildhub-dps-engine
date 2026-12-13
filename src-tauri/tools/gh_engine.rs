@@ -1085,7 +1085,13 @@ impl Engine {
         if self.storage.damage_generation() <= 0 {
             return;
         }
-        let records = self.calculator.try_lock().map(|mut calc| calc.snapshot_boss_fights());
+        let records = self.calculator.try_lock().map(|mut calc| {
+            let records = calc.snapshot_boss_fights();
+            // After the save, like upstream's app: open-world targets not hit
+            // for 20 minutes go, bosses and dummies stay.
+            calc.forget_stale_targets();
+            records
+        });
         if let Some(records) = records {
             self.save(records);
         }
