@@ -152,7 +152,9 @@
 //! in range and what came and went lately puts you (`DataStorage::self_fix`).
 //! `posAccuracy`: how far off `pos` may be (m, to 5): a guess's own, a spot
 //! told's when told (3 m, to 5) — the app grows it by running since `posAge`. Each npc has `spots` too, `[x, y]` in metres (to the
-//! nearest MOB_SPOT_STEP_M) of each of them whose spot the game told; `kills`
+//! nearest MOB_SPOT_STEP_M) of each of them whose spot the game told, and
+//! `casting`, the same of those that used a skill within MOB_CASTING_MS
+//! (left out while none did); `kills`
 //! (`[{"npc","x","y","at"}]`) are the mobs in sight that died in the last
 //! MOB_KILLS_SHOWN_MS, where (same metres) and when (unix ms) — the pet
 //! tracker's respawn timers.
@@ -284,6 +286,8 @@ const TRAIN_PAUSE_MS: i64 = 10_000;
 const SELF_RATE: Duration = Duration::from_secs(1);
 /// `npcs`: the mobs' spots to the nearest this many metres.
 const MOB_SPOT_STEP_M: f32 = 5.0;
+/// `casting`: a skill used within this long.
+const MOB_CASTING_MS: i64 = 1_500;
 /// `npcs`: the kills of mobs in sight this recent (ms) — each comes in several events, the Companion takes it once.
 const MOB_KILLS_SHOWN_MS: i64 = 60_000;
 /// The mob you hit last counts as the one you fight for this long (`npcs`).
@@ -950,13 +954,21 @@ impl Engine {
         // Spots in metres, to the nearest MOB_SPOT_STEP_M — a mob shuffling on its spot isn't a new event.
         let metres = |v: f32| (v / 100.0 / MOB_SPOT_STEP_M).round() as i64 * MOB_SPOT_STEP_M as i64;
         let mut spots = self.storage.mob_spots();
+        let mut casting = self.storage.mob_cast_spots(a2tools_dps_meter_lib::clock::now_ms() - MOB_CASTING_MS);
         let npcs: Vec<_> = self
             .storage
             .mobs_in_sight(SELF_POS_MAX_AGE_MS)
             .into_iter()
             .map(|(npc, (count, near))| {
                 let at: Vec<_> = spots.remove(&npc).unwrap_or_default().iter().map(|p| [metres(p.x), metres(p.y)]).collect();
-                serde_json::json!({ "npc": npc, "count": count, "metres": near.map(|m| m.round() as u32), "spots": at })
+                let mut entry = serde_json::json!({ "npc": npc, "count": count, "metres": near.map(|m| m.round() as u32), "spots": at });
+                if let Some(cast) = casting.remove(&npc) {
+                    // Sorted: the casters come in no order, and the event is only sent when it changed.
+                    let mut cast: Vec<_> = cast.iter().map(|p| [metres(p.x), metres(p.y)]).collect();
+                    cast.sort_unstable();
+                    entry["casting"] = serde_json::json!(cast);
+                }
+                entry
             })
             .collect();
         let since = a2tools_dps_meter_lib::clock::now_ms() - MOB_KILLS_SHOWN_MS;

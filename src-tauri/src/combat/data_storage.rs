@@ -2057,6 +2057,19 @@ impl DataStorage {
         spots
     }
 
+    /// The spots of those of them that used a skill at `since_ms` or later, by NPC code.
+    pub fn mob_cast_spots(&self, since_ms: i64) -> std::collections::BTreeMap<i32, Vec<Position>> {
+        let casters = self.track.lock().casters_since(since_ms);
+        let inner = self.inner.read();
+        let mut spots = std::collections::BTreeMap::<i32, Vec<Position>>::new();
+        for id in casters {
+            if let (Some(&code), Some(&pos)) = (inner.mobs_in_sight.get(&id), inner.entity_positions.get(&id)) {
+                spots.entry(code).or_default().push(pos);
+            }
+        }
+        spots
+    }
+
     /// The mobs in sight that died at `since_ms` or later: NPC code, spot, time.
     pub fn mob_kills_since(&self, since_ms: i64) -> Vec<(i32, Position, i64)> {
         self.inner.read().mob_kills.iter().filter(|k| k.2 >= since_ms).copied().collect()

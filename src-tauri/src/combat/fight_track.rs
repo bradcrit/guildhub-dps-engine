@@ -191,6 +191,11 @@ impl TrackLog {
         }
     }
 
+    /// Who cast a skill at `since` or later.
+    pub fn casters_since(&self, since: i64) -> std::collections::HashSet<i32> {
+        self.casts.iter().rev().take_while(|c| c.at >= since).map(|c| c.caster).collect()
+    }
+
     /// A map load: the entity ids start over, so what was logged under one
     /// no longer says what it is.
     pub fn map_loaded(&mut self) {
