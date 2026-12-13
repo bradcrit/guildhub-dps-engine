@@ -175,6 +175,18 @@
 //! attacks in a row, `proc` what you didn't press (Theostones, passives, a
 //! buff's echoes), `at` its last hit (unix ms), `name` and `icon` null when
 //! not known.
+//! `mech` (every 50 ms at most, inside a dungeon only, changes only and
+//! everything again every 5 s as `full`): what the bosses are up to
+//! (`combat::mech_feed`). `casts` the NPCs' skills since the last event
+//! (`{"at","by","npc","skill","x","y","aimed","onYou","from","hdg"}`: the
+//! caster's entity id and NPC code, the spot it goes to — its target's when
+//! `aimed` — the caster's own `from` and its heading, degrees as
+//! `atan2(dy, dx)`); `npcs` the mobs and helper NPCs that came, moved or
+//! turned (`[id, npc, x, y, heading]`), `gone` the ids that left; `bosses`
+//! (`{"id","npc","hp","fought"}`, `hp` in thousandths, null: not known) and
+//! `marks`, what monsters put on players (`{"id","on","you","at","end"}`),
+//! whole whenever one changed; `left` once as you leave the dungeon. Spots in
+//! metres on the map, times unix ms.
 //! `skills` (`{"cooldowns","buffs","target"}`, every 100 ms at most, on a
 //! change, and once on connecting) for the cooldown and cast bars
 //! (`capture::skill_casts`, `combat::skill_timers`): `cooldowns` your skills
@@ -389,6 +401,8 @@ fn shop_event(body: &[u8]) -> Option<serde_json::Value> {
 const SKILLS_RATE: Duration = Duration::from_millis(100);
 /// How often the skill feed is looked at: a number counts up with its hits.
 const HIT_FEED_RATE: Duration = Duration::from_millis(33);
+/// `mech`: this often at most.
+const MECH_RATE: Duration = Duration::from_millis(50);
 /// Where the learned monster cast times are kept between sessions.
 const CAST_TIMES_FILE: &str = "cast_times.json";
 const CAST_TIMES_SAVE_EVERY: Duration = Duration::from_secs(60);
@@ -1761,6 +1775,22 @@ async fn run(args: Args, token: String) -> std::process::ExitCode {
                 if let Some((next, lines)) = engine.storage.hit_feed_since(rev) {
                     rev = next;
                     engine.hit_feed.send_replace(Arc::from(engine.hit_feed_json(&lines)));
+                }
+            }
+        });
+    }
+
+    // What the bosses around you are up to, as it comes (inside a dungeon).
+    {
+        let engine = engine.clone();
+        tokio::spawn(async move {
+            let mut interval = tokio::time::interval(MECH_RATE);
+            interval.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
+            let mut feed = a2tools_dps_meter_lib::combat::mech_feed::MechFeed::default();
+            loop {
+                interval.tick().await;
+                if let Some(json) = feed.tick(&engine.storage, a2tools_dps_meter_lib::clock::now_ms()) {
+                    let _ = engine.events.send(("mech", json));
                 }
             }
         });

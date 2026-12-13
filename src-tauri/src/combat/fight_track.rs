@@ -122,6 +122,8 @@ pub struct TrackLog {
     /// Entity → (its kind, its NPC code — 0 when none), as last logged.
     kinds: HashMap<i32, (Kind, i32)>,
     casts: VecDeque<Cast>,
+    /// How many casts were ever logged: the last one's number (`casts_after`).
+    cast_seq: u64,
     /// (time, entity, HP, max HP — 0 when not known then).
     hp: VecDeque<(i64, i32, i32, i32)>,
     last_hp: HashMap<i32, i32>,
@@ -186,9 +188,22 @@ impl TrackLog {
     pub fn note_cast(&mut self, cast: Cast) {
         let at = cast.at;
         self.casts.push_back(cast);
+        self.cast_seq += 1;
         while self.casts.front().is_some_and(|c| at - c.at > KEEP_MS) || self.casts.len() > MAX_CASTS {
             self.casts.pop_front();
         }
+    }
+
+    /// The casts logged after number `seq`, oldest first, and the last one's
+    /// number (a live view of a boss's mechanics, the engine's `mech` event).
+    pub fn casts_after(&self, seq: u64) -> (u64, Vec<Cast>) {
+        let new = usize::try_from(self.cast_seq.saturating_sub(seq)).unwrap_or(usize::MAX).min(self.casts.len());
+        (self.cast_seq, self.casts.iter().skip(self.casts.len() - new).copied().collect())
+    }
+
+    /// Which way `id` faced last, degrees.
+    pub fn heading_of(&self, id: i32) -> Option<f32> {
+        self.last_heading.get(&id).map(|h| h.1)
     }
 
     /// Who cast a skill at `since` or later.
@@ -552,6 +567,22 @@ mod tests {
 
     fn at(x: f32, y: f32) -> Position {
         Position { x, y, z: 100.0 }
+    }
+
+    #[test]
+    fn casts_after_tells_each_cast_once() {
+        let mut log = TrackLog::default();
+        let pos = Position { x: 0.0, y: 0.0, z: 0.0 };
+        let cast = |at, skill| Cast { at, caster: 1, skill, target: 0, pos, aimed: false };
+        log.note_cast(cast(1, 10));
+        let (seq, new) = log.casts_after(0);
+        assert_eq!((seq, new.len()), (1, 1));
+        assert!(log.casts_after(seq).1.is_empty());
+        log.note_cast(cast(2, 11));
+        log.note_cast(cast(KEEP_MS + 10, 12));
+        // The first two are too old and gone from the log: only what's left is told.
+        let (seq, new) = log.casts_after(seq);
+        assert_eq!((seq, new.iter().map(|c| c.skill).collect::<Vec<_>>()), (3, vec![12]));
     }
 
     #[test]

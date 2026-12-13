@@ -2070,6 +2070,51 @@ impl DataStorage {
         spots
     }
 
+    /// The NPC casts logged after number `seq` (`fight_track::TrackLog::casts_after`),
+    /// each with its caster's NPC code (0: not known), spot and heading.
+    #[allow(clippy::type_complexity)]
+    pub fn mech_casts_after(&self, seq: u64) -> (u64, Vec<(crate::combat::fight_track::Cast, i32, Option<Position>, Option<f32>)>) {
+        let (seq, casts) = {
+            let track = self.track.lock();
+            let (seq, casts) = track.casts_after(seq);
+            (seq, casts.into_iter().map(|c| (c, track.heading_of(c.caster))).collect::<Vec<_>>())
+        };
+        if casts.is_empty() {
+            return (seq, Vec::new());
+        }
+        let inner = self.inner.read();
+        let told = |(c, hdg): (crate::combat::fight_track::Cast, Option<f32>)| {
+            let code = inner.mobs_in_sight.get(&c.caster).or_else(|| inner.mob_storage.get(&c.caster)).copied().unwrap_or(0);
+            (c, code, inner.entity_positions.get(&c.caster).copied(), hdg)
+        };
+        (seq, casts.into_iter().map(told).collect())
+    }
+
+    /// The living mobs and helper NPCs in sight whose spot is known: entity,
+    /// NPC code, spot, heading.
+    pub fn mech_mobs(&self) -> Vec<(i32, i32, Position, Option<f32>)> {
+        let mut mobs: Vec<_> = {
+            let inner = self.inner.read();
+            inner.mobs_in_sight.iter().filter_map(|(&id, &code)| inner.entity_positions.get(&id).map(|&p| (id, code, p, None))).collect()
+        };
+        let track = self.track.lock();
+        for mob in &mut mobs {
+            mob.3 = track.heading_of(mob.0);
+        }
+        mobs.sort_unstable_by_key(|m| m.0);
+        mobs
+    }
+
+    /// The players in sight, you included (in a dungeon: the party).
+    pub fn mech_players(&self) -> Vec<i32> {
+        let inner = self.inner.read();
+        let mut ids: Vec<i32> = inner.known_player_ids.iter().copied().collect();
+        ids.extend(inner.local_player_id.and_then(|id| i32::try_from(id).ok()));
+        ids.sort_unstable();
+        ids.dedup();
+        ids
+    }
+
     /// The mobs in sight that died at `since_ms` or later: NPC code, spot, time.
     pub fn mob_kills_since(&self, since_ms: i64) -> Vec<(i32, Position, i64)> {
         self.inner.read().mob_kills.iter().filter(|k| k.2 >= since_ms).copied().collect()
