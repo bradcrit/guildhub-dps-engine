@@ -276,6 +276,7 @@ use a2tools_dps_meter_lib::combat::kda::Kind as KdaKind;
 use a2tools_dps_meter_lib::combat::arena::Side;
 use a2tools_dps_meter_lib::combat::ping_tracker::PingTracker;
 use a2tools_dps_meter_lib::combat::data_storage::BossEventKind;
+use a2tools_dps_meter_lib::data_files;
 use a2tools_dps_meter_lib::entity::fight_record::FightRecord;
 use a2tools_dps_meter_lib::entity::job_class::JobClass;
 use a2tools_dps_meter_lib::history::fight_history::{FightHistoryManager, is_plain_name};
@@ -1507,7 +1508,31 @@ fn main() -> std::process::ExitCode {
     runtime.block_on(run(args, token))
 }
 
+/// The small tables compiled into the engine (bosses, open-world maps, …) that
+/// `--resources` may have newer copies of — GuildHub Companion hands over game
+/// data newer than this build.
+const TABLES: [&str; 4] = ["dungeon_bosses.json", "open_world_maps.json", "player_summon_npcs.json", "resource_restore_skills.json"];
+
+/// Reads `TABLES` from `--resources` where they are there (one that doesn't
+/// parse falls back to the built-in copy, `data_files::table`). Before
+/// anything else: each is parsed once, at its first use. The engine itself
+/// never downloads anything.
+fn use_tables(dir: &std::path::Path) {
+    let tables: HashMap<String, (PathBuf, String)> = TABLES
+        .iter()
+        .filter_map(|name| {
+            let path = dir.join(name);
+            let hash = data_files::sha256_hex(&std::fs::read(&path).ok()?);
+            Some((name.to_string(), (path, hash)))
+        })
+        .collect();
+    if !tables.is_empty() {
+        data_files::set_updated(Some(Arc::new(data_files::Updated::new(0, tables))));
+    }
+}
+
 async fn run(args: Args, token: String) -> std::process::ExitCode {
+    use_tables(&args.resources);
     let (skills, npcs, dot_ids, abnormals) = load_resources(&args.resources, &args.language);
     let skills = Arc::new(skills);
     let npcs = Arc::new(npcs);
@@ -2435,6 +2460,21 @@ async fn events(mut stream: TcpStream, engine: Arc<Engine>) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A table in `--resources` stands in for the built-in one; the others stay built in.
+    #[test]
+    fn tables_come_from_the_resources() {
+        let dir = std::env::temp_dir().join(format!("gh-tables-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(dir.join("player_summon_npcs.json"), r#"{"npcs":[4711]}"#).unwrap();
+        use_tables(&dir);
+        let read = |name: &str| data_files::table::<serde_json::Value>(name, r#"{"npcs":[1]}"#).unwrap();
+        assert_eq!(read("player_summon_npcs.json")["npcs"][0], 4711);
+        assert_eq!(read("dungeon_bosses.json")["npcs"][0], 1);
+        data_files::set_updated(None);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
     use a2tools_dps_meter_lib::capture::boss_map::BossOnMap;
 
     /// The pet decoders compile, and a soul pickup for two pets (a capture
