@@ -121,6 +121,10 @@ pub struct TrackLog {
     last: HashMap<i32, (i64, Position, bool)>,
     /// Entity → (its kind, its NPC code — 0 when none), as last logged.
     kinds: HashMap<i32, (Kind, i32)>,
+    /// Entity → since when it was what (kind, NPC code), oldest first: the game
+    /// gives a gone helper's id to another one later in the same fight
+    /// (Eternal Ludra's tornadoes under ids of his volleys', 2026-12-14).
+    codes: HashMap<i32, Vec<(i64, Kind, i32)>>,
     casts: VecDeque<Cast>,
     /// How many casts were ever logged: the last one's number (`casts_after`).
     cast_seq: u64,
@@ -178,6 +182,16 @@ impl TrackLog {
         self.last.insert(id, (at, pos, exact));
         if kind != Kind::Other || code != 0 || !self.kinds.contains_key(&id) {
             self.kinds.insert(id, (kind, code));
+            if code != 0 && kind != Kind::Player {
+                let was = self.codes.entry(id).or_default();
+                if was.last().is_none_or(|l| l.2 != code) {
+                    was.push((at, kind, code));
+                }
+                // What it was before the log's first spot says nothing any more.
+                while was.len() > 1 && at - was[1].0 > KEEP_MS {
+                    was.remove(0);
+                }
+            }
         }
         self.points.push_back(Point { at, id, pos, exact });
         while self.points.front().is_some_and(|p| at - p.at > KEEP_MS) || self.points.len() > MAX_POINTS {
@@ -216,6 +230,7 @@ impl TrackLog {
     pub fn map_loaded(&mut self) {
         self.last.clear();
         self.kinds.clear();
+        self.codes.clear();
         self.last_hp.clear();
         self.last_heading.clear();
     }
@@ -267,6 +282,30 @@ pub struct TrackEntity {
 
 fn is_zero(n: &i32) -> bool {
     *n == 0
+}
+
+/// The first id given to what an entity was before the game gave its id to
+/// something else (`earlier_selves`) — far above the game's own.
+const EARLIER_ID: i32 = 1_000_000;
+
+/// The ids the game gave to something else during the fight: id → (until when,
+/// its own id in the track, kind, code) for each thing it was before the last.
+fn earlier_selves(log: &TrackLog, from: i64, to: i64, whole: impl Fn(i32) -> bool) -> HashMap<i32, Vec<(i64, i32, Kind, i32)>> {
+    let mut reused: Vec<(i32, &Vec<(i64, Kind, i32)>)> = log.codes.iter().filter(|(id, was)| was.len() > 1 && !whole(**id)).map(|(id, was)| (*id, was)).collect();
+    reused.sort_by_key(|r| r.0);
+    let mut next = EARLIER_ID;
+    let mut out: HashMap<i32, Vec<(i64, i32, Kind, i32)>> = HashMap::new();
+    for (id, was) in reused {
+        for pair in was.windows(2) {
+            let (until, (_, kind, code)) = (pair[1].0, pair[0]);
+            if until <= from || pair[0].0 > to {
+                continue;
+            }
+            out.entry(id).or_default().push((until, next, kind, code));
+            next += 1;
+        }
+    }
+    out
 }
 
 fn dm(v: f32) -> i32 {
@@ -379,13 +418,21 @@ pub fn for_fight(
     max_hp_of: impl Fn(i32) -> i32,
 ) -> Option<FightTrack> {
     let (from, to) = (start - LEAD_MS, end + TAIL_MS);
+    let earlier = earlier_selves(log, from, to, |id| id == SELF_KEY || Some(id) == me || actors.contains(&id) || bosses.contains(&id));
+    // Who an id was at a time.
+    let who = |id: i32, at: i64| {
+        let id = moved_id(moves, id, at);
+        earlier.get(&id).and_then(|v| v.iter().find(|e| at < e.0)).map_or(id, |e| e.1)
+    };
+    let selves: HashMap<i32, (Kind, i32)> = earlier.values().flatten().map(|e| (e.1, (e.2, e.3))).collect();
+    let kind_of = |id: i32| selves.get(&id).copied().unwrap_or_else(|| log.kind(id));
     let mut raw: HashMap<i32, Vec<(i64, Position, bool)>> = HashMap::new();
     for p in log.points.iter().filter(|p| p.at >= from && p.at <= to) {
-        let id = if p.id == SELF_KEY { me.unwrap_or(SELF_KEY) } else { moved_id(moves, p.id, p.at) };
+        let id = if p.id == SELF_KEY { me.unwrap_or(SELF_KEY) } else { who(p.id, p.at) };
         raw.entry(id).or_default().push((p.at, p.pos, p.exact));
     }
     let by_id: HashMap<i32, Vec<(i64, Position)>> = raw.into_iter().map(|(id, v)| (id, clean(v))).collect();
-    let casters: std::collections::HashSet<i32> = log.casts.iter().filter(|c| c.at >= from && c.at <= to).map(|c| moved_id(moves, c.caster, c.at)).collect();
+    let casters: std::collections::HashSet<i32> = log.casts.iter().filter(|c| c.at >= from && c.at <= to).map(|c| who(c.caster, c.at)).collect();
     let anchor = bosses
         .iter()
         .find_map(|b| by_id.get(b).and_then(|v| centre(v)))
@@ -394,7 +441,7 @@ pub fn for_fight(
     let mut ents = Vec::new();
     let mut others: Vec<(usize, TrackEntity)> = Vec::new();
     for (id, points) in &by_id {
-        let (kind, code) = log.kind(*id);
+        let (kind, code) = kind_of(*id);
         let label = if Some(*id) == me {
             "you"
         } else if bosses.contains(id) {
@@ -440,8 +487,8 @@ pub fn for_fight(
         .casts
         .iter()
         .filter(|c| c.at >= from && c.at <= to)
-        .map(|c| Cast { caster: moved_id(moves, c.caster, c.at), target: moved_id(moves, c.target, c.at), ..*c })
-        .filter(|c| !actors.contains(&c.caster) && Some(c.caster) != me && log.kind(c.caster).0 != Kind::Player)
+        .map(|c| Cast { caster: who(c.caster, c.at), target: who(c.target, c.at), ..*c })
+        .filter(|c| !actors.contains(&c.caster) && Some(c.caster) != me && kind_of(c.caster).0 != Kind::Player)
         .filter(|c| near(&c.pos, &anchor))
         .take(MAX_SAVED_CASTS)
         .collect();
@@ -472,7 +519,7 @@ pub fn for_fight(
     // Headings of the entities kept.
     let kept: std::collections::HashSet<i32> = ents.iter().map(|e| e.id).collect();
     let mut hdg: std::collections::BTreeMap<i32, String> = std::collections::BTreeMap::new();
-    for (at, id, deg) in log.headings.iter().map(|&(at, id, deg)| (at, moved_id(moves, id, at), deg)).filter(|h| h.0 >= from && h.0 <= to && kept.contains(&h.1)) {
+    for (at, id, deg) in log.headings.iter().map(|&(at, id, deg)| (at, who(id, at), deg)).filter(|h| h.0 >= from && h.0 <= to && kept.contains(&h.1)) {
         let text = hdg.entry(id).or_default();
         if !text.is_empty() {
             text.push(';');
@@ -485,7 +532,7 @@ pub fn for_fight(
     for (at, monster, skill, player) in log
         .npc_hits
         .iter()
-        .map(|&(at, monster, skill, player)| (at, moved_id(moves, monster, at), skill, moved_id(moves, player, at)))
+        .map(|&(at, monster, skill, player)| (at, who(monster, at), skill, moved_id(moves, player, at)))
         .filter(|h| h.0 >= from && h.0 <= to && players(h.3) && !players(h.1))
         .take(MAX_SAVED_HITS)
     {
@@ -610,6 +657,29 @@ mod tests {
         assert_eq!(track.ents[2].code, 2300371);
         assert!(track.ents[0].pts.starts_with("-500,100,200,10;"));
         assert_eq!(track.casts, "500,70,1801182,165,205,10,70,0");
+    }
+
+    #[test]
+    fn an_id_given_to_something_else_is_two_entities() {
+        let mut log = TrackLog::default();
+        let cast = |at, skill, x| Cast { at, caster: 70, skill, target: 70, pos: Position { x, y: 0.0, z: 100.0 }, aimed: false };
+        for t in [10_000, 60_000] {
+            log.note(t, 50, at(0.0, 0.0), Kind::Mob, 2301014, true);
+        }
+        // A tornado first, a volley's helper under the same id later.
+        log.note(20_000, 70, at(1_000.0, 0.0), Kind::Other, 2920748, true);
+        log.note(21_000, 70, at(1_400.0, 0.0), Kind::Other, 2920748, true);
+        log.note_cast(cast(20_500, 1803185, 1_200.0));
+        log.note_heading(20_600, 70, 90.0);
+        log.note_npc_hit(20_700, 70, 1803185, 5);
+        log.note(50_000, 70, at(-1_000.0, 0.0), Kind::Other, 2920676, true);
+        log.note_cast(cast(50_500, 1801951, -1_000.0));
+        let track = for_fight(&log, 10_000, 60_000, Some(5), &[5], &[50], &HashMap::new(), |_| 0, |_| 0).unwrap();
+        let helpers: Vec<(i32, i32, &str)> = track.ents.iter().filter(|e| e.kind == "npc").map(|e| (e.id, e.code, e.pts.as_str())).collect();
+        assert_eq!(helpers, vec![(70, 2920676, "40000,-100,0,10"), (1_000_000, 2920748, "10000,100,0,10;11000,140,0,10")]);
+        assert_eq!(track.casts, "10500,1000000,1803185,120,0,10,1000000,0;40500,70,1801951,-100,0,10,70,0");
+        assert_eq!(track.hits, "10700,1000000,1803185,5");
+        assert_eq!(track.hdg.get(&1_000_000).map(String::as_str), Some("10600,90"));
     }
 
     #[test]
