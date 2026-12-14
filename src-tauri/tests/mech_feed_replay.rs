@@ -40,6 +40,12 @@ fn a_capture_tells_the_mechanics() {
     let mut feed = MechFeed::default();
     let single = text.starts_with("# guildhub-mech-capture");
     let (mut next, mut events, mut casts) = (0i64, 0, 0);
+    // A mechanic capture starts after the boss's spawn: who he is stands in the header.
+    let header = |key: &str| text.lines().take_while(|l| l.starts_with('#')).find_map(|l| l.strip_prefix(key)?.parse::<i32>().ok());
+    if let (Some(id), Some(code)) = (header("# bossId="), header("# boss=")) {
+        storage.append_mob(id, code);
+        storage.register_boss(id);
+    }
     for line in text.lines() {
         if let Some(id) = line.strip_prefix("# dungeon=").and_then(|v| v.parse().ok()) {
             storage.set_current_dungeon(id);
