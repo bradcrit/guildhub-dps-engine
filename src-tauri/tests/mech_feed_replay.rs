@@ -45,6 +45,10 @@ fn a_capture_tells_the_mechanics() {
     if let (Some(id), Some(code)) = (header("# bossId="), header("# boss=")) {
         storage.append_mob(id, code);
         storage.register_boss(id);
+        // His full HP was in the spawn too. Without it the first reading passes for full, which for Ludra comes minutes in.
+        if let Some(max) = std::env::var("A2_MECH_MAX_HP").ok().and_then(|v| v.parse().ok()) {
+            storage.append_mob_hp(id, max);
+        }
     }
     for line in text.lines() {
         if let Some(id) = line.strip_prefix("# dungeon=").and_then(|v| v.parse().ok()) {
