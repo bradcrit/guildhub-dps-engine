@@ -69,8 +69,10 @@ const LAG_SAMPLES: usize = 32;
 /// floats; 26-96 units from the caster's own track, far from the target's).
 const ADD_TAIL: usize = 13;
 /// The field after the abnormal list of a spawn record, and of a player's.
-const AFTER_SPAWN_LIST: &[u8] = &[0x07, 0x02];
-const AFTER_PLAYER_LIST: &[u8] = &[0x0F];
+/// A player's was `0F` until Season 2 and is `10` since (2026-12-16, in
+/// every `45 36` and `33 36` of the first capture; the entries are as before).
+const AFTER_SPAWN_LIST: &[&[u8]] = &[&[0x07, 0x02]];
+const AFTER_PLAYER_LIST: &[&[u8]] = &[&[0x0F], &[0x10]];
 /// 2024-01-01, before any timed abnormal in a list started.
 const EARLIEST: i64 = 1_704_067_200_000;
 /// Longer than any timed abnormal in a list lasts (the longest seen: 73 days).
@@ -243,14 +245,14 @@ pub fn parse(packet: &[u8]) -> Option<Record> {
 /// 17,425 of 196,666 entries). The list sits behind fields of
 /// varying length, so it is found by trying each start and both entry
 /// lengths, and kept only when exactly one reading has every entry well
-/// formed and ends where `after` follows.
+/// formed and ends where one of `after` follows.
 ///
 /// Over 29 captures of 2026-10-04 to 2026-10-06 this found one list with
 /// one reading in 7,455 `41 36`, 19,496 `45 36` and 178 `33 36` records;
 /// all 223,795 entries are `SkillAbnormal` ids. Where the same instance was
 /// seen in an add or change before, its caster and level agree every time
 /// (5,183 entries), and in a self record every field agrees (2,116).
-fn listed(b: &[u8], at: usize, entity: i32, after: &[u8]) -> Option<Vec<Applied>> {
+fn listed(b: &[u8], at: usize, entity: i32, after: &[&[u8]]) -> Option<Vec<Applied>> {
     let n = *b.get(at)? as usize;
     if n == 0 || listed_entry(b, at + 1, entity).is_none() {
         return None;
@@ -264,7 +266,7 @@ fn listed(b: &[u8], at: usize, entity: i32, after: &[u8]) -> Option<Vec<Applied>
                 let fits = if k + 1 < n {
                     listed_entry(b, end, entity).is_some()
                 } else {
-                    b.get(end..end + after.len()) == Some(after)
+                    after.iter().any(|a| b.get(end..end + a.len()) == Some(*a))
                 };
                 if fits {
                     let mut list = list.clone();
@@ -1401,6 +1403,26 @@ mod tests {
                 (16, 170_900_001, Some(30_000), 15988, 4, Some(17_090_000)),
             ]
         );
+    }
+
+    #[test]
+    fn a_player_record_since_season_2_ends_its_list_the_new_way() {
+        // Season 2 (2026-12-16): the field after a player's list reads `10`
+        // where it read `0F`; the list itself is unchanged. The record above,
+        // ending the new way, reads the same, and an end that is neither
+        // still reads nothing.
+        let player = "b3024536f47c08110581db8f0affffffffffffffff8075d52abb030000f47c01008b73d6c7ab544ac7004c0a46110861\
+            6f940affffffffffffffff8075d52abb030000f47c018b73d6c7ab544ac7004c0a461009273c5101e093040000000000\
+            ae239614a101000001ffff7f7fffff7f7fffff7f7f100a3b3c5101e0930400000000008ecf9614a101000001ffff7f7f\
+            ffff7f7fffff7f7f110be1548e0affffffffffffffff8075d52abb030000f47c068b73d6c7ab544ac7004c0a46110c21\
+            62910affffffffffffffff8075d52abb030000f47c038b73d6c7ab544ac7004c0a46110dc1e8920affffffffffffffff\
+            8075d52abb030000f47c038b73d6c7ab544ac7004c0a46131021ba2f0a307500000000000014df9414a1010000f47c04\
+            d0c5040195f3c0c73ad236c71ba628460f";
+        let season2 = format!("{}10", &player[..player.len() - 2]);
+        let Some(Record::Listed { entity, list, .. }) = parse(&hex(&season2)) else { panic!() };
+        assert_eq!((entity, list.len()), (15988, 8));
+        let neither = format!("{}11", &player[..player.len() - 2]);
+        assert!(parse(&hex(&neither)).is_none());
     }
 
     #[test]

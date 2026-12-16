@@ -23,6 +23,8 @@
 //! - `1A/1B/1C/3C 37 <entity> <u8> [<u8>] <pos>`: a mob or player moves (one
 //!   or two bytes before the spot, by the first one's kind — both are tried).
 //! - `41 36 <entity> <u8> <u16> <u32> 00 02 <pos>`: a mob or summon spawns.
+//!   Since Season 2 (2026-12-16) the `u16` is a `u32` (`20 00` became
+//!   `20 00 00 00`), so the spot sits two bytes later; both are read.
 //!
 //! Read off two captures (2026-10-23, 22:20 and 22:32): teleport, run, three
 //! kills, run on. The spots of the effects on you followed the run at ~5 m/s
@@ -75,9 +77,20 @@ pub fn parse(packet: &[u8]) -> Option<Spotted> {
         [0x1A | 0x1B | 0x1C | 0x3C, 0x37] => {
             position_at(packet, after + 1).or_else(|| position_at(packet, after + 2)).map(|pos| Spotted::Entity(entity.value, pos))
         }
-        [0x41, 0x36] if packet.get(after + 8) == Some(&0x02) => position_at(packet, after + 9).map(|pos| Spotted::Entity(entity.value, pos)),
+        [0x41, 0x36] => spawn_spot(packet, after).and_then(|at| position_at(packet, at)).map(|pos| Spotted::Entity(entity.value, pos)),
         _ => None,
     }
+}
+
+/// Where the spot of a spawn (`41 36`) starts, `after` being the byte past its
+/// entity: behind `<u8> <u16> <u32> <u8> 02` until Season 2, behind
+/// `<u8> <u32> <u32> <u8> 02` since (2026-12-16). The one that has a spot there
+/// wins, the old one first.
+fn spawn_spot(packet: &[u8], after: usize) -> Option<usize> {
+    [8, 10]
+        .into_iter()
+        .find(|&k| packet.get(after + k) == Some(&0x02) && position_at(packet, after + k + 1).is_some())
+        .map(|k| after + k + 1)
 }
 
 fn effect(packet: &[u8], mut i: usize) -> Option<Position> {
@@ -132,11 +145,8 @@ pub fn heading(packet: &[u8]) -> Option<(i32, f32)> {
             return None;
         }
         let after = at + 2 + entity.length as usize;
-        if packet.get(after + 8) != Some(&0x02) {
-            return None;
-        }
-        position_at(packet, after + 9)?;
-        let b = packet.get(after + 21..after + 25)?;
+        let spot = spawn_spot(packet, after)?;
+        let b = packet.get(spot + 12..spot + 16)?;
         let deg = f32::from_le_bytes([b[0], b[1], b[2], b[3]]);
         if !deg.is_finite() || deg.abs() > 360.0 {
             return None;
@@ -311,5 +321,9 @@ mod tests {
         assert_eq!(pos, (163583, -85670, 13057));
         let (_, pos) = entity("4c4136fe8603052000aba224000002fb5330488a9fb1c700d47f46984a60437f9f0194a70794a70764");
         assert_eq!(pos, (180560, -90943, 16373));
+        // Season 2 (2026-12-16): the mask is four bytes, the spot two later.
+        let (id, pos) = entity("4e4136c9df010420000000dd262d000002d822c2477c223e48005e8a4600000000000001e8cf01e8cf0164");
+        assert_eq!((id, pos), (28617, (99398, 194698, 17711)));
+        assert_eq!(heading(&hex("4e4136c9df010420000000dd262d000002d822c2477c223e48005e8a4600000000000001e8cf01e8cf0164")), Some((28617, 0.0)));
     }
 }
