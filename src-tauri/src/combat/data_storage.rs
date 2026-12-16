@@ -179,6 +179,8 @@ pub struct OwnHit {
     /// A consumable's heal (a potion, serum, elixir or food: skills 2-2.99M
     /// and their 8-digit forms), yours on yourself.
     pub item: bool,
+    /// A hit of yours (or your summon's) that missed: `damage` is 0.
+    pub miss: bool,
 }
 
 /// Whether a skill is a consumable's (a potion, serum, elixir, food or
@@ -1178,6 +1180,16 @@ pub struct DataStorage {
     /// The entity you selected (Tab or a click; `34 38`), None after Esc
     /// (`34 38` with id 0) or a zone load. Its own lock.
     selected_target: Mutex<Option<i32>>,
+    /// What you have selected (`capture::target`), for plugins.
+    target: Mutex<TargetState>,
+}
+
+/// Your target as plugins hear it: the entity and, for a player, their record.
+#[derive(Default)]
+struct TargetState {
+    entity: Option<i32>,
+    seq: u64,
+    event: serde_json::Value,
 }
 
 /// The timeline and when it was last pruned.
@@ -1810,6 +1822,7 @@ impl DataStorage {
             kda: Mutex::new(Kda::default()),
             ranking_points: Mutex::new(Default::default()),
             selected_target: Mutex::new(None),
+            target: Mutex::new(TargetState::default()),
         }
     }
 
@@ -2914,6 +2927,7 @@ impl DataStorage {
             heal: false,
             incoming: false,
             item: false,
+            miss: false,
         };
         self.hit_feed.lock().note_hit(super::hit_feed::Hit {
             at: hit.at,
@@ -2929,6 +2943,34 @@ impl DataStorage {
             hits.drain(..OWN_HITS_KEPT / 2);
         }
         hits.push(hit);
+    }
+
+    /// Keep a miss for Damage Numbers if the hit was yours (or your summon's).
+    fn capture_own_miss(&self, inner: &Inner, target: i32, actor: i32, skill: i32) {
+        if !self.own_hits_wanted.load(Ordering::Relaxed) {
+            return;
+        }
+        let Some(me) = inner.local_player_id else { return };
+        if i64::from(summon_resolver::resolve(actor, &inner.summon_storage)) != me || i64::from(target) == me {
+            return;
+        }
+        self.keep_own_hit(OwnHit {
+            at: now_ms(),
+            skill,
+            damage: 0,
+            hits: 1,
+            crit: false,
+            back: false,
+            front: false,
+            perfect: false,
+            double: false,
+            dot: false,
+            target,
+            heal: false,
+            incoming: false,
+            item: false,
+            miss: true,
+        });
     }
 
     /// Keep a heal for Damage Numbers if it is yours (or your summon's). Not
@@ -2959,6 +3001,7 @@ impl DataStorage {
                     heal: true,
                     incoming: true,
                     item: false,
+                    miss: false,
                 });
             }
             return;
@@ -2978,6 +3021,7 @@ impl DataStorage {
             heal: true,
             incoming: false,
             item: is_item_skill(skill),
+            miss: false,
         };
         let mut hits = self.own_hits.lock();
         if hits.len() >= OWN_HITS_KEPT {
@@ -3018,6 +3062,7 @@ impl DataStorage {
             heal,
             incoming: true,
             item: false,
+            miss: false,
         });
     }
 
@@ -3051,6 +3096,7 @@ impl DataStorage {
             heal: false,
             incoming: true,
             item: false,
+            miss: false,
         });
     }
 
@@ -4546,6 +4592,11 @@ impl DataStorage {
     /// and no total, hit count or fight time moves. False when not counted.
     pub fn append_no_damage_hit(&self, target_id: i32, actor_id: i32, skill_code: i32, kind: NoDamageHit) -> bool {
         let mut inner = self.inner.write();
+        // Before the lookup below: a miss that opens a fight has no actor yet,
+        // and Damage Numbers shows it all the same.
+        if matches!(kind, NoDamageHit::Miss) {
+            self.capture_own_miss(&inner, target_id, actor_id, skill_code);
+        }
         let Some(actor) = inner.target_combat.get_mut(&target_id).and_then(|t| t.actors.get_mut(&actor_id)) else {
             return false;
         };
@@ -4925,6 +4976,89 @@ impl DataStorage {
         kind
     }
 
+    /// You selected `entity` (`capture::target`). Told only when it changed:
+    /// the game sends it again as the target's own target changes. Clearing
+    /// the target sends nothing, so it stands until another is picked or it
+    /// leaves the world.
+    pub fn note_target(&self, entity: i32) {
+        if self.target.lock().entity == Some(entity) {
+            return;
+        }
+        let event = {
+            let inner = self.inner.read();
+            let recaps = self.death_recaps.lock();
+            let profile = recaps.profile_of(entity).cloned();
+            let player = profile.is_some();
+            let profile = profile.unwrap_or_default();
+            let name = profile.name.clone().or_else(|| inner.nickname_storage.get(&entity).cloned());
+            let me = inner.local_player_id.and_then(|id| i32::try_from(id).ok());
+            let own_region = (inner.self_server != 0).then_some(inner.self_server / 100 % 10);
+            // Their legion's server, else one a kill or loot record named,
+            // else the record's own field for it, the first of your region.
+            let server = profile
+                .server_id
+                .or_else(|| name.as_deref().and_then(|n| inner.player_servers.get(n.trim()).copied()))
+                .or_else(|| profile.home_servers.iter().copied().find(|s| own_region.is_none_or(|r| s / 100 % 10 == r)))
+                .filter(|&s| s != 0);
+            // Ally or enemy, as kills are counted: your party, else your side
+            // of the Abyss pairing, else your faction. Unknown without a server.
+            let side = if !player {
+                None
+            } else if Some(entity) == me || in_party(&inner, entity) {
+                Some("ally")
+            } else {
+                drop(inner);
+                let own = self.own_server();
+                let pairing = crate::capture::matchup::latest().map(|m| m.servers);
+                server.filter(|_| own != 0).map(|s| {
+                    if crate::combat::kda::killer_on_your_side(own, s, None, pairing.as_deref()) { "ally" } else { "enemy" }
+                })
+            };
+            serde_json::json!({
+                "at": now_ms(),
+                "entityId": entity,
+                "player": player,
+                "name": if player { name } else { None },
+                "serverId": server.filter(|_| player),
+                "legion": profile.legion,
+                "class": profile.class.map(death_recap::class_key),
+                "level": profile.level,
+                "gearScore": profile.gear_score,
+                "combatPower": profile.combat_power,
+                "abyssGrade": profile.abyss_grade,
+                "side": side,
+            })
+        };
+        {
+            let mut target = self.target.lock();
+            target.entity = Some(entity);
+            target.seq += 1;
+            target.event = event;
+        }
+        crate::capture::frame_tap::wake();
+    }
+
+    /// `id` left your view (`47 36`, out of range) or the world: if it was
+    /// your target, you have none now (the game drops it too).
+    pub fn note_left_view(&self, id: i32) {
+        let mut target = self.target.lock();
+        if target.entity == Some(id) {
+            target.entity = None;
+            target.seq += 1;
+            target.event = serde_json::json!({ "at": now_ms(), "entityId": null, "player": false });
+            drop(target);
+            crate::capture::frame_tap::wake();
+        }
+    }
+
+    /// Your target, if it changed since `seq` was read, and the count to ask
+    /// with next time. Only the latest: a window opened later gets what is
+    /// selected now.
+    pub fn target_since(&self, seq: u64) -> Option<(u64, serde_json::Value)> {
+        let target = self.target.lock();
+        (target.seq > seq).then(|| (target.seq, target.event.clone()))
+    }
+
     /// The kills, assists and deaths counted since `seq` was read, and the
     /// count to ask with next time; None when there are none.
     pub fn kda_since(&self, seq: u64) -> Option<(u64, Vec<KdaEvent>)> {
@@ -5209,6 +5343,8 @@ impl DataStorage {
     /// `Inner::despawned_summon_ids`. A stagger window open on it is missed.
     pub fn note_despawn(&self, id: i32) {
         self.stagger.lock().note_gone(id, now_ms(), false);
+        // Gone from the world: no longer anything you have selected.
+        self.note_left_view(id);
         let mut inner = self.inner.write();
         inner.mobs_in_sight.remove(&id);
         inner.entity_positions.remove(&id);
@@ -8803,6 +8939,15 @@ mod tests {
         let incoming = s.take_own_hits();
         assert_eq!(incoming.len(), 1, "only the heal on you");
         assert!(incoming[0].incoming && incoming[0].heal && incoming[0].damage == 640);
+        // A miss of yours or your summon's, even on a target with no fight yet;
+        // not another player's, and a resist is not a miss.
+        s.append_no_damage_hit(600, 1454, 11010000, NoDamageHit::Miss);
+        s.append_no_damage_hit(600, 7001, 11010000, NoDamageHit::Miss);
+        s.append_no_damage_hit(600, 2000, 11010000, NoDamageHit::Miss);
+        s.append_no_damage_hit(600, 1454, 11010000, NoDamageHit::Resist);
+        let misses = s.take_own_hits();
+        assert_eq!(misses.len(), 2);
+        assert!(misses.iter().all(|h| h.miss && h.damage == 0));
         s.want_own_hits(false);
         s.append_damage(hit(1454, 500, 3_000, 100, false));
         assert!(s.take_own_hits().is_empty());

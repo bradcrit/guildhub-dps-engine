@@ -375,6 +375,9 @@
     "periodToday": "Son 24 saat",
     "period7": "Son 7 gün",
     "period30": "Son 30 gün",
+    "parseAll": "Tüm yüzdelik dilimler",
+    "parseNone": "Sıralama dışı",
+    "parseFilter": "DPS yüzdelik dilimi",
     "sort": "Sırala",
     "sortNewest": "En yeni",
     "sortFastest": "En hızlı zafer",
@@ -629,6 +632,9 @@
       "label": "Çubuk opaklığı"
     },
     "barPreview": "Önizleme",
+    "uiScale": {
+      "label": "Arayüz boyutu"
+    },
     "meterSaturation": {
       "label": "Çubuk renk doygunluğu"
     },
@@ -781,6 +787,7 @@
       "windowOpacity": "Sayacın arka plan opaklığı. Çubuklar ve yazılar aynı kalır.",
       "titleOpacity": "Sayacın başlık çubuğunun arka plandan bağımsız opaklığı. Ayarı değiştirene kadar arka planla aynıdır.",
       "meterOpacity": "Renkli hasar çubuklarının opaklığı.",
+      "uiScale": "Ölçerin gösterdiği tüm pencereler, eklentilerinkiler de, daha büyük veya küçük: uzaktaki bir TV için ya da daha az yer kaplaması için.",
       "meterSaturation": "Çubuk renklerinin doygunluğu. Düşük değerler daha yumuşak, yüksek değerler daha canlı renkler verir.",
       "bossNameSize": "Çubukların üstündeki boss veya hedef adının boyutu.",
       "partyStat": "Sayaçta ve Ayrıntılar’da oyuncu adının yanındaki değer. Yalnızca grubunuzdaki üyeler için görünür.",
@@ -885,6 +892,7 @@
       "permLoot": "Ganimetlerinizi görme: aldığınız veya topladığınız eşyalar",
       "permBlackMarket": "Dükkânı açtığınızda Black Cloud Merchants stoklarını, eşyalarını ve fiyatlarını görme",
       "permKda": "Oyunculara karşı öldürme, asist ve ölüm sayılarını tutma, öldürdüğünüz veya öldürülmesine yardım ettiğiniz oyuncuların adlarını görme",
+      "permTarget": "Hedeflediğin oyuncuyu gör: adı, sınıfı, seviyesi, ekipman puanı, savaş gücü, lejyonu, sunucusu, Abyss rütbesi ve dost mu düşman mı olduğu",
       "permStats": "Karakterinizin bekleme süresi azaltma gibi istatistiklerini görme",
       "permParty": "Grup üyelerinizin adlarını ve sınıflarını görme",
       "permReady": "Grubundan kaç kişinin Hazır işaretlediğini görür, kim olduklarını değil",
@@ -910,6 +918,7 @@
       "chipLootRolls": "Dice Roll",
       "chipBlackMarket": "Black Cloud Merchants",
       "chipKda": "PvP öldürme ve ölüm sayıları",
+      "chipTarget": "Hedefin",
       "chipDeathRecap": "Sizi kimin öldürdüğü",
       "chipBossTimers": "Boss zamanlayıcıları",
       "chipFps": "FPS",
@@ -1225,6 +1234,10 @@
       "hots": {
         "label": "Yaptığınız zamanla iyileştirme",
         "tip": "Zamanla iyileştirmelerinizin her adımını diğer iyileştirmelerinizle birlikte gösterir."
+      },
+      "misses": {
+        "label": "Iskalanan vuruşlar",
+        "tip": "Iskalanan vuruşlarınız gri \"Iska\" olarak görünür."
       },
       "potions": {
         "label": "İksirler ve yiyecekler",
@@ -1566,6 +1579,7 @@
     "title": "Uçan Sayılar",
     "dps": "DPS",
     "tags": {
+      "miss": "Iska",
       "crit": "Kritik",
       "back": "Arka",
       "front": "Ön",

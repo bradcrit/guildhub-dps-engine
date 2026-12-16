@@ -375,6 +375,9 @@
     "periodToday": "最近 24 小时",
     "period7": "最近 7 天",
     "period30": "最近 30 天",
+    "parseAll": "所有百分位",
+    "parseNone": "未排名",
+    "parseFilter": "DPS 百分位",
     "sort": "排序",
     "sortNewest": "最新",
     "sortFastest": "最快击杀",
@@ -621,6 +624,9 @@
       "label": "条形不透明度"
     },
     "barPreview": "预览",
+    "uiScale": {
+      "label": "界面大小"
+    },
     "meterSaturation": {
       "label": "条形颜色强度"
     },
@@ -772,6 +778,7 @@
       "windowOpacity": "计量器背景的透明程度。条形和文字不受影响。",
       "titleOpacity": "统计窗口标题栏的透明程度，与下方背景分开设置。移动它之前，它跟随背景不透明度。",
       "meterOpacity": "彩色伤害条的不透明程度。",
+      "uiScale": "放大或缩小计量器显示的所有窗口（包括插件窗口）：适合远处的电视，或让它少挡视线。",
       "meterSaturation": "条形颜色的浓淡：调低更柔和，调高更鲜艳。",
       "bossNameSize": "条形上方首领或目标名称的大小。",
       "partyStat": "在计量器和详情中显示在每位玩家名称旁的数字。只有你自己队伍的成员才有。",
@@ -877,6 +884,7 @@
       "permLoot": "查看你的战利品:捡到或获得的物品,以及采集到的东西",
       "permBlackMarket": "打开商店时查看黑云商人的货品：物品及其价格",
       "permKda": "统计你对玩家的击杀、助攻和死亡，并给出你击杀或协助击杀的玩家名称",
+      "permTarget": "查看你选中的目标：玩家的名称、职业、等级、装备评分、战斗力、军团、服务器、深渊阶级，以及是友方还是敌方",
       "permStats": "查看你角色的属性，例如冷却缩减",
       "permParty": "查看队伍成员的名称与职业",
       "permReady": "查看队伍中有多少人已准备，不看是谁",
@@ -902,6 +910,7 @@
       "chipLootRolls": "掷骰",
       "chipBlackMarket": "黑云商人",
       "chipKda": "PvP 击杀与死亡",
+      "chipTarget": "你的目标",
       "chipDeathRecap": "谁击杀了你",
       "chipBossTimers": "首领计时",
       "chipFps": "帧率",
@@ -1225,6 +1234,10 @@
       "hots": {
         "label": "你的持续治疗",
         "tip": "你的持续治疗每一跳，与你的治疗一起显示。"
+      },
+      "misses": {
+        "label": "未命中的攻击",
+        "tip": "你未命中的攻击会显示为灰色的“未命中”。"
       },
       "potions": {
         "label": "药水和食物",
@@ -1566,6 +1579,7 @@
     "title": "浮动数字",
     "dps": "DPS",
     "tags": {
+      "miss": "未命中",
       "crit": "暴击",
       "back": "背击",
       "front": "正面",

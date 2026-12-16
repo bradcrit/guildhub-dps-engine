@@ -112,6 +112,12 @@
 //                                              "points" with `amount`: Abyss Points just gained, and
 //                                              "zone" with `abyss` true/false: the Abyss entered or
 //                                              left (the first map load of a meter started there too).
+//   a2.on("target", (t) => ...)               what you selected, as you select it (permission "events:target",
+//                                              meter 2.1.25 on): t = { entityId, player, name, class, level,
+//                                              gearScore, combatPower, legion, serverId, abyssGrade, side
+//                                              ("ally" / "enemy", null unknown) }, the player fields null for
+//                                              a monster; entityId null when it left the world. Clearing your
+//                                              target in the game sends nothing, so it stands until the next.
 //   a2.on("stats", (s) => ...)                 your character's stats, at login and each time one changes
 //                                              (permission "events:stats", meter 2.0.96 on): s = { entity,
 //                                              stats: { [EStat id]: value }, cooldownReduction (percent: 4.3
@@ -264,6 +270,8 @@
 //   await a2.widgets.send("name", data)        the widget hears it: a2.on("widget", (data) => ...)
 //   await a2.widgets.lock(true / false)        locked, clicks go through them and they stay put
 //   await a2.widgets.locked()                  whether they are locked
+//   await a2.widgets.screen()                  the screen the game is on: { x, y, width, height } (physical
+//                                              px), scale, from ("game", "meter" or "primary"); meter 2.1.25 on
 //   a2.on("widget-message", ({ name, data }) => ...)  what a widget posted
 //   From a widget's page (widget.html):
 //   a2.widget.name                             its name
@@ -432,6 +440,10 @@
       // Wayland, where is right from meter 2.0.96 (before, its x and y were not).
       where: (name) => call("widgets.where", [String(name)]),
       place: (name, at) => call("widgets.place", [String(name), { x: Number(at?.x), y: Number(at?.y) }]),
+      // Meter 2.1.25 on: the screen the game is on ({ x, y, width, height } in
+      // physical pixels, scale, and from: "game", "meter" or "primary"), to
+      // place a widget over the game.
+      screen: () => call("widgets.screen", []),
     }),
     widget: Object.freeze({
       name: new URLSearchParams(location.search).get("name") || "",

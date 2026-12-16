@@ -370,6 +370,9 @@
     "periodToday": "Dernières 24 heures",
     "period7": "7 derniers jours",
     "period30": "30 derniers jours",
+    "parseAll": "Tout percentile",
+    "parseNone": "Non classé",
+    "parseFilter": "Percentile de DPS",
     "sort": "Trier",
     "sortNewest": "Plus récents",
     "sortFastest": "Victoire la plus rapide",
@@ -621,6 +624,9 @@
       "label": "Opacité des barres"
     },
     "barPreview": "Aperçu",
+    "uiScale": {
+      "label": "Taille de l'interface"
+    },
     "meterSaturation": {
       "label": "Intensité des couleurs"
     },
@@ -772,6 +778,7 @@
       "windowOpacity": "La transparence du fond du compteur. Les barres et le texte ne changent pas.",
       "titleOpacity": "La transparence de la barre de titre du meter, à part du fond en dessous. Tant que vous ne le bougez pas, il suit le fond.",
       "meterOpacity": "L'opacité des barres de dégâts colorées.",
+      "uiScale": "Toutes les fenêtres du meter, celles des plugins aussi, plus grandes ou plus petites : pour une télé à distance, ou pour qu'il gêne moins.",
       "meterSaturation": "L'intensité des couleurs des barres : plus bas pour plus doux, plus haut pour plus vif.",
       "bossNameSize": "Taille du nom du boss ou de la cible au-dessus des barres.",
       "partyStat": "Le nombre à côté du nom de chaque joueur, dans le compteur et dans les détails. Seuls les membres de votre groupe en ont un.",
@@ -877,6 +884,7 @@
       "permLoot": "Voir votre butin : les objets ramassés ou reçus, et ce que vous récoltez",
       "permBlackMarket": "Voir le stock du Marchand du Nuage noir quand vous ouvrez la boutique : les objets et leurs prix",
       "permKda": "Compter tes éliminations, assistances et morts contre des joueurs, avec le nom des joueurs que tu élimines ou aides à éliminer",
+      "permTarget": "Voir qui vous ciblez : le nom, la classe, le niveau, le score d'équipement, la puissance de combat, la légion, le serveur et le rang abyssal d'un joueur, et s'il est allié ou ennemi",
       "permStats": "Voir les statistiques de votre personnage, comme la réduction du temps de recharge",
       "permParty": "Voir les noms et classes des membres de votre groupe",
       "permReady": "Voir combien de membres de ton groupe se sont marqués Prêt, pas lesquels",
@@ -902,6 +910,7 @@
       "chipLootRolls": "Butin aux dés",
       "chipBlackMarket": "Marchand du Nuage noir",
       "chipKda": "Éliminations et morts JcJ",
+      "chipTarget": "Votre cible",
       "chipDeathRecap": "Qui vous a tué",
       "chipBossTimers": "Minuteurs de boss",
       "chipFps": "Images par seconde",
@@ -1225,6 +1234,10 @@
       "hots": {
         "label": "Vos soins sur la durée",
         "tip": "Les ticks de vos soins sur la durée, avec vos soins."
+      },
+      "misses": {
+        "label": "Coups ratés",
+        "tip": "Vos coups ratés s'affichent comme un « Raté » gris."
       },
       "potions": {
         "label": "Potions et nourriture",
@@ -1566,6 +1579,7 @@
     "title": "Nombres flottants",
     "dps": "DPS",
     "tags": {
+      "miss": "Raté",
       "crit": "Critique",
       "back": "Dos",
       "front": "Face",

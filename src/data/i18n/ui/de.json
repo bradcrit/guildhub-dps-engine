@@ -370,6 +370,9 @@
     "periodToday": "Letzte 24 Stunden",
     "period7": "Letzte 7 Tage",
     "period30": "Letzte 30 Tage",
+    "parseAll": "Jedes Perzentil",
+    "parseNone": "Nicht gewertet",
+    "parseFilter": "DPS-Perzentil",
     "sort": "Sortieren",
     "sortNewest": "Neueste",
     "sortFastest": "Schnellster Sieg",
@@ -621,6 +624,9 @@
       "label": "Balken-Deckkraft"
     },
     "barPreview": "Vorschau",
+    "uiScale": {
+      "label": "Größe der Oberfläche"
+    },
     "meterSaturation": {
       "label": "Balkenfarbstärke"
     },
@@ -772,6 +778,7 @@
       "windowOpacity": "Wie durchsichtig der Hintergrund des Meters ist. Balken und Text bleiben, wie sie sind.",
       "titleOpacity": "Wie durchsichtig die Titelleiste des Meters ist, getrennt vom Hintergrund darunter. Bis du ihn bewegst, folgt er dem Hintergrund.",
       "meterOpacity": "Wie deckend die farbigen Schadensbalken sind.",
+      "uiScale": "Alle Fenster des Meters, auch die der Plugins, größer oder kleiner: für einen Fernseher auf Abstand oder damit es weniger im Weg ist.",
       "meterSaturation": "Wie kräftig die Balkenfarben sind: niedriger für sanfter, höher für leuchtender.",
       "bossNameSize": "Größe des Boss- oder Zielnamens über den Balken.",
       "partyStat": "Die Zahl neben jedem Spielernamen, im Meter und in den Details. Nur Mitglieder deiner eigenen Gruppe haben eine.",
@@ -877,6 +884,7 @@
       "permLoot": "Deine Beute sehen: Gegenstände, die du aufhebst oder erhältst, und was du sammelst",
       "permBlackMarket": "Das Angebot des Schwarzwolken-Händlers sehen, wenn du den Laden öffnest: die Gegenstände und ihre Preise",
       "permKda": "Zählt deine Kills, Assists und Tode gegen Spieler und nennt die Spieler, die du tötest oder töten hilfst",
+      "permTarget": "Sehen, wen du anvisiert hast: Name, Klasse, Stufe, Ausrüstungswert, Kampfkraft, Legion, Server und Abyss-Rang eines Spielers und ob er Verbündeter oder Feind ist",
       "permStats": "Die Werte deines Charakters sehen, etwa die Abklingzeitverringerung",
       "permParty": "Die Namen und Klassen deiner Gruppenmitglieder sehen",
       "permReady": "Sehen, wie viele aus deiner Gruppe „Bereit“ markiert haben, nicht wer",
@@ -902,6 +910,7 @@
       "chipLootRolls": "Würfel-Beute",
       "chipBlackMarket": "Schwarzwolken-Händler",
       "chipKda": "PvP-Kills und -Tode",
+      "chipTarget": "Dein Ziel",
       "chipDeathRecap": "Wer dich getötet hat",
       "chipBossTimers": "Boss-Timer",
       "chipFps": "Bildrate",
@@ -1225,6 +1234,10 @@
       "hots": {
         "label": "Deine Heilung über Zeit",
         "tip": "Die Ticks deiner Heilung über Zeit, mit deinen Heilungen."
+      },
+      "misses": {
+        "label": "Verfehlte Treffer",
+        "tip": "Deine verfehlten Treffer erscheinen als graues „Verfehlt“."
       },
       "potions": {
         "label": "Tränke und Essen",
@@ -1566,6 +1579,7 @@
     "title": "Schwebende Zahlen",
     "dps": "DPS",
     "tags": {
+      "miss": "Verfehlt",
       "crit": "Krit",
       "back": "Rücken",
       "front": "Front",

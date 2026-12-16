@@ -375,6 +375,9 @@
     "periodToday": "Last 24 hours",
     "period7": "Last 7 days",
     "period30": "Last 30 days",
+    "parseAll": "Any percentile",
+    "parseNone": "Not ranked",
+    "parseFilter": "DPS percentile",
     "sort": "Sort",
     "sortNewest": "Newest",
     "sortFastest": "Fastest kill",
@@ -629,6 +632,9 @@
       "label": "Bar opacity"
     },
     "barPreview": "Preview",
+    "uiScale": {
+      "label": "Interface size"
+    },
     "meterSaturation": {
       "label": "Bar colour strength"
     },
@@ -781,6 +787,7 @@
       "windowOpacity": "How see-through the meter's background is. Bars and text stay as they are.",
       "titleOpacity": "How see-through the meter's title bar is, apart from the background under it. Until you move it, it follows the background.",
       "meterOpacity": "How solid the coloured damage bars are.",
+      "uiScale": "Every window the meter shows, its plugins' too, drawn larger or smaller: for a TV across the room, or to keep it out of the way.",
       "meterSaturation": "How strong the bars' colours are: lower for softer, higher for more vivid.",
       "bossNameSize": "Size of the boss or target name above the bars.",
       "partyStat": "The number beside each player's name, in the meter and in Details. Only your own party's members have one.",
@@ -885,6 +892,7 @@
       "permLoot": "See your loot: the items you pick up or receive, and what you gather",
       "permBlackMarket": "See the Black Cloud Merchants' stock when you open their shop: the items and their prices",
       "permKda": "Count your kills, assists and deaths against players, naming the players you kill or help kill",
+      "permTarget": "See who you have targeted: a player's name, class, level, gear score, combat power, legion, server, Abyss rank and whether they are an ally or an enemy",
       "permStats": "See your character's stats, such as cooldown reduction",
       "permParty": "See your party members' names and classes",
       "permReady": "See how many of your party have marked Ready, not who",
@@ -910,6 +918,7 @@
       "chipLootRolls": "Dice rolls",
       "chipBlackMarket": "Black Cloud Merchants",
       "chipKda": "PvP kills and deaths",
+      "chipTarget": "Your target",
       "chipDeathRecap": "Who killed you",
       "chipBossTimers": "Boss timers",
       "chipFps": "Frame rate",
@@ -1225,6 +1234,10 @@
       "hots": {
         "label": "Your heals over time",
         "tip": "The ticks of your heals over time, with your heals."
+      },
+      "misses": {
+        "label": "Missed hits",
+        "tip": "Your hits that missed show as a grey Miss."
       },
       "potions": {
         "label": "Potions and food",
@@ -1566,6 +1579,7 @@
     "title": "Floating Numbers",
     "dps": "DPS",
     "tags": {
+      "miss": "Miss",
       "crit": "Crit",
       "back": "Back",
       "front": "Front",

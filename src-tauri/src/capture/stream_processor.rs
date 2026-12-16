@@ -395,6 +395,12 @@ impl StreamProcessor {
         if let Some(line) = timed_event(packet) {
             tracing::info!("Timed event: {line}");
         }
+        // What you selected (`capture::target`), for plugins.
+        if let Some((target, _)) = crate::capture::target::parse(packet) {
+            self.data_storage.note_target(target);
+        } else if let Some(gone) = crate::capture::target::left_view(packet) {
+            self.data_storage.note_left_view(gone);
+        }
         // The server yours is matched against for PvP (Spacetime Rift).
         if let Some(matchup) = crate::capture::matchup::parse(packet) {
             crate::capture::matchup::note(matchup);
