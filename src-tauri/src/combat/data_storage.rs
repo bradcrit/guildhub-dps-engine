@@ -1831,6 +1831,17 @@ impl DataStorage {
         *self.selected_target.lock() = id;
     }
 
+    /// `id` left your view, your sight or the world: if you had it selected,
+    /// nothing is now. The game sends no `34 38` clear for a mob you walk
+    /// away from or that despawns, so its pet line stood in the target
+    /// window (2026-12-16).
+    fn drop_selection(&self, id: i32) {
+        let mut selected = self.selected_target.lock();
+        if *selected == Some(id) {
+            *selected = None;
+        }
+    }
+
     /// The entity you have selected, None when nothing.
     pub fn selected_target(&self) -> Option<i32> {
         *self.selected_target.lock()
@@ -5041,6 +5052,7 @@ impl DataStorage {
     /// `id` left your view (`47 36`, out of range) or the world: if it was
     /// your target, you have none now (the game drops it too).
     pub fn note_left_view(&self, id: i32) {
+        self.drop_selection(id);
         let mut target = self.target.lock();
         if target.entity == Some(id) {
             target.entity = None;
@@ -5357,6 +5369,7 @@ impl DataStorage {
     /// It comes back under the same id. Where it was tells where you are
     /// (`note_left_sight`).
     pub fn note_out_of_sight(&self, id: i32) {
+        self.drop_selection(id);
         let mut inner = self.inner.write();
         inner.mobs_in_sight.remove(&id);
         let spot = inner.entity_positions.remove(&id);
@@ -7584,6 +7597,24 @@ pub struct OwnSkills {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A selected mob that leaves sight, view or the world is no longer
+    /// selected; another one leaving changes nothing.
+    #[test]
+    fn a_selected_mob_gone_is_no_longer_selected() {
+        let s = DataStorage::new();
+        s.note_selected_target(Some(7));
+        s.note_out_of_sight(8);
+        assert_eq!(s.selected_target(), Some(7));
+        s.note_out_of_sight(7);
+        assert_eq!(s.selected_target(), None);
+        s.note_selected_target(Some(7));
+        s.note_left_view(7);
+        assert_eq!(s.selected_target(), None);
+        s.note_selected_target(Some(9));
+        s.note_despawn(9);
+        assert_eq!(s.selected_target(), None);
+    }
 
     /// The Duty list of a login (after the whole entry counts, before the
     /// self record) is marked as such; one later in the session isn't.
