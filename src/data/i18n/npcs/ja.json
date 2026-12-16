@@ -2716,7 +2716,7 @@
     "isBoss": true
   },
   "2100028": {
-    "name": "干からびたアグリント",
+    "name": "乾いたアグリント",
     "isBoss": false
   },
   "2100030": {
@@ -3588,7 +3588,7 @@
     "isBoss": false
   },
   "2100612": {
-    "name": "干からびた峡谷のアグリント",
+    "name": "乾いた峡谷のアグリント",
     "isBoss": false
   },
   "2100613": {
@@ -3896,7 +3896,7 @@
     "isBoss": false
   },
   "2100810": {
-    "name": "干からびたフェアリー",
+    "name": "乾いたフェアリー",
     "isBoss": false
   },
   "2100811": {
@@ -3948,7 +3948,7 @@
     "isBoss": false
   },
   "2100823": {
-    "name": "干からびたフェアリー",
+    "name": "乾いたフェアリー",
     "isBoss": false
   },
   "2100824": {
@@ -7156,7 +7156,7 @@
     "isBoss": false
   },
   "2110650": {
-    "name": "干からびた蜘蛛",
+    "name": "乾いた蜘蛛",
     "isBoss": false
   },
   "2110651": {
@@ -8641,6 +8641,42 @@
   },
   "2200254": {
     "name": "Poison Sac",
+    "isBoss": false
+  },
+  "2200255": {
+    "name": "廃墟ニュート",
+    "isBoss": false
+  },
+  "2200256": {
+    "name": "廃墟縞模様のハチ",
+    "isBoss": false
+  },
+  "2200257": {
+    "name": "Power Fragment",
+    "isBoss": false
+  },
+  "2200258": {
+    "name": "Vestige of Ariel's Power",
+    "isBoss": false
+  },
+  "2200259": {
+    "name": "Vestige of Marchutan’s Power",
+    "isBoss": false
+  },
+  "2200260": {
+    "name": "Vestige of Yustiel's Power",
+    "isBoss": false
+  },
+  "2200261": {
+    "name": "Daevanion Essence",
+    "isBoss": false
+  },
+  "2200262": {
+    "name": "Isolated Reflection",
+    "isBoss": false
+  },
+  "2200263": {
+    "name": "Isolated Reflection",
     "isBoss": false
   },
   "2290000": {
@@ -13031,6 +13067,18 @@
     "name": "深淵のドラカン偵察士官",
     "isBoss": false
   },
+  "2301047": {
+    "name": "ルドラ追従者ドラカン",
+    "isBoss": false
+  },
+  "2301048": {
+    "name": "ルドラ追従者野獣",
+    "isBoss": false
+  },
+  "2301049": {
+    "name": "ルドラ追従者魔法兵",
+    "isBoss": false
+  },
   "2301050": {
     "name": "変異した精鋭指揮官",
     "isBoss": false
@@ -13121,6 +13169,50 @@
   "2301068": {
     "name": "ムスフェル守護像",
     "isBoss": false
+  },
+  "2301069": {
+    "name": "ルドラ追従者将校",
+    "isBoss": false
+  },
+  "2301071": {
+    "name": "離隔のラフ",
+    "isBoss": true,
+    "category": "聖域"
+  },
+  "2301072": {
+    "name": "深淵の翼ケトゥ",
+    "isBoss": true,
+    "category": "聖域"
+  },
+  "2301073": {
+    "name": "中央の深淵融合炉",
+    "isBoss": true,
+    "category": "聖域"
+  },
+  "2301074": {
+    "name": "深淵の補助融合炉",
+    "isBoss": false
+  },
+  "2301075": {
+    "name": "レーザー",
+    "isBoss": false
+  },
+  "2301076": {
+    "name": "レーザー",
+    "isBoss": false
+  },
+  "2301077": {
+    "name": "深淵の補助融合炉",
+    "isBoss": false
+  },
+  "2301078": {
+    "name": "深淵の補助融合炉",
+    "isBoss": false
+  },
+  "2301079": {
+    "name": "永劫のルドラ",
+    "isBoss": true,
+    "category": "聖域"
   },
   "2301080": {
     "name": "変異した精鋭指揮官",
@@ -13423,6 +13515,82 @@
     "category": "聖域",
     "tier": "簡単",
     "dungeonId": 620027
+  },
+  "2301170": {
+    "name": "変異した精鋭指揮官",
+    "isBoss": false
+  },
+  "2301171": {
+    "name": "変異した偵察兵",
+    "isBoss": false
+  },
+  "2301172": {
+    "name": "聖所バルゲスト",
+    "isBoss": false
+  },
+  "2301173": {
+    "name": "火炎地帯",
+    "isBoss": false
+  },
+  "2301174": {
+    "name": "変異した治癒兵",
+    "isBoss": false
+  },
+  "2301175": {
+    "name": "炎火の守護剣",
+    "isBoss": true
+  },
+  "2301176": {
+    "name": "ムスフェル深淵ランフ",
+    "isBoss": false
+  },
+  "2301177": {
+    "name": "ムスフェル溶岩",
+    "isBoss": false
+  },
+  "2301178": {
+    "name": "ムスフェルの巨大な溶岩",
+    "isBoss": false
+  },
+  "2301179": {
+    "name": "イスカリエル",
+    "isBoss": true
+  },
+  "2301180": {
+    "name": "カルドリックス",
+    "isBoss": true
+  },
+  "2301181": {
+    "name": "カルドリックス",
+    "isBoss": true
+  },
+  "2301182": {
+    "name": "ムスフェル守護像",
+    "isBoss": false
+  },
+  "2301183": {
+    "name": "紅炎の卵",
+    "isBoss": false
+  },
+  "2301184": {
+    "name": "ムスフェル深淵怪獣",
+    "isBoss": false
+  },
+  "2301185": {
+    "name": "メテオ",
+    "isBoss": false
+  },
+  "2301186": {
+    "name": "火炎",
+    "isBoss": false
+  },
+  "2301187": {
+    "name": "炎火の守護剣",
+    "isBoss": true
+  },
+  "2301188": {
+    "name": "ムスフェル守護像",
+    "isBoss": false
   },
   "2301201": {
     "name": "汚染された修羅魔導士",
@@ -18718,7 +18886,7 @@
     "isBoss": false
   },
   "2360101": {
-    "name": "干からびた蜘蛛",
+    "name": "乾いた蜘蛛",
     "isBoss": false
   },
   "2360102": {
@@ -18754,7 +18922,7 @@
     "isBoss": false
   },
   "2360110": {
-    "name": "魂のない屍ヤブカ",
+    "name": "魂のない棺蜘蛛",
     "isBoss": false
   },
   "2360120": {
@@ -18978,7 +19146,7 @@
     "isBoss": false
   },
   "2360181": {
-    "name": "干からびた蜘蛛",
+    "name": "乾いた蜘蛛",
     "isBoss": false
   },
   "2360182": {
@@ -19014,7 +19182,7 @@
     "isBoss": false
   },
   "2360190": {
-    "name": "魂のない屍ヤブカ",
+    "name": "魂のない棺蜘蛛",
     "isBoss": false
   },
   "2360191": {
@@ -21640,7 +21808,7 @@
     "isBoss": false
   },
   "2400200": {
-    "name": "焼けて干からびたアグリント",
+    "name": "焼けて乾いたアグリント",
     "isBoss": false
   },
   "2400201": {
@@ -21740,7 +21908,7 @@
     "isBoss": false
   },
   "2400249": {
-    "name": "干からびたアルマドン",
+    "name": "乾いたアルマドン",
     "isBoss": false
   },
   "2400250": {
@@ -21920,7 +22088,7 @@
     "isBoss": false
   },
   "2400328": {
-    "name": "怒るカルクゲルム",
+    "name": "怒ったカルクゲルム",
     "isBoss": false
   },
   "2400329": {
@@ -22161,7 +22329,7 @@
     "isBoss": false
   },
   "2400413": {
-    "name": "魂のない屍ヤブカ",
+    "name": "魂のない棺蜘蛛",
     "isBoss": false
   },
   "2400414": {
@@ -22725,7 +22893,7 @@
     "isBoss": false
   },
   "2400756": {
-    "name": "不安定な干からびたアグリント",
+    "name": "不安定な乾いたアグリント",
     "isBoss": false
   },
   "2400800": {
@@ -23954,7 +24122,7 @@
     "isBoss": false
   },
   "2406047": {
-    "name": "万年雪の干からびたアグリント",
+    "name": "万年雪の乾いたアグリント",
     "isBoss": false
   },
   "2406048": {
@@ -24111,7 +24279,7 @@
     "isBoss": false
   },
   "2406087": {
-    "name": "雪原屍ヤブカ",
+    "name": "雪原棺蜘蛛",
     "isBoss": false
   },
   "2406088": {
@@ -26734,6 +26902,42 @@
     "name": "ワルターの執着",
     "isBoss": false
   },
+  "2500181": {
+    "name": "洞窟苔の蜘蛛",
+    "isBoss": false
+  },
+  "2500182": {
+    "name": "洞窟苔ディオナエ",
+    "isBoss": false
+  },
+  "2500183": {
+    "name": "Power Fragment",
+    "isBoss": false
+  },
+  "2500184": {
+    "name": "Vestige of Ariel's Power",
+    "isBoss": false
+  },
+  "2500185": {
+    "name": "Vestige of Marchutan’s Power",
+    "isBoss": false
+  },
+  "2500186": {
+    "name": "Vestige of Yustiel's Power",
+    "isBoss": false
+  },
+  "2500187": {
+    "name": "Daevanion Essence",
+    "isBoss": false
+  },
+  "2500188": {
+    "name": "Isolated Reflection",
+    "isBoss": false
+  },
+  "2500189": {
+    "name": "Isolated Reflection",
+    "isBoss": false
+  },
   "2590000": {
     "name": "歪んだドラナ変異体",
     "isBoss": false
@@ -27851,7 +28055,7 @@
     "isBoss": false
   },
   "2600026": {
-    "name": "干からびた硫黄アグリント",
+    "name": "乾いた硫黄アグリント",
     "isBoss": false
   },
   "2600027": {
@@ -28771,7 +28975,7 @@
     "isBoss": false
   },
   "2600326": {
-    "name": "亀裂地帯の干からびたアグリント",
+    "name": "亀裂地帯の乾いたアグリント",
     "isBoss": false
   },
   "2600327": {
@@ -34549,7 +34753,7 @@
     "isBoss": false
   },
   "2701865": {
-    "name": "墓場のヤブカ",
+    "name": "墓場の棺蜘蛛",
     "isBoss": false
   },
   "2701866": {
@@ -35224,11 +35428,11 @@
     "isBoss": false
   },
   "2702083": {
-    "name": "Sigebert's Minion",
+    "name": "ライカン警戒兵",
     "isBoss": false
   },
   "2702084": {
-    "name": "Sigebert's Minion",
+    "name": "ライカン闘士",
     "isBoss": false
   },
   "2702085": {
@@ -40097,7 +40301,7 @@
     "isBoss": false
   },
   "2920273": {
-    "name": "魂のない屍ヤブカ",
+    "name": "魂のない棺蜘蛛",
     "isBoss": false
   },
   "2920274": {
@@ -41228,19 +41432,19 @@
     "isBoss": false
   },
   "2920594": {
-    "name": "？？？",
+    "name": "カイジネルの幻影",
     "isBoss": false
   },
   "2920595": {
-    "name": "？？？",
+    "name": "カイジネルの幻影",
     "isBoss": false
   },
   "2920596": {
-    "name": "？？？",
+    "name": "カイジネルの幻影",
     "isBoss": false
   },
   "2920597": {
-    "name": "？？？",
+    "name": "カイジネルの幻影",
     "isBoss": false
   },
   "2920598": {
@@ -41376,7 +41580,7 @@
     "isBoss": false
   },
   "2920635": {
-    "name": "？？？",
+    "name": "カイジネルの幻影",
     "isBoss": false
   },
   "2920636": {
@@ -41664,7 +41868,7 @@
     "isBoss": false
   },
   "2920709": {
-    "name": "？？？",
+    "name": "カイジネルの幻影",
     "isBoss": false
   },
   "2920710": {
@@ -41672,11 +41876,11 @@
     "isBoss": true
   },
   "2920711": {
-    "name": "？？？",
+    "name": "カイジネルの幻影",
     "isBoss": false
   },
   "2920712": {
-    "name": "？？？",
+    "name": "カイジネルの幻影",
     "isBoss": false
   },
   "2920713": {
@@ -41816,11 +42020,11 @@
     "isBoss": false
   },
   "2920747": {
-    "name": "？？？",
+    "name": "永劫のルドラ",
     "isBoss": false
   },
   "2920748": {
-    "name": "？？？",
+    "name": "永劫のルドラ",
     "isBoss": false
   },
   "2920749": {
@@ -41984,11 +42188,11 @@
     "isBoss": false
   },
   "2920790": {
-    "name": "？？？",
+    "name": "重合体バゴット",
     "isBoss": false
   },
   "2920791": {
-    "name": "？？？",
+    "name": "重合体バゴット",
     "isBoss": false
   },
   "2920792": {
@@ -42108,15 +42312,15 @@
     "isBoss": false
   },
   "2920821": {
-    "name": "？？？",
+    "name": "要塞の守護者ノトゥン",
     "isBoss": false
   },
   "2920822": {
-    "name": "？？？",
+    "name": "要塞の守護者ノトゥン",
     "isBoss": false
   },
   "2920823": {
-    "name": "？？？",
+    "name": "要塞の守護者ノトゥン",
     "isBoss": false
   },
   "2920824": {
@@ -42676,11 +42880,11 @@
     "isBoss": false
   },
   "2920975": {
-    "name": "？？？",
+    "name": "重合体バゴット",
     "isBoss": false
   },
   "2920976": {
-    "name": "？？？",
+    "name": "カイジネルの幻影",
     "isBoss": false
   },
   "2920977": {
@@ -42696,19 +42900,19 @@
     "isBoss": false
   },
   "2920980": {
-    "name": "？？？",
+    "name": "重合体バゴット",
     "isBoss": false
   },
   "2920981": {
-    "name": "？？？",
+    "name": "重合体バゴット",
     "isBoss": false
   },
   "2920982": {
-    "name": "？？？",
+    "name": "重合体バゴット",
     "isBoss": false
   },
   "2920983": {
-    "name": "？？？",
+    "name": "重合体バゴット",
     "isBoss": false
   },
   "2920984": {
@@ -42756,11 +42960,11 @@
     "isBoss": false
   },
   "2920995": {
-    "name": "？？？",
+    "name": "重合体バゴット",
     "isBoss": false
   },
   "2920996": {
-    "name": "？？？",
+    "name": "重合体バゴット",
     "isBoss": false
   },
   "2920997": {
@@ -42844,7 +43048,7 @@
     "isBoss": false
   },
   "2921017": {
-    "name": "？？？",
+    "name": "重合体バゴット",
     "isBoss": false
   },
   "2921018": {
@@ -42872,7 +43076,7 @@
     "isBoss": false
   },
   "2921024": {
-    "name": "？？？",
+    "name": "重合体バゴット",
     "isBoss": false
   },
   "2921025": {
@@ -43064,11 +43268,11 @@
     "isBoss": false
   },
   "2921073": {
-    "name": "？？？",
+    "name": "重合体バゴット",
     "isBoss": false
   },
   "2921074": {
-    "name": "？？？",
+    "name": "重合体バゴット",
     "isBoss": false
   },
   "2921075": {
@@ -43156,7 +43360,7 @@
     "isBoss": false
   },
   "2921096": {
-    "name": "？？？",
+    "name": "重合体バゴット",
     "isBoss": false
   },
   "2921097": {
@@ -43632,11 +43836,11 @@
     "isBoss": false
   },
   "2921217": {
-    "name": "？？？",
+    "name": "重合体バゴット",
     "isBoss": false
   },
   "2921218": {
-    "name": "？？？",
+    "name": "重合体バゴット",
     "isBoss": false
   },
   "2921219": {
@@ -44348,15 +44552,15 @@
     "isBoss": false
   },
   "2921400": {
-    "name": "STR_Askran_01_Affix_01",
+    "name": "被験体狙撃",
     "isBoss": true
   },
   "2921401": {
-    "name": "STR_Askran_01_Affix_01",
+    "name": "被験体狙撃",
     "isBoss": true
   },
   "2921402": {
-    "name": "STR_Askran_01_Affix_02",
+    "name": "火炎弾爆撃",
     "isBoss": true
   },
   "2921403": {
@@ -44559,6 +44763,14 @@
     "name": "Triton the Returned",
     "isBoss": false
   },
+  "2921475": {
+    "name": "重合体バゴット",
+    "isBoss": false
+  },
+  "2921476": {
+    "name": "重合体バゴット",
+    "isBoss": false
+  },
   "2921481": {
     "name": "Prideful Atiel",
     "isBoss": false
@@ -44748,19 +44960,19 @@
     "isBoss": false
   },
   "2921580": {
-    "name": "Dratona Egg",
+    "name": "ドゥラトナの卵",
     "isBoss": false
   },
   "2921581": {
-    "name": "Cave Dratona Larva",
+    "name": "洞窟ドゥラトナの幼体",
     "isBoss": false
   },
   "2921582": {
-    "name": "Dratona Egg",
+    "name": "ドゥラトナの卵",
     "isBoss": false
   },
   "2921583": {
-    "name": "Dratona Brute",
+    "name": "ドゥラトナ巨漢",
     "isBoss": false
   },
   "2921584": {
@@ -44812,6 +45024,10 @@
     "isBoss": false
   },
   "2921599": {
+    "name": "Tyrant Ulmar",
+    "isBoss": false
+  },
+  "2921600": {
     "name": "Tyrant Ulmar",
     "isBoss": false
   },
@@ -44999,8 +45215,84 @@
     "name": "試練の剣",
     "isBoss": false
   },
+  "2921779": {
+    "name": "聖火の保護結界",
+    "isBoss": false
+  },
+  "2921780": {
+    "name": "ムスフェル守護像",
+    "isBoss": false
+  },
   "2921781": {
     "name": "Tyrant Ulmar",
+    "isBoss": false
+  },
+  "2921790": {
+    "name": "深淵の翼ケトゥ",
+    "isBoss": false
+  },
+  "2921791": {
+    "name": "深淵の翼ケトゥ",
+    "isBoss": false
+  },
+  "2921792": {
+    "name": "深淵の翼ケトゥ",
+    "isBoss": false
+  },
+  "2921793": {
+    "name": "深淵の翼ケトゥ",
+    "isBoss": false
+  },
+  "2921794": {
+    "name": "深淵の翼ケトゥ",
+    "isBoss": false
+  },
+  "2921795": {
+    "name": "恐怖の悪霊",
+    "isBoss": false
+  },
+  "2921796": {
+    "name": "破壊の悪霊",
+    "isBoss": false
+  },
+  "2921797": {
+    "name": "深淵の翼ケトゥ",
+    "isBoss": false
+  },
+  "2921798": {
+    "name": "深淵の捕食者",
+    "isBoss": false
+  },
+  "2921799": {
+    "name": "離隔のラフ",
+    "isBoss": false
+  },
+  "2921806": {
+    "name": "離隔のラフ",
+    "isBoss": false
+  },
+  "2921810": {
+    "name": "離隔のラフ",
+    "isBoss": false
+  },
+  "2921822": {
+    "name": "永劫のルドラ",
+    "isBoss": false
+  },
+  "2921823": {
+    "name": "永劫のルドラ",
+    "isBoss": false
+  },
+  "2921824": {
+    "name": "永劫のルドラ",
+    "isBoss": false
+  },
+  "2921825": {
+    "name": "永劫のルドラ",
+    "isBoss": false
+  },
+  "2921827": {
+    "name": "離隔のラフ",
     "isBoss": false
   },
   "2930000": {
@@ -48020,7 +48312,7 @@
     "isBoss": false
   },
   "2931296": {
-    "name": "Reda",
+    "name": "レダ",
     "isBoss": false
   },
   "2931297": {
@@ -49036,7 +49328,7 @@
     "isBoss": false
   },
   "2939442": {
-    "name": "ジングルベル交換商店",
+    "name": "ジングルベル交換商人",
     "isBoss": false
   },
   "2939443": {
@@ -53612,7 +53904,7 @@
     "isBoss": false
   },
   "2959293": {
-    "name": "ジングルベル交換商店",
+    "name": "ジングルベル交換商人",
     "isBoss": false
   },
   "2959294": {
@@ -54328,7 +54620,7 @@
     "isBoss": false
   },
   "2959494": {
-    "name": "Torukiki",
+    "name": "トルキキ",
     "isBoss": false
   },
   "2959495": {
@@ -54336,7 +54628,7 @@
     "isBoss": false
   },
   "2959496": {
-    "name": "Tobikhi",
+    "name": "トビキン",
     "isBoss": false
   },
   "2959497": {
@@ -54401,6 +54693,58 @@
   },
   "2959512": {
     "name": "Subjugation Token Trader",
+    "isBoss": false
+  },
+  "2959513": {
+    "name": "奇妙な老人",
+    "isBoss": false
+  },
+  "2959514": {
+    "name": "ラトー",
+    "isBoss": false
+  },
+  "2959515": {
+    "name": "オデラー",
+    "isBoss": false
+  },
+  "2959516": {
+    "name": "ピナ",
+    "isBoss": false
+  },
+  "2959517": {
+    "name": "ルルドルフ",
+    "isBoss": false
+  },
+  "2959518": {
+    "name": "サンタルンルン",
+    "isBoss": false
+  },
+  "2959519": {
+    "name": "クリスマス祝福の伝令",
+    "isBoss": false
+  },
+  "2959520": {
+    "name": "クリスマス祝福の伝令",
+    "isBoss": false
+  },
+  "2959521": {
+    "name": "ジングルベル交換商人",
+    "isBoss": false
+  },
+  "2959522": {
+    "name": "ジングルベル交換商人",
+    "isBoss": false
+  },
+  "2959523": {
+    "name": "Stranger",
+    "isBoss": false
+  },
+  "2959524": {
+    "name": "Stranger",
+    "isBoss": false
+  },
+  "2959525": {
+    "name": "Sebran",
     "isBoss": false
   },
   "2960001": {
@@ -54924,7 +55268,7 @@
     "isBoss": false
   },
   "2968360": {
-    "name": "Shugo Ecologist",
+    "name": "生態学者シューゴ",
     "isBoss": false
   },
   "2969000": {
@@ -55388,11 +55732,11 @@
     "isBoss": false
   },
   "2970204": {
-    "name": "Reflection of Perion",
+    "name": "フェリオン",
     "isBoss": false
   },
   "2970205": {
-    "name": "Reflection of Luteros",
+    "name": "ルータス",
     "isBoss": false
   },
   "2970206": {
@@ -55400,7 +55744,7 @@
     "isBoss": false
   },
   "2970207": {
-    "name": "Reflection of Chloris",
+    "name": "クロリス",
     "isBoss": false
   },
   "2970208": {
@@ -58198,7 +58542,7 @@
     "isBoss": false
   },
   "2989289": {
-    "name": "Reda",
+    "name": "レダ",
     "isBoss": false
   },
   "2989290": {
@@ -58206,7 +58550,7 @@
     "isBoss": false
   },
   "2989291": {
-    "name": "Reda",
+    "name": "レダ",
     "isBoss": false
   },
   "2989292": {
@@ -59442,7 +59786,7 @@
     "isBoss": false
   },
   "2989664": {
-    "name": "Koh",
+    "name": "コニャンニャン",
     "isBoss": false
   },
   "2989665": {
@@ -59450,7 +59794,7 @@
     "isBoss": false
   },
   "2989666": {
-    "name": "Bing",
+    "name": "ビンリンリン",
     "isBoss": false
   },
   "2989667": {
@@ -59523,6 +59867,58 @@
   },
   "2989684": {
     "name": "Subjugation Token Trader",
+    "isBoss": false
+  },
+  "2989685": {
+    "name": "奇妙な老人",
+    "isBoss": false
+  },
+  "2989686": {
+    "name": "ダルカン",
+    "isBoss": false
+  },
+  "2989687": {
+    "name": "アルセナ",
+    "isBoss": false
+  },
+  "2989688": {
+    "name": "マイルズ",
+    "isBoss": false
+  },
+  "2989689": {
+    "name": "ルルドルフ",
+    "isBoss": false
+  },
+  "2989690": {
+    "name": "サンタルンルン",
+    "isBoss": false
+  },
+  "2989691": {
+    "name": "クリスマス祝福の伝令",
+    "isBoss": false
+  },
+  "2989692": {
+    "name": "クリスマス祝福の伝令",
+    "isBoss": false
+  },
+  "2989693": {
+    "name": "ジングルベル交換商人",
+    "isBoss": false
+  },
+  "2989694": {
+    "name": "ジングルベル交換商人",
+    "isBoss": false
+  },
+  "2989695": {
+    "name": "Stranger",
+    "isBoss": false
+  },
+  "2989696": {
+    "name": "Stranger",
+    "isBoss": false
+  },
+  "2989697": {
+    "name": "Beltar",
     "isBoss": false
   },
   "2990000": {
@@ -61478,7 +61874,7 @@
     "isBoss": false
   },
   "2990614": {
-    "name": "Ollie",
+    "name": "オリバー",
     "isBoss": false
   },
   "2990615": {

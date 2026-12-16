@@ -8308,7 +8308,7 @@
     "isBoss": false
   },
   "2200164": {
-    "name": "Verseuchter Klumpen",
+    "name": "Verunreinigter Klumpen",
     "isBoss": false
   },
   "2200165": {
@@ -8641,6 +8641,42 @@
   },
   "2200254": {
     "name": "Poison Sac",
+    "isBoss": false
+  },
+  "2200255": {
+    "name": "Ruinen-Klaw",
+    "isBoss": false
+  },
+  "2200256": {
+    "name": "Ruinen-Streifenbiene",
+    "isBoss": false
+  },
+  "2200257": {
+    "name": "Power Fragment",
+    "isBoss": false
+  },
+  "2200258": {
+    "name": "Vestige of Ariel's Power",
+    "isBoss": false
+  },
+  "2200259": {
+    "name": "Vestige of Marchutan’s Power",
+    "isBoss": false
+  },
+  "2200260": {
+    "name": "Vestige of Yustiel's Power",
+    "isBoss": false
+  },
+  "2200261": {
+    "name": "Daevanion Essence",
+    "isBoss": false
+  },
+  "2200262": {
+    "name": "Isolated Reflection",
+    "isBoss": false
+  },
+  "2200263": {
+    "name": "Isolated Reflection",
     "isBoss": false
   },
   "2290000": {
@@ -13031,6 +13067,18 @@
     "name": "Drakan Spähvogt (Abgrund)",
     "isBoss": false
   },
+  "2301047": {
+    "name": "Drakan (Ludraanhänger)",
+    "isBoss": false
+  },
+  "2301048": {
+    "name": "Bestie (Ludraanhänger)",
+    "isBoss": false
+  },
+  "2301049": {
+    "name": "Kampfzauberer (Ludraanhänger)",
+    "isBoss": false
+  },
   "2301050": {
     "name": "Mutierter Elitekommandant",
     "isBoss": false
@@ -13121,6 +13169,50 @@
   "2301068": {
     "name": "Schutzstatue (Muspel)",
     "isBoss": false
+  },
+  "2301069": {
+    "name": "Offizier (Ludraanhänger)",
+    "isBoss": false
+  },
+  "2301071": {
+    "name": "Rahu der Isolation",
+    "isBoss": true,
+    "category": "Weihestätte"
+  },
+  "2301072": {
+    "name": "Abgrundsflügel Ketu",
+    "isBoss": true,
+    "category": "Weihestätte"
+  },
+  "2301073": {
+    "name": "Zentraler Fusionsreaktor (Abgrund)",
+    "isBoss": true,
+    "category": "Weihestätte"
+  },
+  "2301074": {
+    "name": "Zusatzfusionsreaktor (Abgrund)",
+    "isBoss": false
+  },
+  "2301075": {
+    "name": "Laser",
+    "isBoss": false
+  },
+  "2301076": {
+    "name": "Laser",
+    "isBoss": false
+  },
+  "2301077": {
+    "name": "Zusatzfusionsreaktor (Abgrund)",
+    "isBoss": false
+  },
+  "2301078": {
+    "name": "Zusatzfusionsreaktor (Abgrund)",
+    "isBoss": false
+  },
+  "2301079": {
+    "name": "Ludra der Ewigkeit",
+    "isBoss": true,
+    "category": "Weihestätte"
   },
   "2301080": {
     "name": "Mutierter Elitekommandant",
@@ -13423,6 +13515,82 @@
     "category": "Weihestätte",
     "tier": "Leicht",
     "dungeonId": 620027
+  },
+  "2301170": {
+    "name": "Mutierter Elitekommandant",
+    "isBoss": false
+  },
+  "2301171": {
+    "name": "Mutierter Aufklärer",
+    "isBoss": false
+  },
+  "2301172": {
+    "name": "Balgest (Sanktuarium)",
+    "isBoss": false
+  },
+  "2301173": {
+    "name": "Flammenzone",
+    "isBoss": false
+  },
+  "2301174": {
+    "name": "Mutierter Heiler",
+    "isBoss": false
+  },
+  "2301175": {
+    "name": "Flammendes Hüterschwert",
+    "isBoss": true
+  },
+  "2301176": {
+    "name": "Abgrundlamphu (Muspel)",
+    "isBoss": false
+  },
+  "2301177": {
+    "name": "Lava (Muspel)",
+    "isBoss": false
+  },
+  "2301178": {
+    "name": "Riesenlava (Muspel)",
+    "isBoss": false
+  },
+  "2301179": {
+    "name": "Iscariel",
+    "isBoss": true
+  },
+  "2301180": {
+    "name": "Kaldrix",
+    "isBoss": true
+  },
+  "2301181": {
+    "name": "Kaldrix",
+    "isBoss": true
+  },
+  "2301182": {
+    "name": "Schutzstatue (Muspel)",
+    "isBoss": false
+  },
+  "2301183": {
+    "name": "Feurige Eier",
+    "isBoss": false
+  },
+  "2301184": {
+    "name": "Abgrundmonster (Muspel)",
+    "isBoss": false
+  },
+  "2301185": {
+    "name": "Meteor",
+    "isBoss": false
+  },
+  "2301186": {
+    "name": "Flamme",
+    "isBoss": false
+  },
+  "2301187": {
+    "name": "Flammendes Hüterschwert",
+    "isBoss": true
+  },
+  "2301188": {
+    "name": "Schutzstatue (Muspel)",
+    "isBoss": false
   },
   "2301201": {
     "name": "Verseuchte Hexe (Sura)",
@@ -23798,7 +23966,7 @@
     "isBoss": false
   },
   "2406008": {
-    "name": "Eisgipfel-Pachyron",
+    "name": "Eisgrat-Pachyron",
     "isBoss": false
   },
   "2406009": {
@@ -23918,7 +24086,7 @@
     "isBoss": false
   },
   "2406038": {
-    "name": "Eisgipfel-Kailin",
+    "name": "Eisgrat-Kailin",
     "isBoss": false
   },
   "2406039": {
@@ -23938,7 +24106,7 @@
     "isBoss": false
   },
   "2406043": {
-    "name": "Eisgipfel-Durgal",
+    "name": "Eisgrat-Durgal",
     "isBoss": false
   },
   "2406044": {
@@ -26734,6 +26902,42 @@
     "name": "Valters Besessenheit",
     "isBoss": false
   },
+  "2500181": {
+    "name": "Höhlenmoosspinne",
+    "isBoss": false
+  },
+  "2500182": {
+    "name": "Höhlenmoos-Dionae",
+    "isBoss": false
+  },
+  "2500183": {
+    "name": "Power Fragment",
+    "isBoss": false
+  },
+  "2500184": {
+    "name": "Vestige of Ariel's Power",
+    "isBoss": false
+  },
+  "2500185": {
+    "name": "Vestige of Marchutan’s Power",
+    "isBoss": false
+  },
+  "2500186": {
+    "name": "Vestige of Yustiel's Power",
+    "isBoss": false
+  },
+  "2500187": {
+    "name": "Daevanion Essence",
+    "isBoss": false
+  },
+  "2500188": {
+    "name": "Isolated Reflection",
+    "isBoss": false
+  },
+  "2500189": {
+    "name": "Isolated Reflection",
+    "isBoss": false
+  },
   "2590000": {
     "name": "Verzerrter Dranamutant",
     "isBoss": false
@@ -27895,11 +28099,11 @@
     "isBoss": false
   },
   "2600038": {
-    "name": "Überlegener Kampfsoldat (Drakonut) (Abyssus)",
+    "name": "Überlegener Kampfsoldat (Drakonut) (Abyss)",
     "isBoss": false
   },
   "2600039": {
-    "name": "Überlegener Scharfschütze (Drakonut) (Abyssus)",
+    "name": "Überlegener Scharfschütze (Drakonut) (Abyss)",
     "isBoss": false
   },
   "2600040": {
@@ -27915,11 +28119,11 @@
     "isBoss": false
   },
   "2600043": {
-    "name": "Eingreiftruppenmitglied (Drakan) (Abyss)",
+    "name": "Exekutionstruppenmitglied (Drakan) (Abyss)",
     "isBoss": false
   },
   "2600044": {
-    "name": "Eingreiftruppenhauptmann (Drakan) (Abyss)",
+    "name": "Exekutionstruppenhauptmann (Drakan) (Abyss)",
     "isBoss": false
   },
   "2600045": {
@@ -28039,7 +28243,7 @@
     "isBoss": false
   },
   "2600075": {
-    "name": "Überlegener Drakan (Abyssus)",
+    "name": "Überlegener Drakan (Abyss)",
     "isBoss": false
   },
   "2600076": {
@@ -28743,7 +28947,7 @@
     "isBoss": false
   },
   "2600318": {
-    "name": "Gefallener Daeva (Risszone)",
+    "name": "Verdorbener Daeva (Risszone)",
     "isBoss": false
   },
   "2600319": {
@@ -29183,7 +29387,7 @@
     "isBoss": false
   },
   "2600451": {
-    "name": "Blauer Kalgolem (Abyssus)",
+    "name": "Blauer Kalgolem (Abyss)",
     "isBoss": false
   },
   "2600452": {
@@ -29255,7 +29459,7 @@
     "isBoss": false
   },
   "2600470": {
-    "name": "Kalgolem (Abyssus)",
+    "name": "Kalgolem (Abyss)",
     "isBoss": false
   },
   "2600471": {
@@ -29411,7 +29615,7 @@
     "isBoss": false
   },
   "2600513": {
-    "name": "Blauer Kalgolem (Abyssus)",
+    "name": "Blauer Kalgolem (Abyss)",
     "isBoss": false
   },
   "2600514": {
@@ -29555,7 +29759,7 @@
     "isBoss": false
   },
   "2600575": {
-    "name": "Blauer Kalgolem (Abyssus)",
+    "name": "Blauer Kalgolem (Abyss)",
     "isBoss": false
   },
   "2600576": {
@@ -29595,7 +29799,7 @@
     "isBoss": false
   },
   "2600585": {
-    "name": "Blauer Kalgolem (Abyssus)",
+    "name": "Blauer Kalgolem (Abyss)",
     "isBoss": false
   },
   "2600586": {
@@ -35224,11 +35428,11 @@
     "isBoss": false
   },
   "2702083": {
-    "name": "Sigebert's Minion",
+    "name": "Wachsoldat (Mau)",
     "isBoss": false
   },
   "2702084": {
-    "name": "Sigebert's Minion",
+    "name": "Streiter (Mau)",
     "isBoss": false
   },
   "2702085": {
@@ -35528,7 +35732,7 @@
     "isBoss": false
   },
   "2702165": {
-    "name": "Oberer Waldläufer (Drakonut)",
+    "name": "Überlegener Waldläufer (Drakonut)",
     "isBoss": false
   },
   "2702166": {
@@ -35540,7 +35744,7 @@
     "isBoss": false
   },
   "2702168": {
-    "name": "Elite-Aufseher (Drakonut)",
+    "name": "Eliteverwalter (Drakonut)",
     "isBoss": false
   },
   "2702169": {
@@ -35668,11 +35872,11 @@
     "isBoss": false
   },
   "2702202": {
-    "name": "Oberer Kampfsoldat (Drakonut)",
+    "name": "Überlegener Kampfsoldat (Drakonut)",
     "isBoss": false
   },
   "2702203": {
-    "name": "Oberer Waldläufer (Drakonut)",
+    "name": "Überlegener Waldläufer (Drakonut)",
     "isBoss": false
   },
   "2702204": {
@@ -36108,7 +36312,7 @@
     "isBoss": false
   },
   "2702345": {
-    "name": "Riesiger Verseuchter Klumpen",
+    "name": "Riesiger Verunreinigter Klumpen",
     "isBoss": false
   },
   "2702346": {
@@ -36900,7 +37104,7 @@
     "isBoss": false
   },
   "2702576": {
-    "name": "Verlorene Seele (Daeva-Ritter)",
+    "name": "Seele des verirrten Daeva-Bogenschützen",
     "isBoss": false
   },
   "2702577": {
@@ -41228,19 +41432,19 @@
     "isBoss": false
   },
   "2920594": {
-    "name": "???",
+    "name": "Kaisinels Illusion",
     "isBoss": false
   },
   "2920595": {
-    "name": "???",
+    "name": "Kaisinels Illusion",
     "isBoss": false
   },
   "2920596": {
-    "name": "???",
+    "name": "Kaisinels Illusion",
     "isBoss": false
   },
   "2920597": {
-    "name": "???",
+    "name": "Kaisinels Illusion",
     "isBoss": false
   },
   "2920598": {
@@ -41376,7 +41580,7 @@
     "isBoss": false
   },
   "2920635": {
-    "name": "???",
+    "name": "Kaisinels Illusion",
     "isBoss": false
   },
   "2920636": {
@@ -41664,7 +41868,7 @@
     "isBoss": false
   },
   "2920709": {
-    "name": "???",
+    "name": "Kaisinels Illusion",
     "isBoss": false
   },
   "2920710": {
@@ -41672,11 +41876,11 @@
     "isBoss": true
   },
   "2920711": {
-    "name": "???",
+    "name": "Kaisinels Illusion",
     "isBoss": false
   },
   "2920712": {
-    "name": "???",
+    "name": "Kaisinels Illusion",
     "isBoss": false
   },
   "2920713": {
@@ -41816,11 +42020,11 @@
     "isBoss": false
   },
   "2920747": {
-    "name": "???",
+    "name": "Ludra der Ewigkeit",
     "isBoss": false
   },
   "2920748": {
-    "name": "???",
+    "name": "Ludra der Ewigkeit",
     "isBoss": false
   },
   "2920749": {
@@ -41984,11 +42188,11 @@
     "isBoss": false
   },
   "2920790": {
-    "name": "???",
+    "name": "Polymerbargott",
     "isBoss": false
   },
   "2920791": {
-    "name": "???",
+    "name": "Polymerbargott",
     "isBoss": false
   },
   "2920792": {
@@ -42108,15 +42312,15 @@
     "isBoss": false
   },
   "2920821": {
-    "name": "???",
+    "name": "Festenhüter Notun",
     "isBoss": false
   },
   "2920822": {
-    "name": "???",
+    "name": "Festenhüter Notun",
     "isBoss": false
   },
   "2920823": {
-    "name": "???",
+    "name": "Festenhüter Notun",
     "isBoss": false
   },
   "2920824": {
@@ -42676,11 +42880,11 @@
     "isBoss": false
   },
   "2920975": {
-    "name": "???",
+    "name": "Polymerbargott",
     "isBoss": false
   },
   "2920976": {
-    "name": "???",
+    "name": "Kaisinels Illusion",
     "isBoss": false
   },
   "2920977": {
@@ -42696,19 +42900,19 @@
     "isBoss": false
   },
   "2920980": {
-    "name": "???",
+    "name": "Polymerbargott",
     "isBoss": false
   },
   "2920981": {
-    "name": "???",
+    "name": "Polymerbargott",
     "isBoss": false
   },
   "2920982": {
-    "name": "???",
+    "name": "Polymerbargott",
     "isBoss": false
   },
   "2920983": {
-    "name": "???",
+    "name": "Polymerbargott",
     "isBoss": false
   },
   "2920984": {
@@ -42756,11 +42960,11 @@
     "isBoss": false
   },
   "2920995": {
-    "name": "???",
+    "name": "Polymerbargott",
     "isBoss": false
   },
   "2920996": {
-    "name": "???",
+    "name": "Polymerbargott",
     "isBoss": false
   },
   "2920997": {
@@ -42844,7 +43048,7 @@
     "isBoss": false
   },
   "2921017": {
-    "name": "???",
+    "name": "Polymerbargott",
     "isBoss": false
   },
   "2921018": {
@@ -42872,7 +43076,7 @@
     "isBoss": false
   },
   "2921024": {
-    "name": "???",
+    "name": "Polymerbargott",
     "isBoss": false
   },
   "2921025": {
@@ -43064,11 +43268,11 @@
     "isBoss": false
   },
   "2921073": {
-    "name": "???",
+    "name": "Polymerbargott",
     "isBoss": false
   },
   "2921074": {
-    "name": "???",
+    "name": "Polymerbargott",
     "isBoss": false
   },
   "2921075": {
@@ -43156,7 +43360,7 @@
     "isBoss": false
   },
   "2921096": {
-    "name": "???",
+    "name": "Polymerbargott",
     "isBoss": false
   },
   "2921097": {
@@ -43632,11 +43836,11 @@
     "isBoss": false
   },
   "2921217": {
-    "name": "???",
+    "name": "Polymerbargott",
     "isBoss": false
   },
   "2921218": {
-    "name": "???",
+    "name": "Polymerbargott",
     "isBoss": false
   },
   "2921219": {
@@ -44164,7 +44368,7 @@
     "isBoss": false
   },
   "2921354": {
-    "name": "Brüllen",
+    "name": "Gebrüll",
     "isBoss": false
   },
   "2921355": {
@@ -44276,7 +44480,7 @@
     "isBoss": false
   },
   "2921382": {
-    "name": "Brüllen",
+    "name": "Gebrüll",
     "isBoss": false
   },
   "2921383": {
@@ -44348,15 +44552,15 @@
     "isBoss": false
   },
   "2921400": {
-    "name": "STR_Askran_01_Affix_01",
+    "name": "Versuchsperson im Visier",
     "isBoss": true
   },
   "2921401": {
-    "name": "STR_Askran_01_Affix_01",
+    "name": "Versuchsperson im Visier",
     "isBoss": true
   },
   "2921402": {
-    "name": "STR_Askran_01_Affix_02",
+    "name": "Feuerbombenhagel",
     "isBoss": true
   },
   "2921403": {
@@ -44559,6 +44763,14 @@
     "name": "Triton the Returned",
     "isBoss": false
   },
+  "2921475": {
+    "name": "Polymerbargott",
+    "isBoss": false
+  },
+  "2921476": {
+    "name": "Polymerbargott",
+    "isBoss": false
+  },
   "2921481": {
     "name": "Prideful Atiel",
     "isBoss": false
@@ -44748,19 +44960,19 @@
     "isBoss": false
   },
   "2921580": {
-    "name": "Dratona Egg",
+    "name": "Dratona-Ei",
     "isBoss": false
   },
   "2921581": {
-    "name": "Cave Dratona Larva",
+    "name": "Dratonalarve (Höhle)",
     "isBoss": false
   },
   "2921582": {
-    "name": "Dratona Egg",
+    "name": "Dratona-Ei",
     "isBoss": false
   },
   "2921583": {
-    "name": "Dratona Brute",
+    "name": "Brecher (Dratona)",
     "isBoss": false
   },
   "2921584": {
@@ -44812,6 +45024,10 @@
     "isBoss": false
   },
   "2921599": {
+    "name": "Tyrant Ulmar",
+    "isBoss": false
+  },
+  "2921600": {
     "name": "Tyrant Ulmar",
     "isBoss": false
   },
@@ -44999,8 +45215,84 @@
     "name": "Schwert des Urteils",
     "isBoss": false
   },
+  "2921779": {
+    "name": "Schutzbarriere der heiligen Flamme",
+    "isBoss": false
+  },
+  "2921780": {
+    "name": "Schutzstatue (Muspel)",
+    "isBoss": false
+  },
   "2921781": {
     "name": "Tyrant Ulmar",
+    "isBoss": false
+  },
+  "2921790": {
+    "name": "Abgrundsflügel Ketu",
+    "isBoss": false
+  },
+  "2921791": {
+    "name": "Abgrundsflügel Ketu",
+    "isBoss": false
+  },
+  "2921792": {
+    "name": "Abgrundsflügel Ketu",
+    "isBoss": false
+  },
+  "2921793": {
+    "name": "Abgrundsflügel Ketu",
+    "isBoss": false
+  },
+  "2921794": {
+    "name": "Abgrundsflügel Ketu",
+    "isBoss": false
+  },
+  "2921795": {
+    "name": "Bösgeist des Schreckens",
+    "isBoss": false
+  },
+  "2921796": {
+    "name": "Bösgeist der Zerstörung",
+    "isBoss": false
+  },
+  "2921797": {
+    "name": "Abgrundsflügel Ketu",
+    "isBoss": false
+  },
+  "2921798": {
+    "name": "Verschlinger (Abgrund)",
+    "isBoss": false
+  },
+  "2921799": {
+    "name": "Rahu der Isolation",
+    "isBoss": false
+  },
+  "2921806": {
+    "name": "Rahu der Isolation",
+    "isBoss": false
+  },
+  "2921810": {
+    "name": "Rahu der Isolation",
+    "isBoss": false
+  },
+  "2921822": {
+    "name": "Ludra der Ewigkeit",
+    "isBoss": false
+  },
+  "2921823": {
+    "name": "Ludra der Ewigkeit",
+    "isBoss": false
+  },
+  "2921824": {
+    "name": "Ludra der Ewigkeit",
+    "isBoss": false
+  },
+  "2921825": {
+    "name": "Ludra der Ewigkeit",
+    "isBoss": false
+  },
+  "2921827": {
+    "name": "Rahu der Isolation",
     "isBoss": false
   },
   "2930000": {
@@ -54403,6 +54695,58 @@
     "name": "Subjugation Token Trader",
     "isBoss": false
   },
+  "2959513": {
+    "name": "Seltsamer alter Mann",
+    "isBoss": false
+  },
+  "2959514": {
+    "name": "Rato",
+    "isBoss": false
+  },
+  "2959515": {
+    "name": "Odella",
+    "isBoss": false
+  },
+  "2959516": {
+    "name": "Pina",
+    "isBoss": false
+  },
+  "2959517": {
+    "name": "Rurudolph",
+    "isBoss": false
+  },
+  "2959518": {
+    "name": "Santaro",
+    "isBoss": false
+  },
+  "2959519": {
+    "name": "Bote des Winterfestsegens",
+    "isBoss": false
+  },
+  "2959520": {
+    "name": "Bote des Winterfestsegens",
+    "isBoss": false
+  },
+  "2959521": {
+    "name": "Jingle-Bells-Tauschhändler",
+    "isBoss": false
+  },
+  "2959522": {
+    "name": "Jingle-Bells-Tauschhändler",
+    "isBoss": false
+  },
+  "2959523": {
+    "name": "Stranger",
+    "isBoss": false
+  },
+  "2959524": {
+    "name": "Stranger",
+    "isBoss": false
+  },
+  "2959525": {
+    "name": "Sebran",
+    "isBoss": false
+  },
   "2960001": {
     "name": "Phazkhi",
     "isBoss": false
@@ -54924,7 +55268,7 @@
     "isBoss": false
   },
   "2968360": {
-    "name": "Shugo Ecologist",
+    "name": "Shugo-Ökologe",
     "isBoss": false
   },
   "2969000": {
@@ -55388,11 +55732,11 @@
     "isBoss": false
   },
   "2970204": {
-    "name": "Reflection of Perion",
+    "name": "Perion",
     "isBoss": false
   },
   "2970205": {
-    "name": "Reflection of Luteros",
+    "name": "Luteros",
     "isBoss": false
   },
   "2970206": {
@@ -55400,7 +55744,7 @@
     "isBoss": false
   },
   "2970207": {
-    "name": "Reflection of Chloris",
+    "name": "Chloris",
     "isBoss": false
   },
   "2970208": {
@@ -59450,7 +59794,7 @@
     "isBoss": false
   },
   "2989666": {
-    "name": "Bing",
+    "name": "Binringring",
     "isBoss": false
   },
   "2989667": {
@@ -59525,28 +59869,80 @@
     "name": "Subjugation Token Trader",
     "isBoss": false
   },
+  "2989685": {
+    "name": "Seltsamer alter Mann",
+    "isBoss": false
+  },
+  "2989686": {
+    "name": "Darkan",
+    "isBoss": false
+  },
+  "2989687": {
+    "name": "Arsena",
+    "isBoss": false
+  },
+  "2989688": {
+    "name": "Miles",
+    "isBoss": false
+  },
+  "2989689": {
+    "name": "Rurudolph",
+    "isBoss": false
+  },
+  "2989690": {
+    "name": "Santaro",
+    "isBoss": false
+  },
+  "2989691": {
+    "name": "Bote des Winterfestsegens",
+    "isBoss": false
+  },
+  "2989692": {
+    "name": "Bote des Winterfestsegens",
+    "isBoss": false
+  },
+  "2989693": {
+    "name": "Jingle-Bells-Tauschhändler",
+    "isBoss": false
+  },
+  "2989694": {
+    "name": "Jingle-Bells-Tauschhändler",
+    "isBoss": false
+  },
+  "2989695": {
+    "name": "Stranger",
+    "isBoss": false
+  },
+  "2989696": {
+    "name": "Stranger",
+    "isBoss": false
+  },
+  "2989697": {
+    "name": "Beltar",
+    "isBoss": false
+  },
   "2990000": {
-    "name": "Caelid",
+    "name": "Dorfbewohner (Zumionstätt)",
     "isBoss": false
   },
   "2990001": {
-    "name": "Luteros",
+    "name": "Geflüchtetenkind",
     "isBoss": false
   },
   "2990002": {
-    "name": "Nania",
+    "name": "Geflüchtetenkind",
     "isBoss": false
   },
   "2990003": {
-    "name": "Phernos",
+    "name": "Geflüchtetenkind",
     "isBoss": false
   },
   "2990004": {
-    "name": "Chloris",
+    "name": "Geflüchtetenkind",
     "isBoss": false
   },
   "2990005": {
-    "name": "Nemon",
+    "name": "Geflüchtetenkind",
     "isBoss": false
   },
   "2990006": {
@@ -61478,7 +61874,7 @@
     "isBoss": false
   },
   "2990614": {
-    "name": "Ollie",
+    "name": "Oliver",
     "isBoss": false
   },
   "2990615": {

@@ -10,7 +10,7 @@
     "isDummy": true
   },
   "2000002": {
-    "name": "Seteiro Draconute",
+    "name": "Arqueiro Draconute",
     "isBoss": false
   },
   "2000004": {
@@ -935,7 +935,7 @@
     "isBoss": false
   },
   "2090026": {
-    "name": "Seteiro Draconute",
+    "name": "Arqueiro Draconute",
     "isBoss": false
   },
   "2090027": {
@@ -1538,7 +1538,7 @@
     "isBoss": false
   },
   "2090167": {
-    "name": "Seteiro Sura Abandonado",
+    "name": "Arqueiro Sura Abandonado",
     "isBoss": false
   },
   "2090168": {
@@ -1642,11 +1642,11 @@
     "isBoss": false
   },
   "2090198": {
-    "name": "Trabalhadora Kobold",
+    "name": "Trabalhadora Kobold (Feminina)",
     "isBoss": false
   },
   "2090199": {
-    "name": "Trabalhador Kobold",
+    "name": "Trabalhador Kobold (Masculino)",
     "isBoss": false
   },
   "2090216": {
@@ -1842,19 +1842,19 @@
     "isBoss": false
   },
   "2090305": {
-    "name": "Minion Nível 1",
+    "name": "Minion Etapa 1",
     "isBoss": false
   },
   "2090306": {
-    "name": "Minion Nível 1",
+    "name": "Minion Etapa 1",
     "isBoss": false
   },
   "2090307": {
-    "name": "Minion Nível 1",
+    "name": "Minion Etapa 1",
     "isBoss": false
   },
   "2090308": {
-    "name": "Minion Nível 1",
+    "name": "Minion Etapa 1",
     "isBoss": false
   },
   "2090309": {
@@ -1874,35 +1874,35 @@
     "isBoss": false
   },
   "2090331": {
-    "name": "Minion Nível 1",
+    "name": "Minion Etapa 1",
     "isBoss": false
   },
   "2090332": {
-    "name": "Minion Nível 2",
+    "name": "Minion Etapa 2",
     "isBoss": false
   },
   "2090333": {
-    "name": "Minion Nível 3",
+    "name": "Minion Etapa 3",
     "isBoss": false
   },
   "2090334": {
-    "name": "Minion Nível 4",
+    "name": "Minion Etapa 4",
     "isBoss": false
   },
   "2090335": {
-    "name": "Torreta Nível 1",
+    "name": "Torreta Etapa 1",
     "isBoss": false
   },
   "2090336": {
-    "name": "Torreta Nível 2",
+    "name": "Torreta Etapa 2",
     "isBoss": false
   },
   "2090337": {
-    "name": "Torreta Nível 3",
+    "name": "Torreta Etapa 3",
     "isBoss": false
   },
   "2090338": {
-    "name": "Torreta Nível 4",
+    "name": "Torreta Etapa 4",
     "isBoss": false
   },
   "2090339": {
@@ -2836,7 +2836,7 @@
     "isBoss": false
   },
   "2100076": {
-    "name": "Combatente Insano Kusan",
+    "name": "Kusan, Combatente Insano",
     "isBoss": true
   },
   "2100077": {
@@ -2952,7 +2952,7 @@
     "isBoss": false
   },
   "2100156": {
-    "name": "Explorador de Tolbas Konutin",
+    "name": "Buscador Konutin de Tolbas",
     "isBoss": false
   },
   "2100157": {
@@ -3000,7 +3000,7 @@
     "isBoss": false
   },
   "2100168": {
-    "name": "Explorador da Companhia Mercenária de Astin",
+    "name": "Buscador da Companhia Mercenária de Astin",
     "isBoss": false
   },
   "2100169": {
@@ -3076,7 +3076,7 @@
     "isBoss": false
   },
   "2100205": {
-    "name": "Seteiro Krall do Rio Ellun",
+    "name": "Arqueiro Krall do Rio Ellun",
     "isBoss": false
   },
   "2100206": {
@@ -3208,7 +3208,7 @@
     "isBoss": false
   },
   "2100343": {
-    "name": "Soldado de Exploração Krall Aprimorado",
+    "name": "Krall Explorador Aprimorado",
     "isBoss": false
   },
   "2100346": {
@@ -3504,7 +3504,7 @@
     "isBoss": false
   },
   "2100578": {
-    "name": "Seteiro Sura Abandonado",
+    "name": "Arqueiro Sura Abandonado",
     "isBoss": false
   },
   "2100579": {
@@ -3724,7 +3724,7 @@
     "isBoss": false
   },
   "2100707": {
-    "name": "Alma do Seteiro Errante",
+    "name": "Alma do Arqueiro Errante",
     "isBoss": false
   },
   "2100708": {
@@ -3916,7 +3916,7 @@
     "isBoss": false
   },
   "2100815": {
-    "name": "Sujeito de Teste de Lupyllini",
+    "name": "Cobaia de Lupyllini",
     "isBoss": false
   },
   "2100816": {
@@ -4008,7 +4008,7 @@
     "isBoss": false
   },
   "2100855": {
-    "name": "Curandeiro Krall Modificado",
+    "name": "Soldado Curandeiro Krall da Plantação",
     "isBoss": false
   },
   "2100856": {
@@ -4128,7 +4128,7 @@
     "isBoss": false
   },
   "2100905": {
-    "name": "Seteiro Sura Errante",
+    "name": "Arqueiro Sura Errante",
     "isBoss": false
   },
   "2100906": {
@@ -4156,7 +4156,7 @@
     "isBoss": false
   },
   "2100912": {
-    "name": "Seteiro Krall Modificado",
+    "name": "Arqueiro Krall Modificado",
     "isBoss": false
   },
   "2100913": {
@@ -4208,7 +4208,7 @@
     "isBoss": false
   },
   "2100960": {
-    "name": "Seteiro Aullaeu Errante",
+    "name": "Arqueiro Aullaeu Errante",
     "isBoss": false
   },
   "2100961": {
@@ -4384,11 +4384,11 @@
     "isBoss": false
   },
   "2101004": {
-    "name": "Sujeito de Teste de Sura",
+    "name": "Cobaia de Sura",
     "isBoss": false
   },
   "2101005": {
-    "name": "Sujeito de Teste de Krall",
+    "name": "Cobaia de Krall",
     "isBoss": false
   },
   "2101006": {
@@ -4396,7 +4396,7 @@
     "isBoss": false
   },
   "2101007": {
-    "name": "Observador de Sujeito de Teste de Nahid",
+    "name": "Observador de Cobaia de Nahid",
     "isBoss": false
   },
   "2101008": {
@@ -4424,11 +4424,11 @@
     "isBoss": false
   },
   "2101014": {
-    "name": "Intruso Explorador",
+    "name": "Detector de Intrusão",
     "isBoss": false
   },
   "2101015": {
-    "name": "Intruso Explorador",
+    "name": "Detector de Intrusão",
     "isBoss": false
   },
   "2101016": {
@@ -5032,7 +5032,7 @@
     "isBoss": false
   },
   "2101263": {
-    "name": "Sujeito de Teste de Pretor",
+    "name": "Cobaia de Pretor",
     "isBoss": false
   },
   "2101264": {
@@ -5192,7 +5192,7 @@
     "isBoss": false
   },
   "2101306": {
-    "name": "Meltim da Raiz Podre",
+    "name": "Meltlim da Raiz Podre",
     "isBoss": true
   },
   "2101307": {
@@ -5224,7 +5224,7 @@
     "isBoss": false
   },
   "2101331": {
-    "name": "Sujeito de Teste Hoka",
+    "name": "Cobaia Hoka",
     "isBoss": false
   },
   "2101332": {
@@ -5292,11 +5292,11 @@
     "isBoss": false
   },
   "2101348": {
-    "name": "Sujeito de Teste de Lupyllini Putrefato",
+    "name": "Cobaia de Lupyllini Putrefata",
     "isBoss": false
   },
   "2101349": {
-    "name": "Nihogg Raivoso",
+    "name": "Nihogg Cego",
     "isBoss": true
   },
   "2101350": {
@@ -5652,7 +5652,7 @@
     "isBoss": false
   },
   "2101516": {
-    "name": "Sylphen das Terras Selvagens",
+    "name": "Frugon das Terras Selvagens",
     "isBoss": false
   },
   "2101517": {
@@ -6160,7 +6160,7 @@
     "isBoss": false
   },
   "2110005": {
-    "name": "Alma de Seteiro Daeva",
+    "name": "Alma do Arqueiro Daeva",
     "isBoss": false
   },
   "2110006": {
@@ -6180,7 +6180,7 @@
     "isBoss": false
   },
   "2110010": {
-    "name": "Chefe dos Desertores",
+    "name": "Comandante Desertor",
     "isBoss": false
   },
   "2110011": {
@@ -6264,7 +6264,7 @@
     "isBoss": false
   },
   "2110306": {
-    "name": "Chefe do Local de Execução",
+    "name": "Comandante do Patíbulo",
     "isBoss": false
   },
   "2110307": {
@@ -6280,7 +6280,7 @@
     "isBoss": false
   },
   "2110310": {
-    "name": "Chefe do Local de Execução",
+    "name": "Comandante do Patíbulo",
     "isBoss": false
   },
   "2110311": {
@@ -6324,7 +6324,7 @@
     "isBoss": false
   },
   "2110321": {
-    "name": "Chefe Pilhador Furtivo",
+    "name": "Comandante Saqueador Furtivo",
     "isBoss": false
   },
   "2110322": {
@@ -6376,7 +6376,7 @@
     "isBoss": false
   },
   "2110359": {
-    "name": "Líder da Base das Colinas",
+    "name": "Comandante da Base do Planalto",
     "isBoss": false
   },
   "2110360": {
@@ -6416,7 +6416,7 @@
     "isBoss": false
   },
   "2110369": {
-    "name": "Chefe Pilhador de Kantas",
+    "name": "Comandante Saqueador de Kantas",
     "isBoss": false
   },
   "2110370": {
@@ -6424,7 +6424,7 @@
     "isBoss": true
   },
   "2110371": {
-    "name": "Capitão de Miros",
+    "name": "Vice-capitão de Miros",
     "isBoss": false
   },
   "2110372": {
@@ -6488,7 +6488,7 @@
     "isBoss": false
   },
   "2110389": {
-    "name": "Chefe de Captura",
+    "name": "Comandante Caçador Ilegal",
     "isBoss": false
   },
   "2110390": {
@@ -6564,11 +6564,11 @@
     "isBoss": false
   },
   "2110408": {
-    "name": "Líder dos Pilhadores do Desfiladeiro",
+    "name": "Comandante Saqueador do Desfiladeiro",
     "isBoss": false
   },
   "2110409": {
-    "name": "Capitão Gargos",
+    "name": "Vice-capitão do Bando de Gargos",
     "isBoss": false
   },
   "2110410": {
@@ -6612,7 +6612,7 @@
     "isBoss": false
   },
   "2110420": {
-    "name": "Seteiro Draconute do Campo de Detenção",
+    "name": "Arqueiro Draconute do Campo de Detenção",
     "isBoss": false
   },
   "2110421": {
@@ -6668,11 +6668,11 @@
     "isBoss": true
   },
   "2110438": {
-    "name": "Chefe de Batalha Draconute",
+    "name": "Comandante de Batalha Draconute",
     "isBoss": false
   },
   "2110439": {
-    "name": "Seteiro Draconute",
+    "name": "Arqueiro Draconute",
     "isBoss": false
   },
   "2110440": {
@@ -6688,11 +6688,11 @@
     "isBoss": true
   },
   "2110444": {
-    "name": "Chefe de Batalha Draconute",
+    "name": "Comandante de Batalha Draconute",
     "isBoss": false
   },
   "2110445": {
-    "name": "Seteiro Draconute",
+    "name": "Arqueiro Draconute",
     "isBoss": false
   },
   "2110446": {
@@ -6708,11 +6708,11 @@
     "isBoss": false
   },
   "2110449": {
-    "name": "Sujeito de Teste Gigante de Drana",
+    "name": "Cobaia Gigante de Drana",
     "isBoss": false
   },
   "2110450": {
-    "name": "Sujeito de Teste de Drana",
+    "name": "Cobaia de Drana",
     "isBoss": false
   },
   "2110451": {
@@ -6724,11 +6724,11 @@
     "isBoss": true
   },
   "2110454": {
-    "name": "Chefe de Batalha Draconute",
+    "name": "Comandante de Batalha Draconute",
     "isBoss": false
   },
   "2110455": {
-    "name": "Seteiro Draconute",
+    "name": "Arqueiro Draconute",
     "isBoss": false
   },
   "2110456": {
@@ -6856,7 +6856,7 @@
     "isBoss": false
   },
   "2110504": {
-    "name": "Sujeito de Teste de Krao Escarlate",
+    "name": "Cobaia de Krao Escarlate",
     "isBoss": false
   },
   "2110505": {
@@ -7120,11 +7120,11 @@
     "isBoss": true
   },
   "2110641": {
-    "name": "Chefe de Batalha Draconute",
+    "name": "Comandante de Batalha Draconute",
     "isBoss": false
   },
   "2110642": {
-    "name": "Seteiro Draconute",
+    "name": "Arqueiro Draconute",
     "isBoss": false
   },
   "2110643": {
@@ -7808,7 +7808,7 @@
     "isBoss": false
   },
   "2200030": {
-    "name": "Seteiro Bandido",
+    "name": "Arqueira Bandida",
     "isBoss": false
   },
   "2200031": {
@@ -8148,7 +8148,7 @@
     "isBoss": false
   },
   "2200123": {
-    "name": "Aparição de Seteiro Errante",
+    "name": "Aparição de Arqueiro Desgarrado",
     "isBoss": false
   },
   "2200124": {
@@ -8308,7 +8308,7 @@
     "isBoss": false
   },
   "2200164": {
-    "name": "Coágulo de Contaminação",
+    "name": "Aglomeração Contaminada",
     "isBoss": false
   },
   "2200165": {
@@ -8643,6 +8643,42 @@
     "name": "Poison Sac",
     "isBoss": false
   },
+  "2200255": {
+    "name": "Klaw das Ruínas",
+    "isBoss": false
+  },
+  "2200256": {
+    "name": "Abelha Listrada das Ruínas",
+    "isBoss": false
+  },
+  "2200257": {
+    "name": "Power Fragment",
+    "isBoss": false
+  },
+  "2200258": {
+    "name": "Vestige of Ariel's Power",
+    "isBoss": false
+  },
+  "2200259": {
+    "name": "Vestige of Marchutan’s Power",
+    "isBoss": false
+  },
+  "2200260": {
+    "name": "Vestige of Yustiel's Power",
+    "isBoss": false
+  },
+  "2200261": {
+    "name": "Daevanion Essence",
+    "isBoss": false
+  },
+  "2200262": {
+    "name": "Isolated Reflection",
+    "isBoss": false
+  },
+  "2200263": {
+    "name": "Isolated Reflection",
+    "isBoss": false
+  },
   "2290000": {
     "name": "Kerubar da Floresta Daminu",
     "isBoss": false
@@ -8892,7 +8928,7 @@
     "isBoss": false
   },
   "2290087": {
-    "name": "Líder de Campo Krall",
+    "name": "Comandante de Frente Krall",
     "isBoss": false
   },
   "2290088": {
@@ -8920,7 +8956,7 @@
     "isBoss": false
   },
   "2290099": {
-    "name": "Perseguidor de Aullaeu",
+    "name": "Soldado Perseguidor Aullaeu",
     "isBoss": false
   },
   "2290100": {
@@ -10007,11 +10043,11 @@
     "isBoss": false
   },
   "2300101": {
-    "name": "Sujeito de Teste Mágico de Krao",
+    "name": "Cobaia Mágica de Krao",
     "isBoss": false
   },
   "2300102": {
-    "name": "Sujeito de Teste de Krao Aprimorado",
+    "name": "Cobaia de Krao Aprimorada",
     "isBoss": false
   },
   "2300103": {
@@ -10389,7 +10425,7 @@
     "dungeonId": 600141
   },
   "2300189": {
-    "name": "Baumnute Prudente",
+    "name": "Baumunt Prudente",
     "isBoss": true,
     "category": "Colisão",
     "tier": "Exploração",
@@ -10527,7 +10563,7 @@
     "dungeonId": 600012
   },
   "2300219": {
-    "name": "Baumnute Prudente",
+    "name": "Baumunt Prudente",
     "isBoss": true,
     "category": "Colisão",
     "tier": "Conquista",
@@ -10637,7 +10673,7 @@
     "dungeonId": 600143
   },
   "2300244": {
-    "name": "Baumnute Prudente",
+    "name": "Baumunt Prudente",
     "isBoss": true,
     "category": "Colisão",
     "tier": "Conquista [Difícil]",
@@ -10876,7 +10912,7 @@
     "isBoss": false
   },
   "2300297": {
-    "name": "Chefe Drakan do Abismo",
+    "name": "Comandante Drakan Abissal",
     "isBoss": false
   },
   "2300298": {
@@ -10955,7 +10991,7 @@
     "dungeonId": 600022
   },
   "2300313": {
-    "name": "Estátua Guardiã da Pedra de Flama",
+    "name": "Estátua Guardiã da Pedra das Chamas",
     "isBoss": false
   },
   "2300314": {
@@ -11578,7 +11614,7 @@
     "isBoss": false
   },
   "2300467": {
-    "name": "Guerreiro Licano do Chifre do Abismo",
+    "name": "Combatente Licano do Chifre Abissal",
     "isBoss": false
   },
   "2300468": {
@@ -11660,7 +11696,7 @@
     "isBoss": false
   },
   "2300487": {
-    "name": "Guerreiro Licano do Chifre do Abismo",
+    "name": "Combatente Licano do Chifre Abissal",
     "isBoss": false
   },
   "2300488": {
@@ -11818,7 +11854,7 @@
     "isBoss": false
   },
   "2300523": {
-    "name": "Guerreiro Licano do Chifre do Abismo",
+    "name": "Combatente Licano do Chifre Abissal",
     "isBoss": false
   },
   "2300524": {
@@ -11882,7 +11918,7 @@
     "isBoss": false
   },
   "2300540": {
-    "name": "Guerreiro Licano do Chifre do Abismo",
+    "name": "Combatente Licano do Chifre Abissal",
     "isBoss": false
   },
   "2300541": {
@@ -12028,7 +12064,7 @@
     "isBoss": false
   },
   "2300576": {
-    "name": "Seteiro Guardião da Ilha",
+    "name": "Arqueiro Guardião da Ilha",
     "isBoss": false
   },
   "2300577": {
@@ -12142,7 +12178,7 @@
     "isBoss": false
   },
   "2300612": {
-    "name": "Curandeiro Krall Modificado",
+    "name": "Soldado Curandeiro Krall Modificado",
     "isBoss": false
   },
   "2300613": {
@@ -12266,7 +12302,7 @@
     "isBoss": false
   },
   "2300706": {
-    "name": "Guardite de Elite Arkanis",
+    "name": "Soldao Guardião de Elite de Arcanis",
     "isBoss": false
   },
   "2300707": {
@@ -12309,7 +12345,7 @@
     "isBoss": false
   },
   "2300806": {
-    "name": "Seteiro Guardião da Ilha",
+    "name": "Arqueiro Guardião da Ilha",
     "isBoss": false
   },
   "2300807": {
@@ -12486,7 +12522,7 @@
     "isBoss": false
   },
   "2300905": {
-    "name": "Chefe de Combate Licano Chifre Feroz",
+    "name": "Capitão de Combate Licano do Chifre Feroz",
     "isBoss": false
   },
   "2300906": {
@@ -12550,7 +12586,7 @@
     "isBoss": false
   },
   "2300918": {
-    "name": "Atirador Duduka Feroz",
+    "name": "Soldado Fundeiro Duduka Feroz",
     "isBoss": false
   },
   "2300919": {
@@ -12928,7 +12964,7 @@
     "isBoss": false
   },
   "2301021": {
-    "name": "Chefe Drakan do Abismo",
+    "name": "Comandante Drakan Abissal",
     "isBoss": false
   },
   "2301022": {
@@ -13024,15 +13060,27 @@
     "isBoss": false
   },
   "2301045": {
-    "name": "Chefe Drakan do Abismo",
+    "name": "Comandante Drakan Abissal",
     "isBoss": false
   },
   "2301046": {
     "name": "Oficial de Reconhecimento Drakan Abissal",
     "isBoss": false
   },
+  "2301047": {
+    "name": "Drakan Seguidor de Ludra",
+    "isBoss": false
+  },
+  "2301048": {
+    "name": "Fera do Seguidor de Ludra",
+    "isBoss": false
+  },
+  "2301049": {
+    "name": "Soldado Mágico Seguidor de Ludra",
+    "isBoss": false
+  },
   "2301050": {
-    "name": "Chefe de Elite Mutante",
+    "name": "Comandante de Elite Mutante",
     "isBoss": false
   },
   "2301051": {
@@ -13048,7 +13096,7 @@
     "isBoss": false
   },
   "2301054": {
-    "name": "Curandeiro Aberrante",
+    "name": "Reparador Mutante",
     "isBoss": false
   },
   "2301055": {
@@ -13122,8 +13170,52 @@
     "name": "Escultura Guardiã de Muspel",
     "isBoss": false
   },
+  "2301069": {
+    "name": "Oficial Seguidor de Ludra",
+    "isBoss": false
+  },
+  "2301071": {
+    "name": "Rahu da Disjunção",
+    "isBoss": true,
+    "category": "Santuário"
+  },
+  "2301072": {
+    "name": "Asas Abissais Ketu",
+    "isBoss": true,
+    "category": "Santuário"
+  },
+  "2301073": {
+    "name": "Reator de Fusão Central Abissal",
+    "isBoss": true,
+    "category": "Santuário"
+  },
+  "2301074": {
+    "name": "Reator de Fusão Auxiliar Abissal",
+    "isBoss": false
+  },
+  "2301075": {
+    "name": "Laser",
+    "isBoss": false
+  },
+  "2301076": {
+    "name": "Laser",
+    "isBoss": false
+  },
+  "2301077": {
+    "name": "Reator de Fusão Auxiliar Abissal",
+    "isBoss": false
+  },
+  "2301078": {
+    "name": "Reator de Fusão Auxiliar Abissal",
+    "isBoss": false
+  },
+  "2301079": {
+    "name": "Ludra da Eternidade",
+    "isBoss": true,
+    "category": "Santuário"
+  },
   "2301080": {
-    "name": "Chefe de Elite Mutante",
+    "name": "Comandante de Elite Mutante",
     "isBoss": false
   },
   "2301081": {
@@ -13139,7 +13231,7 @@
     "isBoss": false
   },
   "2301084": {
-    "name": "Curandeiro Aberrante",
+    "name": "Reparador Mutante",
     "isBoss": false
   },
   "2301085": {
@@ -13424,6 +13516,82 @@
     "tier": "Fácil",
     "dungeonId": 620027
   },
+  "2301170": {
+    "name": "Comandante de Elite Mutante",
+    "isBoss": false
+  },
+  "2301171": {
+    "name": "Batedor Mutante",
+    "isBoss": false
+  },
+  "2301172": {
+    "name": "Barghest do Sacrário",
+    "isBoss": false
+  },
+  "2301173": {
+    "name": "Zona de Flamas",
+    "isBoss": false
+  },
+  "2301174": {
+    "name": "Reparador Mutante",
+    "isBoss": false
+  },
+  "2301175": {
+    "name": "Espada Guardiã Flamejante",
+    "isBoss": true
+  },
+  "2301176": {
+    "name": "Lamphu do Abismo de Muspel",
+    "isBoss": false
+  },
+  "2301177": {
+    "name": "Lava de Muspel",
+    "isBoss": false
+  },
+  "2301178": {
+    "name": "Lava Gigante de Muspel",
+    "isBoss": false
+  },
+  "2301179": {
+    "name": "Iscariel",
+    "isBoss": true
+  },
+  "2301180": {
+    "name": "Kaldrix",
+    "isBoss": true
+  },
+  "2301181": {
+    "name": "Kaldrix",
+    "isBoss": true
+  },
+  "2301182": {
+    "name": "Escultura Guardiã de Muspel",
+    "isBoss": false
+  },
+  "2301183": {
+    "name": "Ovos Flamejantes",
+    "isBoss": false
+  },
+  "2301184": {
+    "name": "Monstro do Abismo de Muspel",
+    "isBoss": false
+  },
+  "2301185": {
+    "name": "Meteoro",
+    "isBoss": false
+  },
+  "2301186": {
+    "name": "Chama",
+    "isBoss": false
+  },
+  "2301187": {
+    "name": "Espada Guardiã Flamejante",
+    "isBoss": true
+  },
+  "2301188": {
+    "name": "Escultura Guardiã de Muspel",
+    "isBoss": false
+  },
   "2301201": {
     "name": "Mago Sura Contaminado",
     "isBoss": false
@@ -13449,7 +13617,7 @@
     "isBoss": false
   },
   "2301207": {
-    "name": "Blat de Sangue Negro",
+    "name": "Blatt de Sangue Negro",
     "isBoss": true,
     "category": "Santuário",
     "dungeonId": 620011,
@@ -13463,7 +13631,7 @@
     "tier": "Médio"
   },
   "2301209": {
-    "name": "Neuthra Devorador",
+    "name": "Klawfly Devorador",
     "isBoss": true,
     "category": "Santuário",
     "dungeonId": 620011,
@@ -13566,7 +13734,7 @@
     "isBoss": false
   },
   "2301311": {
-    "name": "Fera Armada da Vanguarda dos Drakan",
+    "name": "Fera Armada da Vanguarda Drakan",
     "isBoss": false
   },
   "2301312": {
@@ -14024,11 +14192,11 @@
     "isBoss": false
   },
   "2310101": {
-    "name": "Sujeito de Teste Mágico de Krao",
+    "name": "Cobaia Mágica de Krao",
     "isBoss": false
   },
   "2310102": {
-    "name": "Sujeito de Teste de Krao Aprimorado",
+    "name": "Cobaia de Krao Aprimorada",
     "isBoss": false
   },
   "2310103": {
@@ -14325,7 +14493,7 @@
     "dungeonId": 600021
   },
   "2310313": {
-    "name": "Estátua Guardiã da Pedra de Flama",
+    "name": "Estátua Guardiã da Pedra das Chamas",
     "isBoss": false
   },
   "2310314": {
@@ -14583,7 +14751,7 @@
     "isBoss": false
   },
   "2310612": {
-    "name": "Curandeiro Krall Modificado",
+    "name": "Soldado Curandeiro Krall Modificado",
     "isBoss": false
   },
   "2310613": {
@@ -14627,7 +14795,7 @@
     "isBoss": false
   },
   "2310806": {
-    "name": "Seteiro Guardião da Ilha",
+    "name": "Arqueiro Guardião da Ilha",
     "isBoss": false
   },
   "2310807": {
@@ -14697,7 +14865,7 @@
     "isBoss": false
   },
   "2310905": {
-    "name": "Chefe de Combate Licano Chifre Feroz",
+    "name": "Capitão de Combate Licano do Chifre Feroz",
     "isBoss": false
   },
   "2310906": {
@@ -14761,7 +14929,7 @@
     "isBoss": false
   },
   "2310918": {
-    "name": "Atirador Duduka Feroz",
+    "name": "Soldado Fundeiro Duduka Feroz",
     "isBoss": false
   },
   "2310919": {
@@ -14827,7 +14995,7 @@
     "isBoss": false
   },
   "2311311": {
-    "name": "Fera Armada da Vanguarda dos Drakan",
+    "name": "Fera Armada da Vanguarda Drakan",
     "isBoss": false
   },
   "2311312": {
@@ -14964,11 +15132,11 @@
     "isBoss": false
   },
   "2320101": {
-    "name": "Sujeito de Teste Mágico de Krao",
+    "name": "Cobaia Mágica de Krao",
     "isBoss": false
   },
   "2320102": {
-    "name": "Sujeito de Teste de Krao Aprimorado",
+    "name": "Cobaia de Krao Aprimorada",
     "isBoss": false
   },
   "2320103": {
@@ -15265,7 +15433,7 @@
     "dungeonId": 600023
   },
   "2320313": {
-    "name": "Estátua Guardiã da Pedra de Flama",
+    "name": "Estátua Guardiã da Pedra das Chamas",
     "isBoss": false
   },
   "2320314": {
@@ -15524,7 +15692,7 @@
     "isBoss": false
   },
   "2320612": {
-    "name": "Curandeiro Krall Modificado",
+    "name": "Soldado Curandeiro Krall Modificado",
     "isBoss": false
   },
   "2320613": {
@@ -15574,7 +15742,7 @@
     "isBoss": false
   },
   "2320806": {
-    "name": "Seteiro Guardião da Ilha",
+    "name": "Arqueiro Guardião da Ilha",
     "isBoss": false
   },
   "2320807": {
@@ -15652,7 +15820,7 @@
     "isBoss": false
   },
   "2320905": {
-    "name": "Chefe de Combate Licano Chifre Feroz",
+    "name": "Capitão de Combate Licano do Chifre Feroz",
     "isBoss": false
   },
   "2320906": {
@@ -15716,7 +15884,7 @@
     "isBoss": false
   },
   "2320918": {
-    "name": "Atirador Duduka Feroz",
+    "name": "Soldado Fundeiro Duduka Feroz",
     "isBoss": false
   },
   "2320919": {
@@ -15786,7 +15954,7 @@
     "isBoss": false
   },
   "2321311": {
-    "name": "Fera Armada da Vanguarda dos Drakan",
+    "name": "Fera Armada da Vanguarda Drakan",
     "isBoss": false
   },
   "2321312": {
@@ -16671,11 +16839,11 @@
     "isBoss": false
   },
   "2330101": {
-    "name": "Sujeito de Teste Mágico de Krao",
+    "name": "Cobaia Mágica de Krao",
     "isBoss": false
   },
   "2330102": {
-    "name": "Sujeito de Teste de Krao Aprimorado",
+    "name": "Cobaia de Krao Aprimorada",
     "isBoss": false
   },
   "2330103": {
@@ -16871,7 +17039,7 @@
     "isBoss": true
   },
   "2330313": {
-    "name": "Estátua Guardiã da Pedra de Flama",
+    "name": "Estátua Guardiã da Pedra das Chamas",
     "isBoss": false
   },
   "2330314": {
@@ -17023,7 +17191,7 @@
     "isBoss": false
   },
   "2330612": {
-    "name": "Curandeiro Krall Modificado",
+    "name": "Soldado Curandeiro Krall Modificado",
     "isBoss": false
   },
   "2330613": {
@@ -17067,7 +17235,7 @@
     "isBoss": false
   },
   "2330706": {
-    "name": "Guardite de Elite Arkanis",
+    "name": "Soldao Guardião de Elite de Arcanis",
     "isBoss": false
   },
   "2330707": {
@@ -17124,7 +17292,7 @@
     "isBoss": false
   },
   "2340008": {
-    "name": "Chefe da Invasão de Beritra",
+    "name": "Comandante de Invasão de Beritra",
     "isBoss": false
   },
   "2340009": {
@@ -17583,7 +17751,7 @@
     "isBoss": false
   },
   "2340612": {
-    "name": "Curandeiro Krall Modificado",
+    "name": "Soldado Curandeiro Krall Modificado",
     "isBoss": false
   },
   "2340613": {
@@ -17633,7 +17801,7 @@
     "isBoss": false
   },
   "2340706": {
-    "name": "Guardite de Elite Arkanis",
+    "name": "Soldao Guardião de Elite de Arcanis",
     "isBoss": false
   },
   "2340707": {
@@ -17705,7 +17873,7 @@
     "isBoss": false
   },
   "2341612": {
-    "name": "Curandeiro Krall Modificado",
+    "name": "Soldado Curandeiro Krall Modificado",
     "isBoss": false
   },
   "2341613": {
@@ -17777,7 +17945,7 @@
     "isBoss": false
   },
   "2342612": {
-    "name": "Curandeiro Krall Modificado",
+    "name": "Soldado Curandeiro Krall Modificado",
     "isBoss": false
   },
   "2342613": {
@@ -17852,7 +18020,7 @@
     "isBoss": false
   },
   "2343612": {
-    "name": "Curandeiro Krall Modificado",
+    "name": "Soldado Curandeiro Krall Modificado",
     "isBoss": false
   },
   "2343613": {
@@ -17930,7 +18098,7 @@
     "isBoss": false
   },
   "2344612": {
-    "name": "Curandeiro Krall Modificado",
+    "name": "Soldado Curandeiro Krall Modificado",
     "isBoss": false
   },
   "2344613": {
@@ -17986,7 +18154,7 @@
     "isBoss": false
   },
   "2345008": {
-    "name": "Chefe Drakan",
+    "name": "Comandante Drakan",
     "isBoss": false
   },
   "2345009": {
@@ -18090,7 +18258,7 @@
     "isBoss": false
   },
   "2345612": {
-    "name": "Curandeiro Krall Modificado",
+    "name": "Soldado Curandeiro Krall Modificado",
     "isBoss": false
   },
   "2345613": {
@@ -18165,7 +18333,7 @@
     "isBoss": false
   },
   "2346612": {
-    "name": "Curandeiro Krall Modificado",
+    "name": "Soldado Curandeiro Krall Modificado",
     "isBoss": false
   },
   "2346613": {
@@ -18243,7 +18411,7 @@
     "isBoss": false
   },
   "2347612": {
-    "name": "Curandeiro Krall Modificado",
+    "name": "Soldado Curandeiro Krall Modificado",
     "isBoss": false
   },
   "2347613": {
@@ -18359,7 +18527,7 @@
     "isBoss": false
   },
   "2350706": {
-    "name": "Guardite de Elite Arkanis",
+    "name": "Soldao Guardião de Elite de Arcanis",
     "isBoss": false
   },
   "2350707": {
@@ -18408,7 +18576,7 @@
     "isBoss": false
   },
   "2351706": {
-    "name": "Guardite de Elite Arkanis",
+    "name": "Soldao Guardião de Elite de Arcanis",
     "isBoss": false
   },
   "2351707": {
@@ -18452,7 +18620,7 @@
     "isBoss": false
   },
   "2352706": {
-    "name": "Guardite de Elite Arkanis",
+    "name": "Soldao Guardião de Elite de Arcanis",
     "isBoss": false
   },
   "2352707": {
@@ -18496,7 +18664,7 @@
     "isBoss": false
   },
   "2353706": {
-    "name": "Guardite de Elite Arkanis",
+    "name": "Soldao Guardião de Elite de Arcanis",
     "isBoss": false
   },
   "2353707": {
@@ -18549,7 +18717,7 @@
     "isBoss": false
   },
   "2354706": {
-    "name": "Guardite de Elite Arkanis",
+    "name": "Soldao Guardião de Elite de Arcanis",
     "isBoss": false
   },
   "2354707": {
@@ -18593,7 +18761,7 @@
     "isBoss": false
   },
   "2355706": {
-    "name": "Guardite de Elite Arkanis",
+    "name": "Soldao Guardião de Elite de Arcanis",
     "isBoss": false
   },
   "2355707": {
@@ -18637,7 +18805,7 @@
     "isBoss": false
   },
   "2356706": {
-    "name": "Guardite de Elite Arkanis",
+    "name": "Soldao Guardião de Elite de Arcanis",
     "isBoss": false
   },
   "2356707": {
@@ -18690,7 +18858,7 @@
     "isBoss": false
   },
   "2357706": {
-    "name": "Guardite de Elite Arkanis",
+    "name": "Soldao Guardião de Elite de Arcanis",
     "isBoss": false
   },
   "2357707": {
@@ -18742,7 +18910,7 @@
     "isBoss": false
   },
   "2360107": {
-    "name": "Alma de Seteiro Daeva",
+    "name": "Alma do Arqueiro Daeva",
     "isBoss": false
   },
   "2360108": {
@@ -18770,7 +18938,7 @@
     "isBoss": false
   },
   "2360123": {
-    "name": "Shulack Carroceiro Envenenado",
+    "name": "Carroceiro Shulack Envenenado",
     "isBoss": false
   },
   "2360124": {
@@ -18854,11 +19022,11 @@
     "isBoss": false
   },
   "2360149": {
-    "name": "Sujeito de Teste Mágico de Krao",
+    "name": "Cobaia Mágica de Krao",
     "isBoss": false
   },
   "2360150": {
-    "name": "Sujeito de Teste de Krao Aprimorado",
+    "name": "Cobaia de Krao Aprimorada",
     "isBoss": false
   },
   "2360151": {
@@ -18962,7 +19130,7 @@
     "isBoss": false
   },
   "2360177": {
-    "name": "Explorador de Tolbas Konutin",
+    "name": "Buscador Konutin de Tolbas",
     "isBoss": false
   },
   "2360178": {
@@ -19002,7 +19170,7 @@
     "isBoss": false
   },
   "2360187": {
-    "name": "Alma de Seteiro Daeva",
+    "name": "Alma do Arqueiro Daeva",
     "isBoss": false
   },
   "2360188": {
@@ -19046,7 +19214,7 @@
     "isBoss": false
   },
   "2360203": {
-    "name": "Shulack Carroceiro Envenenado",
+    "name": "Carroceiro Shulack Envenenado",
     "isBoss": false
   },
   "2360204": {
@@ -19114,7 +19282,7 @@
     "isBoss": false
   },
   "2360225": {
-    "name": "Fera Armada da Vanguarda dos Drakan",
+    "name": "Fera Armada da Vanguarda Drakan",
     "isBoss": false
   },
   "2360226": {
@@ -19126,7 +19294,7 @@
     "isBoss": false
   },
   "2360228": {
-    "name": "Guardião Elite de Nagarante",
+    "name": "Soldado Guardião de Elite Nagarante",
     "isBoss": false
   },
   "2360229": {
@@ -19166,7 +19334,7 @@
     "isBoss": false
   },
   "2370007": {
-    "name": "Seteiro Inferior Draconute",
+    "name": "Arqueiro Draconute Inferior",
     "isBoss": false
   },
   "2370008": {
@@ -19182,7 +19350,7 @@
     "isBoss": false
   },
   "2370011": {
-    "name": "Seteiro Inferior Draconute",
+    "name": "Arqueiro Draconute Inferior",
     "isBoss": false
   },
   "2370012": {
@@ -19198,7 +19366,7 @@
     "isBoss": false
   },
   "2370015": {
-    "name": "Seteiro Inferior Draconute",
+    "name": "Arqueiro Draconute Inferior",
     "isBoss": false
   },
   "2370016": {
@@ -19214,7 +19382,7 @@
     "isBoss": false
   },
   "2370019": {
-    "name": "Seteiro Inferior Draconute",
+    "name": "Arqueiro Draconute Inferior",
     "isBoss": false
   },
   "2370020": {
@@ -19230,7 +19398,7 @@
     "isBoss": false
   },
   "2370023": {
-    "name": "Seteiro Inferior Draconute",
+    "name": "Arqueiro Draconute Inferior",
     "isBoss": false
   },
   "2370024": {
@@ -19246,7 +19414,7 @@
     "isBoss": false
   },
   "2370027": {
-    "name": "Seteiro Inferior Draconute",
+    "name": "Arqueiro Draconute Inferior",
     "isBoss": false
   },
   "2370028": {
@@ -19314,7 +19482,7 @@
     "isBoss": false
   },
   "2370044": {
-    "name": "Seteiro Inferior Draconute",
+    "name": "Arqueiro Draconute Inferior",
     "isBoss": false
   },
   "2370045": {
@@ -19330,7 +19498,7 @@
     "isBoss": false
   },
   "2370048": {
-    "name": "Seteiro Inferior Draconute",
+    "name": "Arqueiro Draconute Inferior",
     "isBoss": false
   },
   "2370049": {
@@ -19346,7 +19514,7 @@
     "isBoss": false
   },
   "2370052": {
-    "name": "Seteiro Inferior Draconute",
+    "name": "Arqueiro Draconute Inferior",
     "isBoss": false
   },
   "2370053": {
@@ -19362,7 +19530,7 @@
     "isBoss": false
   },
   "2370056": {
-    "name": "Seteiro Inferior Draconute",
+    "name": "Arqueiro Draconute Inferior",
     "isBoss": false
   },
   "2370057": {
@@ -19378,7 +19546,7 @@
     "isBoss": false
   },
   "2370060": {
-    "name": "Seteiro Inferior Draconute",
+    "name": "Arqueiro Draconute Inferior",
     "isBoss": false
   },
   "2370061": {
@@ -19394,7 +19562,7 @@
     "isBoss": false
   },
   "2370064": {
-    "name": "Seteiro Inferior Draconute",
+    "name": "Arqueiro Draconute Inferior",
     "isBoss": false
   },
   "2370065": {
@@ -19450,7 +19618,7 @@
     "isBoss": false
   },
   "2370078": {
-    "name": "Seteiro Inferior Draconute",
+    "name": "Arqueiro Draconute Inferior",
     "isBoss": false
   },
   "2370079": {
@@ -19466,7 +19634,7 @@
     "isBoss": false
   },
   "2370082": {
-    "name": "Seteiro Inferior Draconute",
+    "name": "Arqueiro Draconute Inferior",
     "isBoss": false
   },
   "2370083": {
@@ -19482,7 +19650,7 @@
     "isBoss": false
   },
   "2370086": {
-    "name": "Seteiro Inferior Draconute",
+    "name": "Arqueiro Draconute Inferior",
     "isBoss": false
   },
   "2370087": {
@@ -19498,7 +19666,7 @@
     "isBoss": false
   },
   "2370090": {
-    "name": "Seteiro Inferior Draconute",
+    "name": "Arqueiro Draconute Inferior",
     "isBoss": false
   },
   "2370091": {
@@ -19514,7 +19682,7 @@
     "isBoss": false
   },
   "2370094": {
-    "name": "Seteiro Inferior Draconute",
+    "name": "Arqueiro Draconute Inferior",
     "isBoss": false
   },
   "2370095": {
@@ -19530,7 +19698,7 @@
     "isBoss": false
   },
   "2370098": {
-    "name": "Seteiro Inferior Draconute",
+    "name": "Arqueiro Draconute Inferior",
     "isBoss": false
   },
   "2370099": {
@@ -21399,7 +21567,7 @@
     "isBoss": false
   },
   "2400035": {
-    "name": "Espantalho de Treino Corpo a Corpo",
+    "name": "Espantalho de Treinamento Corpo a Corpo",
     "isBoss": true,
     "isDummy": true
   },
@@ -21408,7 +21576,7 @@
     "isBoss": false
   },
   "2400053": {
-    "name": "Serva com Karas Corrompida",
+    "name": "Serva Karas Corrompida",
     "isBoss": false
   },
   "2400054": {
@@ -21448,7 +21616,7 @@
     "isBoss": false
   },
   "2400068": {
-    "name": "Alma de Seteiro Daeva",
+    "name": "Alma do Arqueiro Daeva",
     "isBoss": false
   },
   "2400069": {
@@ -21528,7 +21696,7 @@
     "isBoss": false
   },
   "2400106": {
-    "name": "Seteiro Draconute",
+    "name": "Arqueiro Draconute",
     "isBoss": false
   },
   "2400107": {
@@ -21548,7 +21716,7 @@
     "isBoss": false
   },
   "2400111": {
-    "name": "Fera Armada dos Drakan",
+    "name": "Fera Armada Drakan",
     "isBoss": false
   },
   "2400112": {
@@ -21560,7 +21728,7 @@
     "isBoss": false
   },
   "2400114": {
-    "name": "Fera Armada dos Drakan",
+    "name": "Fera Armada Drakan",
     "isBoss": false
   },
   "2400115": {
@@ -21812,7 +21980,7 @@
     "isBoss": false
   },
   "2400268": {
-    "name": "Seteiro Ancião Controlado Mentalmente",
+    "name": "Arqueiro Ancestral Dominado",
     "isBoss": false
   },
   "2400269": {
@@ -22141,7 +22309,7 @@
     "isBoss": false
   },
   "2400408": {
-    "name": "Seteiro Saqueador",
+    "name": "Arqueiro Pilhador",
     "isBoss": false
   },
   "2400409": {
@@ -22389,7 +22557,7 @@
     "isBoss": false
   },
   "2400577": {
-    "name": "Soldado de Busca da Unidade de Busca da Garra Negra",
+    "name": "Soldado de Busca Garra Negra",
     "isBoss": false
   },
   "2400578": {
@@ -22429,7 +22597,7 @@
     "isBoss": false
   },
   "2400587": {
-    "name": "Fera Armada da Patrulha dos Drakan",
+    "name": "Fera Armada da Patrulha Drakan",
     "isBoss": false
   },
   "2400588": {
@@ -23137,7 +23305,7 @@
     "isBoss": false
   },
   "2405001": {
-    "name": "Seteiro da Gangue de Rubek",
+    "name": "Arqueiro da Gangue de Rubek",
     "isBoss": false
   },
   "2405002": {
@@ -23161,7 +23329,7 @@
     "isBoss": true
   },
   "2405007": {
-    "name": "Seteiro da Gangue de Rubek",
+    "name": "Arqueiro da Gangue de Rubek",
     "isBoss": false
   },
   "2405008": {
@@ -23177,7 +23345,7 @@
     "isBoss": false
   },
   "2405012": {
-    "name": "Líder dos Ladrões Rubek",
+    "name": "Comandante da Gangue de Rubek",
     "isBoss": false
   },
   "2405013": {
@@ -23217,7 +23385,7 @@
     "isBoss": false
   },
   "2405028": {
-    "name": "Líder dos Saqueadores de Túmulos",
+    "name": "Comandante Saqueador de Túmulos",
     "isBoss": false
   },
   "2405029": {
@@ -23301,11 +23469,11 @@
     "isBoss": true
   },
   "2405063": {
-    "name": "Batedor Florestal Corrompido",
+    "name": "Batedor Guardião Corrompido da Floresta",
     "isBoss": false
   },
   "2405064": {
-    "name": "Chefe de Guardas Florestais Corrompido",
+    "name": "Comandante Guardião Corrompido da Floresta",
     "isBoss": false
   },
   "2405065": {
@@ -23317,15 +23485,15 @@
     "isBoss": false
   },
   "2405067": {
-    "name": "Batedor Florestal Corrompido",
+    "name": "Batedor Guardião Corrompido da Floresta",
     "isBoss": false
   },
   "2405068": {
-    "name": "Chefe de Guardas Florestais Corrompido",
+    "name": "Comandante Guardião Corrompido da Floresta",
     "isBoss": false
   },
   "2405069": {
-    "name": "Espectro Seteiro do Guardião Corrompido",
+    "name": "Espectro do Arqueiro Guardião Corrompido da Floresta",
     "isBoss": false
   },
   "2405070": {
@@ -23349,7 +23517,7 @@
     "isBoss": true
   },
   "2405086": {
-    "name": "Seteiro Bandido das Ruínas",
+    "name": "Arqueiro Bandido das Ruínas",
     "isBoss": false
   },
   "2405087": {
@@ -23397,7 +23565,7 @@
     "isBoss": false
   },
   "2405103": {
-    "name": "Chefe do Clã das Lâminas",
+    "name": "Comandante das Lâminas",
     "isBoss": false
   },
   "2405104": {
@@ -23425,7 +23593,7 @@
     "isBoss": true
   },
   "2405121": {
-    "name": "Seteiro Saqueador da Floresta",
+    "name": "Arqueiro Pilhador da Floresta",
     "isBoss": false
   },
   "2405122": {
@@ -23449,7 +23617,7 @@
     "isBoss": false
   },
   "2405127": {
-    "name": "Chefe Pilhador da Floresta",
+    "name": "Comandante Pilhador da Floresta",
     "isBoss": false
   },
   "2405128": {
@@ -23537,7 +23705,7 @@
     "isBoss": false
   },
   "2405172": {
-    "name": "Seteiro Contrabandista",
+    "name": "Arqueiro Contrabandista",
     "isBoss": false
   },
   "2405173": {
@@ -23545,7 +23713,7 @@
     "isBoss": false
   },
   "2405174": {
-    "name": "Chefe Contrabandista",
+    "name": "Comandante dos Contrabandistas",
     "isBoss": false
   },
   "2405175": {
@@ -23565,7 +23733,7 @@
     "isBoss": false
   },
   "2405179": {
-    "name": "Seteiro Contrabandista",
+    "name": "Arqueiro Contrabandista",
     "isBoss": false
   },
   "2405180": {
@@ -23581,7 +23749,7 @@
     "isBoss": false
   },
   "2405183": {
-    "name": "Seteiro Contrabandista",
+    "name": "Arqueiro Contrabandista",
     "isBoss": false
   },
   "2405184": {
@@ -23601,7 +23769,7 @@
     "isBoss": false
   },
   "2405194": {
-    "name": "Primeiro Oficial de Latrima",
+    "name": "Oficial de Comando de Latrima",
     "isBoss": true
   },
   "2405195": {
@@ -23657,7 +23825,7 @@
     "isBoss": false
   },
   "2405231": {
-    "name": "Seteiro da Unidade de Extermínio",
+    "name": "Arqueiro da Unidade de Expurgo",
     "isBoss": false
   },
   "2405232": {
@@ -23669,7 +23837,7 @@
     "isBoss": false
   },
   "2405234": {
-    "name": "Sujeito de Teste Aprimorado",
+    "name": "Cobaia Aprimorada",
     "isBoss": false
   },
   "2405235": {
@@ -23685,7 +23853,7 @@
     "isBoss": false
   },
   "2405251": {
-    "name": "Seteiro da Vigilância de Amurata",
+    "name": "Arqueiro da Vigilância de Amurata",
     "isBoss": false
   },
   "2405252": {
@@ -23725,7 +23893,7 @@
     "isBoss": false
   },
   "2405261": {
-    "name": "Seteiro da Vigilância de Amurata",
+    "name": "Arqueiro da Vigilância de Amurata",
     "isBoss": false
   },
   "2405262": {
@@ -23906,7 +24074,7 @@
     "isBoss": true
   },
   "2406035": {
-    "name": "Balakh, Estátua Colossal Predadora",
+    "name": "Balakh, Fera Colossal Predadora",
     "isBoss": true
   },
   "2406036": {
@@ -24007,7 +24175,7 @@
     "isBoss": false
   },
   "2406060": {
-    "name": "Vigilante Drakan das Terras Nevadas",
+    "name": "Observador Drakan das Terras Nevadas",
     "isBoss": false
   },
   "2406061": {
@@ -24139,7 +24307,7 @@
     "isBoss": true
   },
   "2406094": {
-    "name": "Glacia das Nuvens Azuis",
+    "name": "Glacia das Lágrimas Azuis",
     "isBoss": true
   },
   "2406095": {
@@ -24453,7 +24621,7 @@
     "isBoss": true
   },
   "2406182": {
-    "name": "Vulcanarch Grymnir",
+    "name": "Grymnir, Soberano Vulcânico",
     "isBoss": true
   },
   "2406200": {
@@ -25089,15 +25257,15 @@
     "isBoss": false
   },
   "2407011": {
-    "name": "Marca Amaldiçoada",
+    "name": "Pedra de Selagem Amaldiçoada",
     "isBoss": false
   },
   "2407012": {
-    "name": "Marca Amaldiçoada",
+    "name": "Pedra de Selagem Amaldiçoada",
     "isBoss": false
   },
   "2407013": {
-    "name": "Marca Amaldiçoada",
+    "name": "Pedra de Selagem Amaldiçoada",
     "isBoss": false
   },
   "2407020": {
@@ -26257,7 +26425,7 @@
     "isBoss": false
   },
   "2500057": {
-    "name": "Aberração Gigante Contaminada",
+    "name": "Mutante Gigante Contaminado",
     "isBoss": false
   },
   "2500058": {
@@ -26487,7 +26655,7 @@
     "isBoss": false
   },
   "2500116": {
-    "name": "Seteiro Saqueador",
+    "name": "Arqueira Pilhadora",
     "isBoss": false
   },
   "2500117": {
@@ -26575,7 +26743,7 @@
     "isBoss": false
   },
   "2500138": {
-    "name": "Chefe Pilhador Misterioso",
+    "name": "Comandante de Pilhadores Misterioso",
     "isBoss": true
   },
   "2500139": {
@@ -26732,6 +26900,42 @@
   },
   "2500180": {
     "name": "Obsessão de Valter",
+    "isBoss": false
+  },
+  "2500181": {
+    "name": "Aranha Musgo da Caverna",
+    "isBoss": false
+  },
+  "2500182": {
+    "name": "Dionae Musgo da Caverna",
+    "isBoss": false
+  },
+  "2500183": {
+    "name": "Power Fragment",
+    "isBoss": false
+  },
+  "2500184": {
+    "name": "Vestige of Ariel's Power",
+    "isBoss": false
+  },
+  "2500185": {
+    "name": "Vestige of Marchutan’s Power",
+    "isBoss": false
+  },
+  "2500186": {
+    "name": "Vestige of Yustiel's Power",
+    "isBoss": false
+  },
+  "2500187": {
+    "name": "Daevanion Essence",
+    "isBoss": false
+  },
+  "2500188": {
+    "name": "Isolated Reflection",
+    "isBoss": false
+  },
+  "2500189": {
+    "name": "Isolated Reflection",
     "isBoss": false
   },
   "2590000": {
@@ -27023,11 +27227,11 @@
     "isBoss": false
   },
   "2590087": {
-    "name": "Soldado de Escolta Pessoal de Mukaka",
+    "name": "Soldada de Escolta sob Comando de Mukaka",
     "isBoss": false
   },
   "2590088": {
-    "name": "Agressor Pessoal de Mukaka",
+    "name": "Soldado de Extermínio sob Comando de Mukaka",
     "isBoss": false
   },
   "2590089": {
@@ -27423,7 +27627,7 @@
     "isBoss": false
   },
   "2590256": {
-    "name": "Espectro Furioso",
+    "name": "Espectro em Descontrole",
     "isBoss": false
   },
   "2590259": {
@@ -27463,7 +27667,7 @@
     "isBoss": false
   },
   "2590272": {
-    "name": "Espírito de Fogo Furioso",
+    "name": "Espírito de Fogo em Descontrole",
     "isBoss": false
   },
   "2590273": {
@@ -27767,7 +27971,7 @@
     "isBoss": false
   },
   "2600003": {
-    "name": "Rotan Enferrujado do Abismo",
+    "name": "Rotan Desgastado do Abismo",
     "isBoss": false
   },
   "2600004": {
@@ -27815,7 +28019,7 @@
     "isBoss": false
   },
   "2600016": {
-    "name": "Seteiro da Unidade de Busca Krall do Abismo",
+    "name": "Arqueiro de Busca Kral do Abismo",
     "isBoss": false
   },
   "2600017": {
@@ -27951,7 +28155,7 @@
     "isBoss": false
   },
   "2600052": {
-    "name": "Fera Batedora Drakan do Abismo",
+    "name": "Fera de Reconhecimento dos Drakan do Abismo",
     "isBoss": false
   },
   "2600053": {
@@ -27995,7 +28199,7 @@
     "isBoss": false
   },
   "2600063": {
-    "name": "Agressor Drakan do Abismo",
+    "name": "Exterminador Drakan do Abismo",
     "isBoss": false
   },
   "2600064": {
@@ -28003,7 +28207,7 @@
     "isBoss": false
   },
   "2600065": {
-    "name": "Chefe Drakan do Abismo",
+    "name": "Comandante Drakan do Abismo",
     "isBoss": false
   },
   "2600066": {
@@ -28011,7 +28215,7 @@
     "isBoss": false
   },
   "2600068": {
-    "name": "Rei dos Espíritos Argo",
+    "name": "Argo, Rei dos Espíritos",
     "isBoss": true
   },
   "2600069": {
@@ -28079,7 +28283,7 @@
     "isBoss": true
   },
   "2600085": {
-    "name": "Líder Daeva Corrompido",
+    "name": "Comandante Daeva Corrompido",
     "isBoss": false
   },
   "2600086": {
@@ -28223,7 +28427,7 @@
     "isBoss": false
   },
   "2600124": {
-    "name": "Líder Daeva do Templo",
+    "name": "Comandante Daeva do Templo",
     "isBoss": false
   },
   "2600125": {
@@ -28231,7 +28435,7 @@
     "isBoss": false
   },
   "2600126": {
-    "name": "Guardião do Templo Divino Subterrâneo",
+    "name": "Soldado Guardião do Templo Subterrâneo",
     "isBoss": false
   },
   "2600127": {
@@ -28699,7 +28903,7 @@
     "isBoss": false
   },
   "2600306": {
-    "name": "Seteiro Krall Takshaka",
+    "name": "Arqueiro Krall de Takshaka",
     "isBoss": false
   },
   "2600307": {
@@ -28735,7 +28939,7 @@
     "isBoss": false
   },
   "2600316": {
-    "name": "Seteiro Krall Takshaka",
+    "name": "Arqueiro Krall de Takshaka",
     "isBoss": false
   },
   "2600317": {
@@ -28923,7 +29127,7 @@
     "isBoss": false
   },
   "2600365": {
-    "name": "Chefe Drakan Takshaka",
+    "name": "Comandante Drakan de Takshaka",
     "isBoss": false
   },
   "2600366": {
@@ -28931,7 +29135,7 @@
     "isBoss": false
   },
   "2600368": {
-    "name": "Rei dos Espíritos Argo",
+    "name": "Argo, Rei dos Espíritos",
     "isBoss": true
   },
   "2600369": {
@@ -28979,7 +29183,7 @@
     "isBoss": true
   },
   "2600383": {
-    "name": "Capitão da Unidade de Assalto Aéreo Takshaka",
+    "name": "Comandante do Assalto de Takshaka",
     "isBoss": true
   },
   "2600384": {
@@ -29019,7 +29223,7 @@
     "isBoss": false
   },
   "2600406": {
-    "name": "Seteiro Krall do Abismo",
+    "name": "Arqueiro Krall do Abismo",
     "isBoss": false
   },
   "2600407": {
@@ -29055,7 +29259,7 @@
     "isBoss": false
   },
   "2600416": {
-    "name": "Seteiro Krall do Abismo",
+    "name": "Arqueiro Krall do Abismo",
     "isBoss": false
   },
   "2600417": {
@@ -29247,7 +29451,7 @@
     "isBoss": false
   },
   "2600468": {
-    "name": "Rei dos Espíritos Argo",
+    "name": "Argo, Rei dos Espíritos",
     "isBoss": true
   },
   "2600469": {
@@ -29315,7 +29519,7 @@
     "isBoss": false
   },
   "2600485": {
-    "name": "Seteiro Krall do Abismo",
+    "name": "Arqueiro Krall do Abismo",
     "isBoss": false
   },
   "2600486": {
@@ -29351,7 +29555,7 @@
     "isBoss": false
   },
   "2600495": {
-    "name": "Seteiro Krall do Abismo",
+    "name": "Arqueiro Krall do Abismo",
     "isBoss": false
   },
   "2600496": {
@@ -29679,15 +29883,15 @@
     "isBoss": false
   },
   "2600616": {
-    "name": "Guardião Imortal",
+    "name": "Guarda da Imortalidade",
     "isBoss": false
   },
   "2600617": {
-    "name": "Guardião Imortal",
+    "name": "Guarda da Imortalidade",
     "isBoss": false
   },
   "2600618": {
-    "name": "Guardião Imortal",
+    "name": "Guarda da Imortalidade",
     "isBoss": false
   },
   "2600621": {
@@ -29751,15 +29955,15 @@
     "isBoss": false
   },
   "2600636": {
-    "name": "Guardião Imortal",
+    "name": "Guarda da Imortalidade",
     "isBoss": false
   },
   "2600637": {
-    "name": "Guardião Imortal",
+    "name": "Guarda da Imortalidade",
     "isBoss": false
   },
   "2600638": {
-    "name": "Guardião Imortal",
+    "name": "Guarda da Imortalidade",
     "isBoss": false
   },
   "2600641": {
@@ -29823,15 +30027,15 @@
     "isBoss": false
   },
   "2600656": {
-    "name": "Guardião Imortal",
+    "name": "Guarda da Imortalidade",
     "isBoss": false
   },
   "2600657": {
-    "name": "Guardião Imortal",
+    "name": "Guarda da Imortalidade",
     "isBoss": false
   },
   "2600658": {
-    "name": "Guardião Imortal",
+    "name": "Guarda da Imortalidade",
     "isBoss": false
   },
   "2600661": {
@@ -29895,15 +30099,15 @@
     "isBoss": false
   },
   "2600676": {
-    "name": "Guardião Imortal",
+    "name": "Guarda da Imortalidade",
     "isBoss": false
   },
   "2600677": {
-    "name": "Guardião Imortal",
+    "name": "Guarda da Imortalidade",
     "isBoss": false
   },
   "2600678": {
-    "name": "Guardião Imortal",
+    "name": "Guarda da Imortalidade",
     "isBoss": false
   },
   "2600681": {
@@ -29963,7 +30167,7 @@
     "isBoss": false
   },
   "2670001": {
-    "name": "Vasma das Cinzas",
+    "name": "Vasma Cinzento",
     "isBoss": true
   },
   "2670002": {
@@ -30123,7 +30327,7 @@
     "isBoss": true
   },
   "2670041": {
-    "name": "Capitã Tahla da Unidade de Assalto Aéreo",
+    "name": "Comandante da Unidade de Assalto Aéreo Tahla",
     "isBoss": true
   },
   "2670042": {
@@ -30139,7 +30343,7 @@
     "isBoss": true
   },
   "2670045": {
-    "name": "Capitão Gahana da Unidade de Assalto Aéreo",
+    "name": "Comandante da Unidade de Assalto Aéreo Gahana",
     "isBoss": true
   },
   "2670046": {
@@ -30203,19 +30407,19 @@
     "isBoss": true
   },
   "2670061": {
-    "name": "Thamon Distorcido",
+    "name": "Tamond Distorcido",
     "isBoss": true
   },
   "2670062": {
-    "name": "Capitã Bhasti Distorcida",
+    "name": "Comandante Bhasti Distorcido",
     "isBoss": true
   },
   "2670063": {
-    "name": "Capitão Vashid Distorcido",
+    "name": "Comandante Vashid Distorcido",
     "isBoss": true
   },
   "2670064": {
-    "name": "Capitão Murak Distorcido",
+    "name": "Comandante Murak Distorcido",
     "isBoss": true
   },
   "2670065": {
@@ -30303,11 +30507,11 @@
     "isBoss": true
   },
   "2670086": {
-    "name": "Capitão Rakhta Distorcido",
+    "name": "Comandante Rakhta Distorcido",
     "isBoss": true
   },
   "2670087": {
-    "name": "Capitão Miunah Distorcido",
+    "name": "Comandante Miunah Distorcido",
     "isBoss": true
   },
   "2670088": {
@@ -30315,11 +30519,11 @@
     "isBoss": true
   },
   "2670089": {
-    "name": "Capitão Droha Distorcido",
+    "name": "Comandante Droha Distorcido",
     "isBoss": true
   },
   "2670090": {
-    "name": "Capitão Arunt Distorcido",
+    "name": "Comandante Arunt Distorcido",
     "isBoss": true
   },
   "2670091": {
@@ -30327,15 +30531,15 @@
     "isBoss": true
   },
   "2670092": {
-    "name": "Capitão Vishaka Distorcido",
+    "name": "Comandante Vishaka Distorcida",
     "isBoss": true
   },
   "2670093": {
-    "name": "Capitão Uparha Distorcido",
+    "name": "Comandante Uparha Distorcido",
     "isBoss": true
   },
   "2670094": {
-    "name": "Capitã Vaira Distorcida",
+    "name": "Comandante Vaira Distorcida",
     "isBoss": true
   },
   "2670095": {
@@ -30387,7 +30591,7 @@
     "isBoss": true
   },
   "2670107": {
-    "name": "Capitão Uchanda Distorcido",
+    "name": "Comandante Uchanda Distorcido",
     "isBoss": true
   },
   "2670108": {
@@ -30395,11 +30599,11 @@
     "isBoss": true
   },
   "2670109": {
-    "name": "Capitã Irisha Distorcida",
+    "name": "Comandante Irisha Distorcida",
     "isBoss": true
   },
   "2670110": {
-    "name": "Capitã Samaya Distorcida",
+    "name": "Comandante Samaya Distorcida",
     "isBoss": true
   },
   "2670111": {
@@ -30407,7 +30611,7 @@
     "isBoss": true
   },
   "2670112": {
-    "name": "Capitã Narakha Distorcida",
+    "name": "Comandante Narakha Distorcido",
     "isBoss": true
   },
   "2670113": {
@@ -30719,7 +30923,7 @@
     "isBoss": false
   },
   "2700070": {
-    "name": "Perseguidor Aullaeu do Porão",
+    "name": "Soldado Perseguidor Aullaeu do Repositório",
     "isBoss": false
   },
   "2700071": {
@@ -30743,7 +30947,7 @@
     "isBoss": false
   },
   "2700079": {
-    "name": "Perseguidor Aullaeu do Porão",
+    "name": "Soldado Perseguidor Aullaeu do Repositório",
     "isBoss": false
   },
   "2700080": {
@@ -31183,7 +31387,7 @@
     "isBoss": false
   },
   "2700827": {
-    "name": "Chefe Drakan Nartis",
+    "name": "Comandante Drakan de Nartis",
     "isBoss": false
   },
   "2700835": {
@@ -31215,23 +31419,23 @@
     "isBoss": true
   },
   "2700849": {
-    "name": "Aparição de Gladiador do Arconte da Destruição",
+    "name": "Aparição de Gladiador Arconte da Destruição",
     "isBoss": false
   },
   "2700850": {
-    "name": "Aparição de Templário do Arconte da Destruição",
+    "name": "Aparição de Templário Arconte da Destruição",
     "isBoss": false
   },
   "2700851": {
-    "name": "Aparição de Gladiador do Arconte da Destruição",
+    "name": "Aparição de Gladiador Arconte da Destruição",
     "isBoss": false
   },
   "2700852": {
-    "name": "Seteiro Sura da Caverna de Odium",
+    "name": "Arqueiro Sura da Gruta de Odium",
     "isBoss": false
   },
   "2700853": {
-    "name": "Seteiro Sura da Caverna de Odium",
+    "name": "Arqueiro Sura da Gruta de Odium",
     "isBoss": false
   },
   "2700854": {
@@ -31263,7 +31467,7 @@
     "isBoss": false
   },
   "2700863": {
-    "name": "Seteiro da Gangue de Akilo",
+    "name": "Arqueira da Gangue de Akilo",
     "isBoss": false
   },
   "2700864": {
@@ -31399,7 +31603,7 @@
     "isBoss": false
   },
   "2700905": {
-    "name": "Seteiro da Gangue de Akilo",
+    "name": "Arqueira da Gangue de Akilo",
     "isBoss": false
   },
   "2700906": {
@@ -31439,7 +31643,7 @@
     "isBoss": false
   },
   "2700918": {
-    "name": "Seteiro Capturador",
+    "name": "Arqueira Caçadora Ilegal",
     "isBoss": false
   },
   "2700919": {
@@ -31575,15 +31779,15 @@
     "isBoss": true
   },
   "2700965": {
-    "name": "Sujeito de Teste de Karas",
+    "name": "Cobaia de Karas",
     "isBoss": false
   },
   "2700966": {
-    "name": "Sujeito de Teste de Karas Furioso",
+    "name": "Cobaia de Karas Furiosa",
     "isBoss": false
   },
   "2700967": {
-    "name": "Sujeito de Teste de Karas em Descontrole",
+    "name": "Cobaia de Karas em Descontrole",
     "isBoss": false
   },
   "2700968": {
@@ -31619,7 +31823,7 @@
     "isBoss": false
   },
   "2700978": {
-    "name": "Curandeiro Krall",
+    "name": "Soldado Curandeiro Krall",
     "isBoss": false
   },
   "2700980": {
@@ -31679,7 +31883,7 @@
     "isBoss": false
   },
   "2701000": {
-    "name": "Curandeiro Krall do Porão",
+    "name": "Soldado Curandeiro Krall do Porão",
     "isBoss": false
   },
   "2701001": {
@@ -31715,7 +31919,7 @@
     "isBoss": false
   },
   "2701010": {
-    "name": "Curandeiro Krall do Porão",
+    "name": "Soldado Curandeiro Krall do Porão",
     "isBoss": false
   },
   "2701011": {
@@ -31759,7 +31963,7 @@
     "isBoss": true
   },
   "2701022": {
-    "name": "Seteiro Balaur Nartis",
+    "name": "Arqueiro Balaur de Nartis",
     "isBoss": false
   },
   "2701023": {
@@ -31843,7 +32047,7 @@
     "isBoss": true
   },
   "2701052": {
-    "name": "Seteiro Guardião do Santuário de Kaisinel",
+    "name": "Arqueiro Guardião de Kaisinel",
     "isBoss": false
   },
   "2701053": {
@@ -32003,7 +32207,7 @@
     "isBoss": false
   },
   "2701112": {
-    "name": "Seteiro Karas Oculto",
+    "name": "Arqueiro Karas Oculto",
     "isBoss": false
   },
   "2701113": {
@@ -32099,7 +32303,7 @@
     "isBoss": false
   },
   "2701145": {
-    "name": "Inseto Venenoso Sram",
+    "name": "Inseto Peçonhento Sram",
     "isBoss": true
   },
   "2701146": {
@@ -32267,11 +32471,11 @@
     "isBoss": false
   },
   "2701195": {
-    "name": "Sujeito de Teste de Drana Aberrante",
+    "name": "Cobaia de Drana Aberrante",
     "isBoss": false
   },
   "2701196": {
-    "name": "Sujeito de Teste de Drana Aberrante",
+    "name": "Cobaia de Drana Aberrante",
     "isBoss": false
   },
   "2701197": {
@@ -32315,7 +32519,7 @@
     "isBoss": false
   },
   "2701210": {
-    "name": "Alma do Seteiro Errante",
+    "name": "Alma Errante do Arqueiro",
     "isBoss": false
   },
   "2701211": {
@@ -32383,7 +32587,7 @@
     "isBoss": false
   },
   "2701232": {
-    "name": "Seteiro da Legião Fora da Lei",
+    "name": "Arqueira da Legião Fora da Lei",
     "isBoss": false
   },
   "2701233": {
@@ -32415,7 +32619,7 @@
     "isBoss": false
   },
   "2701245": {
-    "name": "Alma de Seteiro Distorcida",
+    "name": "Alma do Arqueiro Distorcido",
     "isBoss": false
   },
   "2701246": {
@@ -32519,7 +32723,7 @@
     "isBoss": false
   },
   "2701286": {
-    "name": "Seteiro da Gangue de Moslan",
+    "name": "Arqueira da Gangue de Moslan",
     "isBoss": false
   },
   "2701287": {
@@ -32559,7 +32763,7 @@
     "isBoss": false
   },
   "2701298": {
-    "name": "Aparição de Robere Desesperada",
+    "name": "Aparição de Robere Desesperado",
     "isBoss": true
   },
   "2701300": {
@@ -32571,7 +32775,7 @@
     "isBoss": false
   },
   "2701302": {
-    "name": "Seteiro Karas do Esconderijo",
+    "name": "Arqueiro Karas do Esconderijo",
     "isBoss": false
   },
   "2701305": {
@@ -32791,11 +32995,11 @@
     "isBoss": false
   },
   "2701371": {
-    "name": "Sujeito de Teste de Pretor",
+    "name": "Cobaia de Pretor",
     "isBoss": false
   },
   "2701372": {
-    "name": "Sujeito de Teste de Pretor",
+    "name": "Cobaia de Pretor",
     "isBoss": false
   },
   "2701373": {
@@ -32892,7 +33096,7 @@
     "isBoss": false
   },
   "2701397": {
-    "name": "Seteiro Daeva Consumido",
+    "name": "Arqueiro Daeva Corrompido",
     "isBoss": false
   },
   "2701398": {
@@ -33280,11 +33484,11 @@
     "isBoss": false
   },
   "2701519": {
-    "name": "Sujeito de Teste de Krao da Caverna",
+    "name": "Cobaia de Krao da Caverna",
     "isBoss": false
   },
   "2701520": {
-    "name": "Sujeito de Teste Mágico da Caverna",
+    "name": "Cobaia Mágica da Caverna",
     "isBoss": false
   },
   "2701521": {
@@ -33460,11 +33664,11 @@
     "isBoss": false
   },
   "2701566": {
-    "name": "Seteiro Superior Balaur Vigilante",
+    "name": "Arqueiro Vigiador Superior Balaur",
     "isBoss": false
   },
   "2701567": {
-    "name": "Seteiro Balaur Vigilante",
+    "name": "Arqueiro Balaur Vigilante",
     "isBoss": false
   },
   "2701568": {
@@ -33476,7 +33680,7 @@
     "isBoss": true
   },
   "2701570": {
-    "name": "Seteiro Balaur Vigilante",
+    "name": "Arqueiro Balaur Vigilante",
     "isBoss": false
   },
   "2701571": {
@@ -33668,11 +33872,11 @@
     "isBoss": false
   },
   "2701622": {
-    "name": "Alma de Seteiro da Agonia",
+    "name": "Alma do Arqueiro do Lamento",
     "isBoss": false
   },
   "2701623": {
-    "name": "Alma de Seteiro da Agonia",
+    "name": "Alma do Arqueiro do Lamento",
     "isBoss": false
   },
   "2701624": {
@@ -33816,7 +34020,7 @@
     "isBoss": false
   },
   "2701659": {
-    "name": "Seteiro Caçador de Tesouros Errante",
+    "name": "Arqueiro Errante dos Caçadores de Tesouro",
     "isBoss": false
   },
   "2701660": {
@@ -33928,7 +34132,7 @@
     "isBoss": false
   },
   "2701687": {
-    "name": "Seteiro Caçador de Tesouros Errante",
+    "name": "Arqueiro Errante dos Caçadores de Tesouro",
     "isBoss": false
   },
   "2701688": {
@@ -34183,7 +34387,7 @@
     "dungeonId": 910011
   },
   "2701756": {
-    "name": "Guardião do Altar",
+    "name": "Soldado Guardião do Altar",
     "isBoss": false
   },
   "2701757": {
@@ -34300,7 +34504,7 @@
     "dungeonId": 910012
   },
   "2701796": {
-    "name": "Guardião Distorcido",
+    "name": "Soldado Guardião Distorcido",
     "isBoss": false
   },
   "2701797": {
@@ -34339,7 +34543,7 @@
     "dungeonId": 910013
   },
   "2701814": {
-    "name": "Guardião do Pesadelo",
+    "name": "Soldado Guardião do Pesadelo",
     "isBoss": false
   },
   "2701815": {
@@ -34560,7 +34764,7 @@
     "dungeonId": 910014
   },
   "2701873": {
-    "name": "Guardião em Frenesi",
+    "name": "Soldado Guardião em Frenesi",
     "isBoss": false
   },
   "2701874": {
@@ -34639,7 +34843,7 @@
     "isBoss": false
   },
   "2701901": {
-    "name": "Seteiro Rapinante do Depósito",
+    "name": "Arqueiro Rapinante do Depósito",
     "isBoss": false
   },
   "2701902": {
@@ -34682,7 +34886,7 @@
     "isBoss": false
   },
   "2701922": {
-    "name": "Seteiro Rapinante Impetuoso",
+    "name": "Arqueiro Rapinante Repentino",
     "isBoss": false
   },
   "2701923": {
@@ -34713,7 +34917,7 @@
     "isBoss": false
   },
   "2701939": {
-    "name": "Seteiro Aullaeu do Destino",
+    "name": "Arqueiro Aullaeu da Trajetória",
     "isBoss": false
   },
   "2701940": {
@@ -34744,7 +34948,7 @@
     "isBoss": false
   },
   "2701956": {
-    "name": "Seteiro Rapinante em Frenesi",
+    "name": "Arqueiro Rapinante em Frenesi",
     "isBoss": false
   },
   "2701957": {
@@ -34775,7 +34979,7 @@
     "isBoss": false
   },
   "2701967": {
-    "name": "Primeiro Oficial Morto-Vivo do Esconderijo",
+    "name": "Oficial de Comando Morto-vivo do Esconderijo",
     "isBoss": false
   },
   "2701968": {
@@ -34783,11 +34987,11 @@
     "isBoss": false
   },
   "2701969": {
-    "name": "Seteiro Morto-Vivo do Esconderijo",
+    "name": "Arqueiro Morto-vivo do Esconderijo",
     "isBoss": false
   },
   "2701970": {
-    "name": "Sujeito de Teste Morto-vivo do Esconderijo",
+    "name": "Cobaia Morto-vivo do Esconderijo",
     "isBoss": false
   },
   "2701971": {
@@ -34795,7 +34999,7 @@
     "isBoss": false
   },
   "2701972": {
-    "name": "Seteiro Espectro do Esconderijo",
+    "name": "Espectro Arqueiro do Esconderijo",
     "isBoss": false
   },
   "2701973": {
@@ -34819,7 +35023,7 @@
     "isBoss": false
   },
   "2701981": {
-    "name": "Passe pela Fresta.",
+    "name": "Passe pela Fresta",
     "isBoss": false
   },
   "2701982": {
@@ -34827,7 +35031,7 @@
     "isBoss": false
   },
   "2701983": {
-    "name": "Seteiro Aullaeu do Destino",
+    "name": "Arqueiro Aullaeu da Trajetória",
     "isBoss": false
   },
   "2701986": {
@@ -34858,7 +35062,7 @@
     "isBoss": false
   },
   "2701993": {
-    "name": "Primeiro Oficial Morto-Vivo Ascendido",
+    "name": "Oficial de Comando Morto-vivo Despertado",
     "isBoss": false
   },
   "2701994": {
@@ -34866,11 +35070,11 @@
     "isBoss": false
   },
   "2701995": {
-    "name": "Seteiro Morto-Vivo Ascendido",
+    "name": "Arqueiro Morto-vivo Despertado",
     "isBoss": false
   },
   "2701996": {
-    "name": "Sujeito de Teste Morto-vivo Despertado",
+    "name": "Cobaia Morto-vivo Despertada",
     "isBoss": false
   },
   "2701997": {
@@ -34878,7 +35082,7 @@
     "isBoss": false
   },
   "2701998": {
-    "name": "Seteiro Espectro Ascendido",
+    "name": "Espectro Arqueiro Despertado",
     "isBoss": false
   },
   "2701999": {
@@ -34905,7 +35109,7 @@
     "isBoss": false
   },
   "2702004": {
-    "name": "Primeiro Oficial Tirano Morto-Vivo",
+    "name": "Oficial de Comando Morto-vivo do Tirano",
     "isBoss": false
   },
   "2702005": {
@@ -34913,11 +35117,11 @@
     "isBoss": false
   },
   "2702006": {
-    "name": "Seteiro Morto-Vivo Tirano",
+    "name": "Arqueiro Morto-vivo do Tirano",
     "isBoss": false
   },
   "2702007": {
-    "name": "Sujeito de Teste Morto-vivo do Tirano",
+    "name": "Cobaia Morto-vivo do Tirano",
     "isBoss": false
   },
   "2702008": {
@@ -34925,7 +35129,7 @@
     "isBoss": false
   },
   "2702009": {
-    "name": "Seteiro Espectro Tirano",
+    "name": "Espectro Arqueiro do Tirano",
     "isBoss": false
   },
   "2702010": {
@@ -34952,7 +35156,7 @@
     "isBoss": false
   },
   "2702015": {
-    "name": "Primeiro Oficial Morto-Vivo em Frenesi",
+    "name": "Oficial de Comando Morto-vivo em Frenesi",
     "isBoss": false
   },
   "2702016": {
@@ -34960,11 +35164,11 @@
     "isBoss": false
   },
   "2702017": {
-    "name": "Seteiro Morto-Vivo em Frenesi",
+    "name": "Arqueiro Morto-vivo em Frenesi",
     "isBoss": false
   },
   "2702018": {
-    "name": "Sujeito de Teste Morto-vivo em Frenesi",
+    "name": "Cobaia Morto-vivo em Frenesi",
     "isBoss": false
   },
   "2702019": {
@@ -34972,7 +35176,7 @@
     "isBoss": false
   },
   "2702020": {
-    "name": "Seteiro Espectro em Frenesi",
+    "name": "Espectro Arqueiro em Frenesi",
     "isBoss": false
   },
   "2702021": {
@@ -34984,7 +35188,7 @@
     "isBoss": false
   },
   "2702023": {
-    "name": "Curandeiro Licano",
+    "name": "Soldado Curandeiro Licano",
     "isBoss": false
   },
   "2702024": {
@@ -35224,15 +35428,15 @@
     "isBoss": false
   },
   "2702083": {
-    "name": "Sigebert's Minion",
+    "name": "Sentinela Licano",
     "isBoss": false
   },
   "2702084": {
-    "name": "Sigebert's Minion",
+    "name": "Combatente Licano",
     "isBoss": false
   },
   "2702085": {
-    "name": "Guerreiro Licano",
+    "name": "Combatente Licano",
     "isBoss": false
   },
   "2702086": {
@@ -35260,7 +35464,7 @@
     "isBoss": false
   },
   "2702092": {
-    "name": "Seteiro Drakan",
+    "name": "Arqueiro Drakan",
     "isBoss": false
   },
   "2702093": {
@@ -35360,7 +35564,7 @@
     "isBoss": false
   },
   "2702117": {
-    "name": "Fera Armada da Vanguarda dos Drakan",
+    "name": "Fera Armada da Vanguarda Drakan",
     "isBoss": false
   },
   "2702118": {
@@ -35540,7 +35744,7 @@
     "isBoss": false
   },
   "2702168": {
-    "name": "Guardião de Elite Draconute",
+    "name": "Gestor de Elite Draconute",
     "isBoss": false
   },
   "2702169": {
@@ -35820,7 +36024,7 @@
     "isBoss": false
   },
   "2702246": {
-    "name": "Vigilante Drakan",
+    "name": "Observador Drakan",
     "isBoss": false
   },
   "2702247": {
@@ -35859,7 +36063,7 @@
     "dungeonId": 910025
   },
   "2702275": {
-    "name": "Guerreiro Espectro do Desespero",
+    "name": "Espectro Combatente do Desespero",
     "isBoss": false
   },
   "2702276": {
@@ -35867,7 +36071,7 @@
     "isBoss": false
   },
   "2702277": {
-    "name": "Primeiro Oficial Morto-Vivo do Desespero",
+    "name": "Oficial de Comando Morto-Vivo do Desespero",
     "isBoss": false
   },
   "2702278": {
@@ -35875,11 +36079,11 @@
     "isBoss": false
   },
   "2702279": {
-    "name": "Seteiro Morto-Vivo do Desespero",
+    "name": "Arqueiro Morto-Vivo do Desespero",
     "isBoss": false
   },
   "2702280": {
-    "name": "Cobaia Morto-Vivo do Desespero",
+    "name": "Sujeito de Teste Morto-Vivo do Desespero",
     "isBoss": false
   },
   "2702281": {
@@ -35887,11 +36091,11 @@
     "isBoss": false
   },
   "2702282": {
-    "name": "Seteiro Espectro do Desespero",
+    "name": "Arqueiro Espectro do Desespero",
     "isBoss": false
   },
   "2702283": {
-    "name": "Espectro Retornado do Desespero",
+    "name": "Revenante do Desespero",
     "isBoss": false
   },
   "2702284": {
@@ -35918,7 +36122,7 @@
     "isBoss": false
   },
   "2702289": {
-    "name": "Primeiro Oficial Morto-Vivo da Perdição",
+    "name": "Oficial de Comando Morto-Vivo da Perdição",
     "isBoss": false
   },
   "2702290": {
@@ -35926,11 +36130,11 @@
     "isBoss": false
   },
   "2702291": {
-    "name": "Seteiro Morto-Vivo da Perdição",
+    "name": "Arqueiro Morto-Vivo da Perdição",
     "isBoss": false
   },
   "2702292": {
-    "name": "Sujeito de Teste Morto-Vivo da Perdição",
+    "name": "Cobaia Morto-Vivo da Perdição",
     "isBoss": false
   },
   "2702293": {
@@ -35938,7 +36142,7 @@
     "isBoss": false
   },
   "2702294": {
-    "name": "Seteiro Espectro da Perdição",
+    "name": "Arqueiro Espectro da Perdição",
     "isBoss": false
   },
   "2702295": {
@@ -35969,7 +36173,7 @@
     "isBoss": false
   },
   "2702301": {
-    "name": "Seteiro Rapinante do Desespero",
+    "name": "Arqueiro Rapinante do Desespero",
     "isBoss": false
   },
   "2702302": {
@@ -36008,7 +36212,7 @@
     "isBoss": false
   },
   "2702312": {
-    "name": "Seteiro Rapinante da Perdição",
+    "name": "Arqueiro Rapinante da Perdição",
     "isBoss": false
   },
   "2702313": {
@@ -36088,7 +36292,7 @@
     "isBoss": false
   },
   "2702336": {
-    "name": "Coração Furioso",
+    "name": "Coração em Descontrole",
     "isBoss": false
   },
   "2702339": {
@@ -36221,7 +36425,7 @@
     "isBoss": false
   },
   "2702376": {
-    "name": "Chefe Drakan do Desespero",
+    "name": "Comandante Drakan do Desespero",
     "isBoss": false
   },
   "2702377": {
@@ -36233,7 +36437,7 @@
     "isBoss": false
   },
   "2702379": {
-    "name": "Enxame do Abismo do Desespero",
+    "name": "Enxame Abissal do Desespero",
     "isBoss": false
   },
   "2702380": {
@@ -36245,7 +36449,7 @@
     "isBoss": false
   },
   "2702382": {
-    "name": "Guerreiro de Elite do Desespero",
+    "name": "Combatente de Elite do Desespero",
     "isBoss": false
   },
   "2702383": {
@@ -36275,7 +36479,7 @@
     "isBoss": false
   },
   "2702388": {
-    "name": "Chefe Drakan da Perdição",
+    "name": "Comandante Drakan da Perdição",
     "isBoss": false
   },
   "2702389": {
@@ -36314,15 +36518,15 @@
     "dungeonId": 910015
   },
   "2702397": {
-    "name": "Guardião do Desespero",
+    "name": "Soldado Guardião do Desespero",
     "isBoss": false
   },
   "2702398": {
-    "name": "Vigilante do Desespero",
+    "name": "Observador do Desespero",
     "isBoss": false
   },
   "2702399": {
-    "name": "Patrulhante Daeva do Desespero",
+    "name": "Rondista Daeva do Desespero",
     "isBoss": false
   },
   "2702400": {
@@ -36330,11 +36534,11 @@
     "isBoss": false
   },
   "2702401": {
-    "name": "Soldado de Assalto Elite do Desespero",
+    "name": "Soldado de Assalto de Elite do Desespero",
     "isBoss": false
   },
   "2702402": {
-    "name": "Mago das Trevas do Desespero",
+    "name": "Mago Negro do Desespero",
     "isBoss": false
   },
   "2702403": {
@@ -36346,19 +36550,19 @@
     "isBoss": false
   },
   "2702405": {
-    "name": "Vigilante do Desespero",
+    "name": "Observador do Desespero",
     "isBoss": false
   },
   "2702406": {
-    "name": "Patrulhante Daeva do Desespero",
+    "name": "Rondista Daeva do Desespero",
     "isBoss": false
   },
   "2702407": {
-    "name": "Soldado de Assalto Elite do Desespero",
+    "name": "Soldado de Assalto de Elite do Desespero",
     "isBoss": false
   },
   "2702408": {
-    "name": "Mago das Trevas do Desespero",
+    "name": "Mago Negro do Desespero",
     "isBoss": false
   },
   "2702409": {
@@ -36369,7 +36573,7 @@
     "dungeonId": 910016
   },
   "2702410": {
-    "name": "Guardião da Perdição",
+    "name": "Soldado Guardião da Perdição",
     "isBoss": false
   },
   "2702411": {
@@ -36836,7 +37040,7 @@
     "isBoss": false
   },
   "2702550": {
-    "name": "Fera Armada Drakan do Abismo",
+    "name": "Fera Armada Drakan Abissal",
     "isBoss": false
   },
   "2702551": {
@@ -37008,7 +37212,7 @@
     "isBoss": false
   },
   "2702605": {
-    "name": "Espantalho de Treino",
+    "name": "Espantalho de Treinamento",
     "isBoss": false,
     "isDummy": true
   },
@@ -39361,7 +39565,7 @@
     "isBoss": false
   },
   "2920044": {
-    "name": "Sujeito de Teste Mágico de Krao",
+    "name": "Cobaia Mágica de Krao",
     "isBoss": false
   },
   "2920045": {
@@ -39369,11 +39573,11 @@
     "isBoss": false
   },
   "2920046": {
-    "name": "Sujeito de Teste Gigante de Krao",
+    "name": "Cobaia Gigante de Krao",
     "isBoss": false
   },
   "2920047": {
-    "name": "Sujeito de Teste Gigante de Krao",
+    "name": "Cobaia Gigante de Krao",
     "isBoss": false
   },
   "2920048": {
@@ -41228,19 +41432,19 @@
     "isBoss": false
   },
   "2920594": {
-    "name": "???",
+    "name": "Ilusão de Kaisinel",
     "isBoss": false
   },
   "2920595": {
-    "name": "???",
+    "name": "Ilusão de Kaisinel",
     "isBoss": false
   },
   "2920596": {
-    "name": "???",
+    "name": "Ilusão de Kaisinel",
     "isBoss": false
   },
   "2920597": {
-    "name": "???",
+    "name": "Ilusão de Kaisinel",
     "isBoss": false
   },
   "2920598": {
@@ -41376,7 +41580,7 @@
     "isBoss": false
   },
   "2920635": {
-    "name": "???",
+    "name": "Ilusão de Kaisinel",
     "isBoss": false
   },
   "2920636": {
@@ -41664,7 +41868,7 @@
     "isBoss": false
   },
   "2920709": {
-    "name": "???",
+    "name": "Ilusão de Kaisinel",
     "isBoss": false
   },
   "2920710": {
@@ -41672,11 +41876,11 @@
     "isBoss": true
   },
   "2920711": {
-    "name": "???",
+    "name": "Ilusão de Kaisinel",
     "isBoss": false
   },
   "2920712": {
-    "name": "???",
+    "name": "Ilusão de Kaisinel",
     "isBoss": false
   },
   "2920713": {
@@ -41816,11 +42020,11 @@
     "isBoss": false
   },
   "2920747": {
-    "name": "???",
+    "name": "Ludra da Eternidade",
     "isBoss": false
   },
   "2920748": {
-    "name": "???",
+    "name": "Ludra da Eternidade",
     "isBoss": false
   },
   "2920749": {
@@ -41984,11 +42188,11 @@
     "isBoss": false
   },
   "2920790": {
-    "name": "???",
+    "name": "Bargott Polímero",
     "isBoss": false
   },
   "2920791": {
-    "name": "???",
+    "name": "Bargott Polímero",
     "isBoss": false
   },
   "2920792": {
@@ -42108,15 +42312,15 @@
     "isBoss": false
   },
   "2920821": {
-    "name": "???",
+    "name": "Guardião da Fortaleza Notun",
     "isBoss": false
   },
   "2920822": {
-    "name": "???",
+    "name": "Guardião da Fortaleza Notun",
     "isBoss": false
   },
   "2920823": {
-    "name": "???",
+    "name": "Guardião da Fortaleza Notun",
     "isBoss": false
   },
   "2920824": {
@@ -42216,31 +42420,31 @@
     "isBoss": false
   },
   "2920854": {
-    "name": "Blat de Sangue Negro",
+    "name": "Blatt de Sangue Negro",
     "isBoss": false
   },
   "2920855": {
-    "name": "Blat de Sangue Negro",
+    "name": "Blatt de Sangue Negro",
     "isBoss": false
   },
   "2920856": {
-    "name": "Blat de Sangue Negro",
+    "name": "Blatt de Sangue Negro",
     "isBoss": false
   },
   "2920857": {
-    "name": "Blat de Sangue Negro",
+    "name": "Blatt de Sangue Negro",
     "isBoss": false
   },
   "2920858": {
-    "name": "Blat de Sangue Negro",
+    "name": "Blatt de Sangue Negro",
     "isBoss": false
   },
   "2920859": {
-    "name": "Blat de Sangue Negro",
+    "name": "Blatt de Sangue Negro",
     "isBoss": false
   },
   "2920860": {
-    "name": "Blat de Sangue Negro",
+    "name": "Blatt de Sangue Negro",
     "isBoss": false
   },
   "2920861": {
@@ -42408,7 +42612,7 @@
     "isBoss": false
   },
   "2920902": {
-    "name": "Blat de Sangue Negro",
+    "name": "Blatt de Sangue Negro",
     "isBoss": false
   },
   "2920903": {
@@ -42496,11 +42700,11 @@
     "isBoss": false
   },
   "2920925": {
-    "name": "Blat de Sangue Negro",
+    "name": "Blatt de Sangue Negro",
     "isBoss": false
   },
   "2920926": {
-    "name": "Blat de Sangue Negro",
+    "name": "Blatt de Sangue Negro",
     "isBoss": false
   },
   "2920931": {
@@ -42592,11 +42796,11 @@
     "isBoss": false
   },
   "2920954": {
-    "name": "Blat de Sangue Negro",
+    "name": "Blatt de Sangue Negro",
     "isBoss": false
   },
   "2920955": {
-    "name": "Blat de Sangue Negro",
+    "name": "Blatt de Sangue Negro",
     "isBoss": false
   },
   "2920956": {
@@ -42676,11 +42880,11 @@
     "isBoss": false
   },
   "2920975": {
-    "name": "???",
+    "name": "Bargott Polímero",
     "isBoss": false
   },
   "2920976": {
-    "name": "???",
+    "name": "Ilusão de Kaisinel",
     "isBoss": false
   },
   "2920977": {
@@ -42696,19 +42900,19 @@
     "isBoss": false
   },
   "2920980": {
-    "name": "???",
+    "name": "Bargott Polímero",
     "isBoss": false
   },
   "2920981": {
-    "name": "???",
+    "name": "Bargott Polímero",
     "isBoss": false
   },
   "2920982": {
-    "name": "???",
+    "name": "Bargott Polímero",
     "isBoss": false
   },
   "2920983": {
-    "name": "???",
+    "name": "Bargott Polímero",
     "isBoss": false
   },
   "2920984": {
@@ -42720,11 +42924,11 @@
     "isBoss": false
   },
   "2920986": {
-    "name": "Neuthra Devorador",
+    "name": "Klawfly Devorador",
     "isBoss": false
   },
   "2920987": {
-    "name": "Neuthra Devorador",
+    "name": "Klawfly Devorador",
     "isBoss": false
   },
   "2920988": {
@@ -42736,7 +42940,7 @@
     "isBoss": false
   },
   "2920990": {
-    "name": "Neuthra Devorador",
+    "name": "Klawfly Devorador",
     "isBoss": false
   },
   "2920991": {
@@ -42756,11 +42960,11 @@
     "isBoss": false
   },
   "2920995": {
-    "name": "???",
+    "name": "Bargott Polímero",
     "isBoss": false
   },
   "2920996": {
-    "name": "???",
+    "name": "Bargott Polímero",
     "isBoss": false
   },
   "2920997": {
@@ -42844,7 +43048,7 @@
     "isBoss": false
   },
   "2921017": {
-    "name": "???",
+    "name": "Bargott Polímero",
     "isBoss": false
   },
   "2921018": {
@@ -42872,7 +43076,7 @@
     "isBoss": false
   },
   "2921024": {
-    "name": "???",
+    "name": "Bargott Polímero",
     "isBoss": false
   },
   "2921025": {
@@ -43064,11 +43268,11 @@
     "isBoss": false
   },
   "2921073": {
-    "name": "???",
+    "name": "Bargott Polímero",
     "isBoss": false
   },
   "2921074": {
-    "name": "???",
+    "name": "Bargott Polímero",
     "isBoss": false
   },
   "2921075": {
@@ -43156,7 +43360,7 @@
     "isBoss": false
   },
   "2921096": {
-    "name": "???",
+    "name": "Bargott Polímero",
     "isBoss": false
   },
   "2921097": {
@@ -43632,11 +43836,11 @@
     "isBoss": false
   },
   "2921217": {
-    "name": "???",
+    "name": "Bargott Polímero",
     "isBoss": false
   },
   "2921218": {
-    "name": "???",
+    "name": "Bargott Polímero",
     "isBoss": false
   },
   "2921219": {
@@ -44348,15 +44552,15 @@
     "isBoss": false
   },
   "2921400": {
-    "name": "STR_Askran_01_Affix_01",
+    "name": "Cobaia na Mira",
     "isBoss": true
   },
   "2921401": {
-    "name": "STR_Askran_01_Affix_01",
+    "name": "Cobaia na Mira",
     "isBoss": true
   },
   "2921402": {
-    "name": "STR_Askran_01_Affix_02",
+    "name": "Bombardeio de Projéteis Flamejantes",
     "isBoss": true
   },
   "2921403": {
@@ -44559,6 +44763,14 @@
     "name": "Triton the Returned",
     "isBoss": false
   },
+  "2921475": {
+    "name": "Bargott Polímero",
+    "isBoss": false
+  },
+  "2921476": {
+    "name": "Bargott Polímero",
+    "isBoss": false
+  },
   "2921481": {
     "name": "Prideful Atiel",
     "isBoss": false
@@ -44748,19 +44960,19 @@
     "isBoss": false
   },
   "2921580": {
-    "name": "Dratona Egg",
+    "name": "Ovo de Dratona",
     "isBoss": false
   },
   "2921581": {
-    "name": "Cave Dratona Larva",
+    "name": "Larva de Dratona da Caverna",
     "isBoss": false
   },
   "2921582": {
-    "name": "Dratona Egg",
+    "name": "Ovo de Dratona",
     "isBoss": false
   },
   "2921583": {
-    "name": "Dratona Brute",
+    "name": "Brutamonte Dratona",
     "isBoss": false
   },
   "2921584": {
@@ -44812,6 +45024,10 @@
     "isBoss": false
   },
   "2921599": {
+    "name": "Tyrant Ulmar",
+    "isBoss": false
+  },
+  "2921600": {
     "name": "Tyrant Ulmar",
     "isBoss": false
   },
@@ -44999,8 +45215,84 @@
     "name": "Espada do Julgamento",
     "isBoss": false
   },
+  "2921779": {
+    "name": "Braseiro da Chama Sagrada da Proteção",
+    "isBoss": false
+  },
+  "2921780": {
+    "name": "Escultura Guardiã de Muspel",
+    "isBoss": false
+  },
   "2921781": {
     "name": "Tyrant Ulmar",
+    "isBoss": false
+  },
+  "2921790": {
+    "name": "Asas Abissais Ketu",
+    "isBoss": false
+  },
+  "2921791": {
+    "name": "Asas Abissais Ketu",
+    "isBoss": false
+  },
+  "2921792": {
+    "name": "Asas Abissais Ketu",
+    "isBoss": false
+  },
+  "2921793": {
+    "name": "Asas Abissais Ketu",
+    "isBoss": false
+  },
+  "2921794": {
+    "name": "Asas Abissais Ketu",
+    "isBoss": false
+  },
+  "2921795": {
+    "name": "Espírito Maligno do Terror",
+    "isBoss": false
+  },
+  "2921796": {
+    "name": "Espírito Maligno da Destruição",
+    "isBoss": false
+  },
+  "2921797": {
+    "name": "Asas Abissais Ketu",
+    "isBoss": false
+  },
+  "2921798": {
+    "name": "Predador Abissal",
+    "isBoss": false
+  },
+  "2921799": {
+    "name": "Rahu da Disjunção",
+    "isBoss": false
+  },
+  "2921806": {
+    "name": "Rahu da Disjunção",
+    "isBoss": false
+  },
+  "2921810": {
+    "name": "Rahu da Disjunção",
+    "isBoss": false
+  },
+  "2921822": {
+    "name": "Ludra da Eternidade",
+    "isBoss": false
+  },
+  "2921823": {
+    "name": "Ludra da Eternidade",
+    "isBoss": false
+  },
+  "2921824": {
+    "name": "Ludra da Eternidade",
+    "isBoss": false
+  },
+  "2921825": {
+    "name": "Ludra da Eternidade",
+    "isBoss": false
+  },
+  "2921827": {
+    "name": "Rahu da Disjunção",
     "isBoss": false
   },
   "2930000": {
@@ -49044,7 +49336,7 @@
     "isBoss": false
   },
   "2939444": {
-    "name": "Comerciante de Bolsa da Sorte do Ano Novo Lunar",
+    "name": "Mercador de Troca de Bolsa da Sorte de Ano Novo Lunar",
     "isBoss": false
   },
   "2939445": {
@@ -50896,7 +51188,7 @@
     "isBoss": false
   },
   "2950537": {
-    "name": "Seteiro Draconute",
+    "name": "Arqueiro Draconute",
     "isBoss": false
   },
   "2950538": {
@@ -52428,19 +52720,19 @@
     "isBoss": false
   },
   "2951077": {
-    "name": "Maard",
+    "name": "Marde",
     "isBoss": false
   },
   "2951078": {
-    "name": "Maard",
+    "name": "Marde",
     "isBoss": false
   },
   "2951079": {
-    "name": "Maard",
+    "name": "Marde",
     "isBoss": false
   },
   "2951080": {
-    "name": "Maard",
+    "name": "Marde",
     "isBoss": false
   },
   "2951081": {
@@ -52544,19 +52836,19 @@
     "isBoss": false
   },
   "2959013": {
-    "name": "Estranho Capturado",
+    "name": "Forasteira Capturada",
     "isBoss": false
   },
   "2959014": {
-    "name": "Estranho Capturado",
+    "name": "Forasteiro Capturado",
     "isBoss": false
   },
   "2959015": {
-    "name": "Estranho Capturado",
+    "name": "Forasteiro Capturado",
     "isBoss": false
   },
   "2959016": {
-    "name": "Estranho Capturado",
+    "name": "Forasteira Capturada",
     "isBoss": false
   },
   "2959017": {
@@ -53620,7 +53912,7 @@
     "isBoss": false
   },
   "2959295": {
-    "name": "Comerciante de Bolsa da Sorte do Ano Novo Lunar",
+    "name": "Mercador de Troca de Bolsa da Sorte de Ano Novo Lunar",
     "isBoss": false
   },
   "2959296": {
@@ -53780,7 +54072,7 @@
     "isBoss": false
   },
   "2959336": {
-    "name": "Comerciante de Limão Fresco",
+    "name": "Mercadora de Troca de Limão Fresco",
     "isBoss": false
   },
   "2959337": {
@@ -54336,7 +54628,7 @@
     "isBoss": false
   },
   "2959496": {
-    "name": "Tobikhi",
+    "name": "Tobikin",
     "isBoss": false
   },
   "2959497": {
@@ -54401,6 +54693,58 @@
   },
   "2959512": {
     "name": "Subjugation Token Trader",
+    "isBoss": false
+  },
+  "2959513": {
+    "name": "Velhinho Estranho",
+    "isBoss": false
+  },
+  "2959514": {
+    "name": "Lato",
+    "isBoss": false
+  },
+  "2959515": {
+    "name": "Odélia",
+    "isBoss": false
+  },
+  "2959516": {
+    "name": "Finah",
+    "isBoss": false
+  },
+  "2959517": {
+    "name": "Hohodolfo",
+    "isBoss": false
+  },
+  "2959518": {
+    "name": "Noéro",
+    "isBoss": false
+  },
+  "2959519": {
+    "name": "Arauto da Bênção das Festas de Fim de Ano",
+    "isBoss": false
+  },
+  "2959520": {
+    "name": "Arauto da Bênção das Festas de Fim de Ano",
+    "isBoss": false
+  },
+  "2959521": {
+    "name": "Comerciante de Sinos Festivos",
+    "isBoss": false
+  },
+  "2959522": {
+    "name": "Comerciante de Sinos Festivos",
+    "isBoss": false
+  },
+  "2959523": {
+    "name": "Stranger",
+    "isBoss": false
+  },
+  "2959524": {
+    "name": "Stranger",
+    "isBoss": false
+  },
+  "2959525": {
+    "name": "Sebran",
     "isBoss": false
   },
   "2960001": {
@@ -54924,7 +55268,7 @@
     "isBoss": false
   },
   "2968360": {
-    "name": "Shugo Ecologist",
+    "name": "Shugo Ecólogo",
     "isBoss": false
   },
   "2969000": {
@@ -55388,11 +55732,11 @@
     "isBoss": false
   },
   "2970204": {
-    "name": "Reflection of Perion",
+    "name": "Perion",
     "isBoss": false
   },
   "2970205": {
-    "name": "Reflection of Luteros",
+    "name": "Luteros",
     "isBoss": false
   },
   "2970206": {
@@ -55400,7 +55744,7 @@
     "isBoss": false
   },
   "2970207": {
-    "name": "Reflection of Chloris",
+    "name": "Chloris",
     "isBoss": false
   },
   "2970208": {
@@ -58978,7 +59322,7 @@
     "isBoss": false
   },
   "2989489": {
-    "name": "Comerciante de Limão Fresco",
+    "name": "Mercadora de Troca de Limão Fresco",
     "isBoss": false
   },
   "2989490": {
@@ -59450,7 +59794,7 @@
     "isBoss": false
   },
   "2989666": {
-    "name": "Bing",
+    "name": "Biliring",
     "isBoss": false
   },
   "2989667": {
@@ -59525,28 +59869,80 @@
     "name": "Subjugation Token Trader",
     "isBoss": false
   },
+  "2989685": {
+    "name": "Velhinho Estranho",
+    "isBoss": false
+  },
+  "2989686": {
+    "name": "Darkan",
+    "isBoss": false
+  },
+  "2989687": {
+    "name": "Arsena",
+    "isBoss": false
+  },
+  "2989688": {
+    "name": "Miles",
+    "isBoss": false
+  },
+  "2989689": {
+    "name": "Hohodolfo",
+    "isBoss": false
+  },
+  "2989690": {
+    "name": "Noéro",
+    "isBoss": false
+  },
+  "2989691": {
+    "name": "Arauto da Bênção das Festas de Fim de Ano",
+    "isBoss": false
+  },
+  "2989692": {
+    "name": "Arauto da Bênção das Festas de Fim de Ano",
+    "isBoss": false
+  },
+  "2989693": {
+    "name": "Comerciante de Sinos Festivos",
+    "isBoss": false
+  },
+  "2989694": {
+    "name": "Comerciante de Sinos Festivos",
+    "isBoss": false
+  },
+  "2989695": {
+    "name": "Stranger",
+    "isBoss": false
+  },
+  "2989696": {
+    "name": "Stranger",
+    "isBoss": false
+  },
+  "2989697": {
+    "name": "Beltar",
+    "isBoss": false
+  },
   "2990000": {
-    "name": "Caelid",
+    "name": "Morador da Vila de Zumion",
     "isBoss": false
   },
   "2990001": {
-    "name": "Luteros",
+    "name": "Criança Refugiada",
     "isBoss": false
   },
   "2990002": {
-    "name": "Nania",
+    "name": "Criança Refugiada",
     "isBoss": false
   },
   "2990003": {
-    "name": "Phernos",
+    "name": "Criança Refugiada",
     "isBoss": false
   },
   "2990004": {
-    "name": "Chloris",
+    "name": "Criança Refugiada",
     "isBoss": false
   },
   "2990005": {
-    "name": "Nemon",
+    "name": "Criança Refugiada",
     "isBoss": false
   },
   "2990006": {
@@ -61478,7 +61874,7 @@
     "isBoss": false
   },
   "2990614": {
-    "name": "Ollie",
+    "name": "Oliver",
     "isBoss": false
   },
   "2990615": {

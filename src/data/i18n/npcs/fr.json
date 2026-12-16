@@ -2488,7 +2488,7 @@
     "isBoss": false
   },
   "2090663": {
-    "name": "Planton Mumu",
+    "name": "Planton Mumu",
     "isBoss": false
   },
   "2090664": {
@@ -2756,7 +2756,7 @@
     "isBoss": false
   },
   "2100040": {
-    "name": "Kutar le Putréfié",
+    "name": "Kutar le putréfié",
     "isBoss": true
   },
   "2100041": {
@@ -2840,7 +2840,7 @@
     "isBoss": true
   },
   "2100077": {
-    "name": "Garshim le Ritualiste",
+    "name": "Garshim le ritualiste",
     "isBoss": true
   },
   "2100078": {
@@ -3608,7 +3608,7 @@
     "isBoss": false
   },
   "2100617": {
-    "name": "Lawa aux tentacules noires",
+    "name": "Lawa aux tentacules noirs",
     "isBoss": true
   },
   "2100650": {
@@ -4728,7 +4728,7 @@
     "isBoss": true
   },
   "2101120": {
-    "name": "Dartan la Silencieuse",
+    "name": "Dartan la silencieuse",
     "isBoss": true
   },
   "2101122": {
@@ -4896,7 +4896,7 @@
     "isBoss": true
   },
   "2101218": {
-    "name": "Ancien chef Vigor",
+    "name": "Vigor l'ancien chef",
     "isBoss": true
   },
   "2101219": {
@@ -5088,7 +5088,7 @@
     "isBoss": false
   },
   "2101278": {
-    "name": "Egetis vorace",
+    "name": "Igétis le cupide",
     "isBoss": true
   },
   "2101279": {
@@ -5192,7 +5192,7 @@
     "isBoss": false
   },
   "2101306": {
-    "name": "Racine pourrie de Meltlim",
+    "name": "Meltlim la racine pourrie",
     "isBoss": true
   },
   "2101307": {
@@ -5300,7 +5300,7 @@
     "isBoss": true
   },
   "2101350": {
-    "name": "K'tima premier cobaye",
+    "name": "K'tima le premier cobaye",
     "isBoss": true
   },
   "2101351": {
@@ -8300,7 +8300,7 @@
     "isBoss": false
   },
   "2200162": {
-    "name": "Zone de contamination",
+    "name": "Zone contaminée",
     "isBoss": false
   },
   "2200163": {
@@ -8643,6 +8643,42 @@
     "name": "Poison Sac",
     "isBoss": false
   },
+  "2200255": {
+    "name": "Klaw des ruines",
+    "isBoss": false
+  },
+  "2200256": {
+    "name": "Abeille rayée des ruines",
+    "isBoss": false
+  },
+  "2200257": {
+    "name": "Power Fragment",
+    "isBoss": false
+  },
+  "2200258": {
+    "name": "Vestige of Ariel's Power",
+    "isBoss": false
+  },
+  "2200259": {
+    "name": "Vestige of Marchutan’s Power",
+    "isBoss": false
+  },
+  "2200260": {
+    "name": "Vestige of Yustiel's Power",
+    "isBoss": false
+  },
+  "2200261": {
+    "name": "Daevanion Essence",
+    "isBoss": false
+  },
+  "2200262": {
+    "name": "Isolated Reflection",
+    "isBoss": false
+  },
+  "2200263": {
+    "name": "Isolated Reflection",
+    "isBoss": false
+  },
   "2290000": {
     "name": "Kérubar de la Forêt de Daminu",
     "isBoss": false
@@ -8956,7 +8992,7 @@
     "isBoss": false
   },
   "2290110": {
-    "name": "Planton des Mercenaires d'Astin",
+    "name": "Planton des Mercenaires d'Astin",
     "isBoss": false
   },
   "2290111": {
@@ -11378,7 +11414,7 @@
     "isBoss": false
   },
   "2300422": {
-    "name": "Insecte du Néant vorace",
+    "name": "Insecte vorace du Néant",
     "isBoss": false
   },
   "2300423": {
@@ -11574,7 +11610,7 @@
     "isBoss": false
   },
   "2300466": {
-    "name": "Guérisseur Mau de la Corne abyssale",
+    "name": "Soigneur Mau de la Corne abyssale",
     "isBoss": false
   },
   "2300467": {
@@ -11621,7 +11657,7 @@
     "isBoss": false
   },
   "2300478": {
-    "name": "Sentinelle Shulack intoxiquée",
+    "name": "Sentinelle Shulack intoxiqué",
     "isBoss": false
   },
   "2300479": {
@@ -11656,7 +11692,7 @@
     "isBoss": false
   },
   "2300486": {
-    "name": "Guérisseur Mau de la Corne abyssale",
+    "name": "Soigneur Mau de la Corne abyssale",
     "isBoss": false
   },
   "2300487": {
@@ -11692,7 +11728,7 @@
     "isBoss": false
   },
   "2300496": {
-    "name": "Sentinelle Shulack intoxiquée",
+    "name": "Sentinelle Shulack intoxiqué",
     "isBoss": false
   },
   "2300497": {
@@ -11814,7 +11850,7 @@
     "isBoss": false
   },
   "2300522": {
-    "name": "Guérisseur Mau de la Corne abyssale",
+    "name": "Soigneur Mau de la Corne abyssale",
     "isBoss": false
   },
   "2300523": {
@@ -11850,7 +11886,7 @@
     "isBoss": false
   },
   "2300532": {
-    "name": "Sentinelle Shulack intoxiquée",
+    "name": "Sentinelle Shulack intoxiqué",
     "isBoss": false
   },
   "2300533": {
@@ -11878,7 +11914,7 @@
     "isBoss": false
   },
   "2300539": {
-    "name": "Guérisseur Mau de la Corne abyssale",
+    "name": "Soigneur Mau de la Corne abyssale",
     "isBoss": false
   },
   "2300540": {
@@ -11914,7 +11950,7 @@
     "isBoss": false
   },
   "2300549": {
-    "name": "Sentinelle Shulack intoxiquée",
+    "name": "Sentinelle Shulack intoxiqué",
     "isBoss": false
   },
   "2300550": {
@@ -12102,27 +12138,27 @@
     "isBoss": true
   },
   "2300602": {
-    "name": "Garde de la Base de recherche Deus",
+    "name": "Garde de la Base de Recherche Deus",
     "isBoss": false
   },
   "2300603": {
-    "name": "Guerrier de la Base de recherche Deus",
+    "name": "Guerrier de la Base de Recherche Deus",
     "isBoss": false
   },
   "2300604": {
-    "name": "Mage de la Base de recherche Deus",
+    "name": "Mage de la Base de Recherche Deus",
     "isBoss": false
   },
   "2300605": {
-    "name": "Bombardier de la Base de recherche Deus",
+    "name": "Bombardier de la Base de Recherche Deus",
     "isBoss": false
   },
   "2300606": {
-    "name": "Laser de la Base de recherche Deus",
+    "name": "Laser de la Base de Recherche Deus",
     "isBoss": false
   },
   "2300607": {
-    "name": "Laser de la Base de recherche Deus",
+    "name": "Laser de la Base de Recherche Deus",
     "isBoss": false
   },
   "2300608": {
@@ -12130,11 +12166,11 @@
     "isBoss": false
   },
   "2300609": {
-    "name": "Esprit des ténèbres de la Base de recherche Deus",
+    "name": "Esprit des ténèbres de la Base de Recherche Deus",
     "isBoss": false
   },
   "2300610": {
-    "name": "Tempête de la Base de recherche Deus",
+    "name": "Tempête de la Base de Recherche Deus",
     "isBoss": false
   },
   "2300611": {
@@ -12162,7 +12198,7 @@
     "isBoss": true
   },
   "2300617": {
-    "name": "Faille de la Base de recherche Deus",
+    "name": "Faille de la Base de Recherche Deus",
     "isBoss": false
   },
   "2300621": {
@@ -12262,11 +12298,11 @@
     "isBoss": false
   },
   "2300705": {
-    "name": "Prêtre d'élite Arcanis",
+    "name": "Prêtre d'élite Arkanis",
     "isBoss": false
   },
   "2300706": {
-    "name": "Gardien d'élite Arcanis",
+    "name": "Gardien d'élite Arkanis",
     "isBoss": false
   },
   "2300707": {
@@ -13031,6 +13067,18 @@
     "name": "Officier éclaireur Drakan d'Abîme",
     "isBoss": false
   },
+  "2301047": {
+    "name": "Drakan adepte de Ludra",
+    "isBoss": false
+  },
+  "2301048": {
+    "name": "Bête adepte de Ludra",
+    "isBoss": false
+  },
+  "2301049": {
+    "name": "Mage guerrière adepte de Ludra",
+    "isBoss": false
+  },
   "2301050": {
     "name": "Commandant d'élite mutant",
     "isBoss": false
@@ -13121,6 +13169,50 @@
   "2301068": {
     "name": "Statue de protection de Muspel",
     "isBoss": false
+  },
+  "2301069": {
+    "name": "Officier adepte de Ludra",
+    "isBoss": false
+  },
+  "2301071": {
+    "name": "Rahu de la disjonction",
+    "isBoss": true,
+    "category": "Zone sacrée"
+  },
+  "2301072": {
+    "name": "Ketu aux ailes d'Abîme",
+    "isBoss": true,
+    "category": "Zone sacrée"
+  },
+  "2301073": {
+    "name": "Réacteur à fusion central d'Abîme",
+    "isBoss": true,
+    "category": "Zone sacrée"
+  },
+  "2301074": {
+    "name": "Réacteur à fusion auxiliaire d'Abîme",
+    "isBoss": false
+  },
+  "2301075": {
+    "name": "Laser",
+    "isBoss": false
+  },
+  "2301076": {
+    "name": "Laser",
+    "isBoss": false
+  },
+  "2301077": {
+    "name": "Réacteur à fusion auxiliaire d'Abîme",
+    "isBoss": false
+  },
+  "2301078": {
+    "name": "Réacteur à fusion auxiliaire d'Abîme",
+    "isBoss": false
+  },
+  "2301079": {
+    "name": "Ludra de perpétuité",
+    "isBoss": true,
+    "category": "Zone sacrée"
   },
   "2301080": {
     "name": "Commandant d'élite mutant",
@@ -13423,6 +13515,82 @@
     "category": "Zone sacrée",
     "tier": "Facile",
     "dungeonId": 620027
+  },
+  "2301170": {
+    "name": "Commandant d'élite mutant",
+    "isBoss": false
+  },
+  "2301171": {
+    "name": "Éclaireur mutant",
+    "isBoss": false
+  },
+  "2301172": {
+    "name": "Barghest du sanctuaire",
+    "isBoss": false
+  },
+  "2301173": {
+    "name": "Zone de flammes",
+    "isBoss": false
+  },
+  "2301174": {
+    "name": "Guérisseur mutant",
+    "isBoss": false
+  },
+  "2301175": {
+    "name": "Épée du gardien flamboyante",
+    "isBoss": true
+  },
+  "2301176": {
+    "name": "Lamphu des abysses de Muspel",
+    "isBoss": false
+  },
+  "2301177": {
+    "name": "Lave de Muspel",
+    "isBoss": false
+  },
+  "2301178": {
+    "name": "Lave géante de Muspel",
+    "isBoss": false
+  },
+  "2301179": {
+    "name": "Iscariel",
+    "isBoss": true
+  },
+  "2301180": {
+    "name": "Kaldrix",
+    "isBoss": true
+  },
+  "2301181": {
+    "name": "Kaldrix",
+    "isBoss": true
+  },
+  "2301182": {
+    "name": "Statue de protection de Muspel",
+    "isBoss": false
+  },
+  "2301183": {
+    "name": "Œufs ardents",
+    "isBoss": false
+  },
+  "2301184": {
+    "name": "Monstre des abysses de Muspel",
+    "isBoss": false
+  },
+  "2301185": {
+    "name": "Météore",
+    "isBoss": false
+  },
+  "2301186": {
+    "name": "Flammes",
+    "isBoss": false
+  },
+  "2301187": {
+    "name": "Épée du gardien flamboyante",
+    "isBoss": true
+  },
+  "2301188": {
+    "name": "Statue de protection de Muspel",
+    "isBoss": false
   },
   "2301201": {
     "name": "Enchanteur Sura contaminé",
@@ -14418,7 +14586,7 @@
     "isBoss": false
   },
   "2310422": {
-    "name": "Insecte du Néant vorace",
+    "name": "Insecte vorace du Néant",
     "isBoss": false
   },
   "2310423": {
@@ -14543,27 +14711,27 @@
     "isBoss": true
   },
   "2310602": {
-    "name": "Garde de la Base de recherche Deus",
+    "name": "Garde de la Base de Recherche Deus",
     "isBoss": false
   },
   "2310603": {
-    "name": "Guerrier de la Base de recherche Deus",
+    "name": "Guerrier de la Base de Recherche Deus",
     "isBoss": false
   },
   "2310604": {
-    "name": "Mage de la Base de recherche Deus",
+    "name": "Mage de la Base de Recherche Deus",
     "isBoss": false
   },
   "2310605": {
-    "name": "Bombardier de la Base de recherche Deus",
+    "name": "Bombardier de la Base de Recherche Deus",
     "isBoss": false
   },
   "2310606": {
-    "name": "Laser de la Base de recherche Deus",
+    "name": "Laser de la Base de Recherche Deus",
     "isBoss": false
   },
   "2310607": {
-    "name": "Laser de la Base de recherche Deus",
+    "name": "Laser de la Base de Recherche Deus",
     "isBoss": false
   },
   "2310608": {
@@ -14571,11 +14739,11 @@
     "isBoss": false
   },
   "2310609": {
-    "name": "Esprit des ténèbres de la Base de recherche Deus",
+    "name": "Esprit des ténèbres de la Base de Recherche Deus",
     "isBoss": false
   },
   "2310610": {
-    "name": "Tempête de la Base de recherche Deus",
+    "name": "Tempête de la Base de Recherche Deus",
     "isBoss": false
   },
   "2310611": {
@@ -14603,7 +14771,7 @@
     "isBoss": true
   },
   "2310617": {
-    "name": "Faille de la Base de recherche Deus",
+    "name": "Faille de la Base de Recherche Deus",
     "isBoss": false
   },
   "2310801": {
@@ -15366,7 +15534,7 @@
     "isBoss": false
   },
   "2320422": {
-    "name": "Insecte du Néant vorace",
+    "name": "Insecte vorace du Néant",
     "isBoss": false
   },
   "2320423": {
@@ -15484,27 +15652,27 @@
     "dungeonId": 600053
   },
   "2320602": {
-    "name": "Garde de la Base de recherche Deus",
+    "name": "Garde de la Base de Recherche Deus",
     "isBoss": false
   },
   "2320603": {
-    "name": "Guerrier de la Base de recherche Deus",
+    "name": "Guerrier de la Base de Recherche Deus",
     "isBoss": false
   },
   "2320604": {
-    "name": "Mage de la Base de recherche Deus",
+    "name": "Mage de la Base de Recherche Deus",
     "isBoss": false
   },
   "2320605": {
-    "name": "Bombardier de la Base de recherche Deus",
+    "name": "Bombardier de la Base de Recherche Deus",
     "isBoss": false
   },
   "2320606": {
-    "name": "Laser de la Base de recherche Deus",
+    "name": "Laser de la Base de Recherche Deus",
     "isBoss": false
   },
   "2320607": {
-    "name": "Laser de la Base de recherche Deus",
+    "name": "Laser de la Base de Recherche Deus",
     "isBoss": false
   },
   "2320608": {
@@ -15512,11 +15680,11 @@
     "isBoss": false
   },
   "2320609": {
-    "name": "Esprit des ténèbres de la Base de recherche Deus",
+    "name": "Esprit des ténèbres de la Base de Recherche Deus",
     "isBoss": false
   },
   "2320610": {
-    "name": "Tempête de la Base de recherche Deus",
+    "name": "Tempête de la Base de Recherche Deus",
     "isBoss": false
   },
   "2320611": {
@@ -15550,7 +15718,7 @@
     "dungeonId": 600053
   },
   "2320617": {
-    "name": "Faille de la Base de recherche Deus",
+    "name": "Faille de la Base de Recherche Deus",
     "isBoss": false
   },
   "2320801": {
@@ -16955,7 +17123,7 @@
     "isBoss": false
   },
   "2330419": {
-    "name": "Insecte du Néant vorace",
+    "name": "Insecte vorace du Néant",
     "isBoss": false
   },
   "2330420": {
@@ -16983,27 +17151,27 @@
     "isBoss": true
   },
   "2330602": {
-    "name": "Garde de la Base de recherche Deus",
+    "name": "Garde de la Base de Recherche Deus",
     "isBoss": false
   },
   "2330603": {
-    "name": "Guerrier de la Base de recherche Deus",
+    "name": "Guerrier de la Base de Recherche Deus",
     "isBoss": false
   },
   "2330604": {
-    "name": "Mage de la Base de recherche Deus",
+    "name": "Mage de la Base de Recherche Deus",
     "isBoss": false
   },
   "2330605": {
-    "name": "Bombardier de la Base de recherche Deus",
+    "name": "Bombardier de la Base de Recherche Deus",
     "isBoss": false
   },
   "2330606": {
-    "name": "Laser de la Base de recherche Deus",
+    "name": "Laser de la Base de Recherche Deus",
     "isBoss": false
   },
   "2330607": {
-    "name": "Laser de la Base de recherche Deus",
+    "name": "Laser de la Base de Recherche Deus",
     "isBoss": false
   },
   "2330608": {
@@ -17011,11 +17179,11 @@
     "isBoss": false
   },
   "2330609": {
-    "name": "Esprit des ténèbres de la Base de recherche Deus",
+    "name": "Esprit des ténèbres de la Base de Recherche Deus",
     "isBoss": false
   },
   "2330610": {
-    "name": "Tempête de la Base de recherche Deus",
+    "name": "Tempête de la Base de Recherche Deus",
     "isBoss": false
   },
   "2330611": {
@@ -17043,7 +17211,7 @@
     "isBoss": true
   },
   "2330617": {
-    "name": "Faille de la Base de recherche Deus",
+    "name": "Faille de la Base de Recherche Deus",
     "isBoss": false
   },
   "2330701": {
@@ -17063,11 +17231,11 @@
     "isBoss": false
   },
   "2330705": {
-    "name": "Prêtre d'élite Arcanis",
+    "name": "Prêtre d'élite Arkanis",
     "isBoss": false
   },
   "2330706": {
-    "name": "Gardien d'élite Arcanis",
+    "name": "Gardien d'élite Arkanis",
     "isBoss": false
   },
   "2330707": {
@@ -17308,7 +17476,7 @@
     "isBoss": false
   },
   "2340162": {
-    "name": "Parasite du Marais Contaminé",
+    "name": "Parasite du Marais contaminé",
     "isBoss": false
   },
   "2340163": {
@@ -17316,7 +17484,7 @@
     "isBoss": false
   },
   "2340164": {
-    "name": "Gardien du Marais Contaminé",
+    "name": "Gardien du Marais contaminé",
     "isBoss": false
   },
   "2340165": {
@@ -17543,27 +17711,27 @@
     "dungeonId": 600055
   },
   "2340602": {
-    "name": "Garde de la Base de recherche Deus",
+    "name": "Garde de la Base de Recherche Deus",
     "isBoss": false
   },
   "2340603": {
-    "name": "Guerrier de la Base de recherche Deus",
+    "name": "Guerrier de la Base de Recherche Deus",
     "isBoss": false
   },
   "2340604": {
-    "name": "Mage de la Base de recherche Deus",
+    "name": "Mage de la Base de Recherche Deus",
     "isBoss": false
   },
   "2340605": {
-    "name": "Bombardier de la Base de recherche Deus",
+    "name": "Bombardier de la Base de Recherche Deus",
     "isBoss": false
   },
   "2340606": {
-    "name": "Laser de la Base de recherche Deus",
+    "name": "Laser de la Base de Recherche Deus",
     "isBoss": false
   },
   "2340607": {
-    "name": "Laser de la Base de recherche Deus",
+    "name": "Laser de la Base de Recherche Deus",
     "isBoss": false
   },
   "2340608": {
@@ -17571,11 +17739,11 @@
     "isBoss": false
   },
   "2340609": {
-    "name": "Esprit des ténèbres de la Base de recherche Deus",
+    "name": "Esprit des ténèbres de la Base de Recherche Deus",
     "isBoss": false
   },
   "2340610": {
-    "name": "Tempête de la Base de recherche Deus",
+    "name": "Tempête de la Base de Recherche Deus",
     "isBoss": false
   },
   "2340611": {
@@ -17609,7 +17777,7 @@
     "dungeonId": 600055
   },
   "2340617": {
-    "name": "Faille de la Base de recherche Deus",
+    "name": "Faille de la Base de Recherche Deus",
     "isBoss": false
   },
   "2340701": {
@@ -17629,11 +17797,11 @@
     "isBoss": false
   },
   "2340705": {
-    "name": "Prêtre d'élite Arcanis",
+    "name": "Prêtre d'élite Arkanis",
     "isBoss": false
   },
   "2340706": {
-    "name": "Gardien d'élite Arcanis",
+    "name": "Gardien d'élite Arkanis",
     "isBoss": false
   },
   "2340707": {
@@ -17665,27 +17833,27 @@
     "isBoss": true
   },
   "2341602": {
-    "name": "Garde de la Base de recherche Deus",
+    "name": "Garde de la Base de Recherche Deus",
     "isBoss": false
   },
   "2341603": {
-    "name": "Guerrier de la Base de recherche Deus",
+    "name": "Guerrier de la Base de Recherche Deus",
     "isBoss": false
   },
   "2341604": {
-    "name": "Mage de la Base de recherche Deus",
+    "name": "Mage de la Base de Recherche Deus",
     "isBoss": false
   },
   "2341605": {
-    "name": "Bombardier de la Base de recherche Deus",
+    "name": "Bombardier de la Base de Recherche Deus",
     "isBoss": false
   },
   "2341606": {
-    "name": "Laser de la Base de recherche Deus",
+    "name": "Laser de la Base de Recherche Deus",
     "isBoss": false
   },
   "2341607": {
-    "name": "Laser de la Base de recherche Deus",
+    "name": "Laser de la Base de Recherche Deus",
     "isBoss": false
   },
   "2341608": {
@@ -17693,11 +17861,11 @@
     "isBoss": false
   },
   "2341609": {
-    "name": "Esprit des ténèbres de la Base de recherche Deus",
+    "name": "Esprit des ténèbres de la Base de Recherche Deus",
     "isBoss": false
   },
   "2341610": {
-    "name": "Tempête de la Base de recherche Deus",
+    "name": "Tempête de la Base de Recherche Deus",
     "isBoss": false
   },
   "2341611": {
@@ -17725,7 +17893,7 @@
     "isBoss": true
   },
   "2341617": {
-    "name": "Faille de la Base de recherche Deus",
+    "name": "Faille de la Base de Recherche Deus",
     "isBoss": false
   },
   "2341618": {
@@ -17737,27 +17905,27 @@
     "isBoss": true
   },
   "2342602": {
-    "name": "Garde de la Base de recherche Deus",
+    "name": "Garde de la Base de Recherche Deus",
     "isBoss": false
   },
   "2342603": {
-    "name": "Guerrier de la Base de recherche Deus",
+    "name": "Guerrier de la Base de Recherche Deus",
     "isBoss": false
   },
   "2342604": {
-    "name": "Mage de la Base de recherche Deus",
+    "name": "Mage de la Base de Recherche Deus",
     "isBoss": false
   },
   "2342605": {
-    "name": "Bombardier de la Base de recherche Deus",
+    "name": "Bombardier de la Base de Recherche Deus",
     "isBoss": false
   },
   "2342606": {
-    "name": "Laser de la Base de recherche Deus",
+    "name": "Laser de la Base de Recherche Deus",
     "isBoss": false
   },
   "2342607": {
-    "name": "Laser de la Base de recherche Deus",
+    "name": "Laser de la Base de Recherche Deus",
     "isBoss": false
   },
   "2342608": {
@@ -17765,11 +17933,11 @@
     "isBoss": false
   },
   "2342609": {
-    "name": "Esprit des ténèbres de la Base de recherche Deus",
+    "name": "Esprit des ténèbres de la Base de Recherche Deus",
     "isBoss": false
   },
   "2342610": {
-    "name": "Tempête de la Base de recherche Deus",
+    "name": "Tempête de la Base de Recherche Deus",
     "isBoss": false
   },
   "2342611": {
@@ -17797,7 +17965,7 @@
     "isBoss": true
   },
   "2342617": {
-    "name": "Faille de la Base de recherche Deus",
+    "name": "Faille de la Base de Recherche Deus",
     "isBoss": false
   },
   "2342618": {
@@ -17812,27 +17980,27 @@
     "dungeonId": 600058
   },
   "2343602": {
-    "name": "Garde de la Base de recherche Deus",
+    "name": "Garde de la Base de Recherche Deus",
     "isBoss": false
   },
   "2343603": {
-    "name": "Guerrier de la Base de recherche Deus",
+    "name": "Guerrier de la Base de Recherche Deus",
     "isBoss": false
   },
   "2343604": {
-    "name": "Mage de la Base de recherche Deus",
+    "name": "Mage de la Base de Recherche Deus",
     "isBoss": false
   },
   "2343605": {
-    "name": "Bombardier de la Base de recherche Deus",
+    "name": "Bombardier de la Base de Recherche Deus",
     "isBoss": false
   },
   "2343606": {
-    "name": "Laser de la Base de recherche Deus",
+    "name": "Laser de la Base de Recherche Deus",
     "isBoss": false
   },
   "2343607": {
-    "name": "Laser de la Base de recherche Deus",
+    "name": "Laser de la Base de Recherche Deus",
     "isBoss": false
   },
   "2343608": {
@@ -17840,11 +18008,11 @@
     "isBoss": false
   },
   "2343609": {
-    "name": "Esprit des ténèbres de la Base de recherche Deus",
+    "name": "Esprit des ténèbres de la Base de Recherche Deus",
     "isBoss": false
   },
   "2343610": {
-    "name": "Tempête de la Base de recherche Deus",
+    "name": "Tempête de la Base de Recherche Deus",
     "isBoss": false
   },
   "2343611": {
@@ -17878,7 +18046,7 @@
     "dungeonId": 600058
   },
   "2343617": {
-    "name": "Faille de la Base de recherche Deus",
+    "name": "Faille de la Base de Recherche Deus",
     "isBoss": false
   },
   "2343618": {
@@ -17890,27 +18058,27 @@
     "isBoss": true
   },
   "2344602": {
-    "name": "Garde de la Base de recherche Deus",
+    "name": "Garde de la Base de Recherche Deus",
     "isBoss": false
   },
   "2344603": {
-    "name": "Guerrier de la Base de recherche Deus",
+    "name": "Guerrier de la Base de Recherche Deus",
     "isBoss": false
   },
   "2344604": {
-    "name": "Mage de la Base de recherche Deus",
+    "name": "Mage de la Base de Recherche Deus",
     "isBoss": false
   },
   "2344605": {
-    "name": "Bombardier de la Base de recherche Deus",
+    "name": "Bombardier de la Base de Recherche Deus",
     "isBoss": false
   },
   "2344606": {
-    "name": "Laser de la Base de recherche Deus",
+    "name": "Laser de la Base de Recherche Deus",
     "isBoss": false
   },
   "2344607": {
-    "name": "Laser de la Base de recherche Deus",
+    "name": "Laser de la Base de Recherche Deus",
     "isBoss": false
   },
   "2344608": {
@@ -17918,11 +18086,11 @@
     "isBoss": false
   },
   "2344609": {
-    "name": "Esprit des ténèbres de la Base de recherche Deus",
+    "name": "Esprit des ténèbres de la Base de Recherche Deus",
     "isBoss": false
   },
   "2344610": {
-    "name": "Tempête de la Base de recherche Deus",
+    "name": "Tempête de la Base de Recherche Deus",
     "isBoss": false
   },
   "2344611": {
@@ -17950,7 +18118,7 @@
     "isBoss": true
   },
   "2344617": {
-    "name": "Faille de la Base de recherche Deus",
+    "name": "Faille de la Base de Recherche Deus",
     "isBoss": false
   },
   "2344618": {
@@ -18050,27 +18218,27 @@
     "isBoss": true
   },
   "2345602": {
-    "name": "Garde de la Base de recherche Deus",
+    "name": "Garde de la Base de Recherche Deus",
     "isBoss": false
   },
   "2345603": {
-    "name": "Guerrier de la Base de recherche Deus",
+    "name": "Guerrier de la Base de Recherche Deus",
     "isBoss": false
   },
   "2345604": {
-    "name": "Mage de la Base de recherche Deus",
+    "name": "Mage de la Base de Recherche Deus",
     "isBoss": false
   },
   "2345605": {
-    "name": "Bombardier de la Base de recherche Deus",
+    "name": "Bombardier de la Base de Recherche Deus",
     "isBoss": false
   },
   "2345606": {
-    "name": "Laser de la Base de recherche Deus",
+    "name": "Laser de la Base de Recherche Deus",
     "isBoss": false
   },
   "2345607": {
-    "name": "Laser de la Base de recherche Deus",
+    "name": "Laser de la Base de Recherche Deus",
     "isBoss": false
   },
   "2345608": {
@@ -18078,11 +18246,11 @@
     "isBoss": false
   },
   "2345609": {
-    "name": "Esprit des ténèbres de la Base de recherche Deus",
+    "name": "Esprit des ténèbres de la Base de Recherche Deus",
     "isBoss": false
   },
   "2345610": {
-    "name": "Tempête de la Base de recherche Deus",
+    "name": "Tempête de la Base de Recherche Deus",
     "isBoss": false
   },
   "2345611": {
@@ -18110,7 +18278,7 @@
     "isBoss": true
   },
   "2345617": {
-    "name": "Faille de la Base de recherche Deus",
+    "name": "Faille de la Base de Recherche Deus",
     "isBoss": false
   },
   "2345618": {
@@ -18125,27 +18293,27 @@
     "dungeonId": 610052
   },
   "2346602": {
-    "name": "Garde de la Base de recherche Deus",
+    "name": "Garde de la Base de Recherche Deus",
     "isBoss": false
   },
   "2346603": {
-    "name": "Guerrier de la Base de recherche Deus",
+    "name": "Guerrier de la Base de Recherche Deus",
     "isBoss": false
   },
   "2346604": {
-    "name": "Mage de la Base de recherche Deus",
+    "name": "Mage de la Base de Recherche Deus",
     "isBoss": false
   },
   "2346605": {
-    "name": "Bombardier de la Base de recherche Deus",
+    "name": "Bombardier de la Base de Recherche Deus",
     "isBoss": false
   },
   "2346606": {
-    "name": "Laser de la Base de recherche Deus",
+    "name": "Laser de la Base de Recherche Deus",
     "isBoss": false
   },
   "2346607": {
-    "name": "Laser de la Base de recherche Deus",
+    "name": "Laser de la Base de Recherche Deus",
     "isBoss": false
   },
   "2346608": {
@@ -18153,11 +18321,11 @@
     "isBoss": false
   },
   "2346609": {
-    "name": "Esprit des ténèbres de la Base de recherche Deus",
+    "name": "Esprit des ténèbres de la Base de Recherche Deus",
     "isBoss": false
   },
   "2346610": {
-    "name": "Tempête de la Base de recherche Deus",
+    "name": "Tempête de la Base de Recherche Deus",
     "isBoss": false
   },
   "2346611": {
@@ -18191,7 +18359,7 @@
     "dungeonId": 610052
   },
   "2346617": {
-    "name": "Faille de la Base de recherche Deus",
+    "name": "Faille de la Base de Recherche Deus",
     "isBoss": false
   },
   "2346618": {
@@ -18203,27 +18371,27 @@
     "isBoss": true
   },
   "2347602": {
-    "name": "Garde de la Base de recherche Deus",
+    "name": "Garde de la Base de Recherche Deus",
     "isBoss": false
   },
   "2347603": {
-    "name": "Guerrier de la Base de recherche Deus",
+    "name": "Guerrier de la Base de Recherche Deus",
     "isBoss": false
   },
   "2347604": {
-    "name": "Mage de la Base de recherche Deus",
+    "name": "Mage de la Base de Recherche Deus",
     "isBoss": false
   },
   "2347605": {
-    "name": "Bombardier de la Base de recherche Deus",
+    "name": "Bombardier de la Base de Recherche Deus",
     "isBoss": false
   },
   "2347606": {
-    "name": "Laser de la Base de recherche Deus",
+    "name": "Laser de la Base de Recherche Deus",
     "isBoss": false
   },
   "2347607": {
-    "name": "Laser de la Base de recherche Deus",
+    "name": "Laser de la Base de Recherche Deus",
     "isBoss": false
   },
   "2347608": {
@@ -18231,11 +18399,11 @@
     "isBoss": false
   },
   "2347609": {
-    "name": "Esprit des ténèbres de la Base de recherche Deus",
+    "name": "Esprit des ténèbres de la Base de Recherche Deus",
     "isBoss": false
   },
   "2347610": {
-    "name": "Tempête de la Base de recherche Deus",
+    "name": "Tempête de la Base de Recherche Deus",
     "isBoss": false
   },
   "2347611": {
@@ -18263,7 +18431,7 @@
     "isBoss": true
   },
   "2347617": {
-    "name": "Faille de la Base de recherche Deus",
+    "name": "Faille de la Base de Recherche Deus",
     "isBoss": false
   },
   "2347618": {
@@ -18355,11 +18523,11 @@
     "isBoss": false
   },
   "2350705": {
-    "name": "Prêtre d'élite Arcanis",
+    "name": "Prêtre d'élite Arkanis",
     "isBoss": false
   },
   "2350706": {
-    "name": "Gardien d'élite Arcanis",
+    "name": "Gardien d'élite Arkanis",
     "isBoss": false
   },
   "2350707": {
@@ -18404,11 +18572,11 @@
     "isBoss": false
   },
   "2351705": {
-    "name": "Prêtre d'élite Arcanis",
+    "name": "Prêtre d'élite Arkanis",
     "isBoss": false
   },
   "2351706": {
-    "name": "Gardien d'élite Arcanis",
+    "name": "Gardien d'élite Arkanis",
     "isBoss": false
   },
   "2351707": {
@@ -18448,11 +18616,11 @@
     "isBoss": false
   },
   "2352705": {
-    "name": "Prêtre d'élite Arcanis",
+    "name": "Prêtre d'élite Arkanis",
     "isBoss": false
   },
   "2352706": {
-    "name": "Gardien d'élite Arcanis",
+    "name": "Gardien d'élite Arkanis",
     "isBoss": false
   },
   "2352707": {
@@ -18492,11 +18660,11 @@
     "isBoss": false
   },
   "2353705": {
-    "name": "Prêtre d'élite Arcanis",
+    "name": "Prêtre d'élite Arkanis",
     "isBoss": false
   },
   "2353706": {
-    "name": "Gardien d'élite Arcanis",
+    "name": "Gardien d'élite Arkanis",
     "isBoss": false
   },
   "2353707": {
@@ -18545,11 +18713,11 @@
     "isBoss": false
   },
   "2354705": {
-    "name": "Prêtre d'élite Arcanis",
+    "name": "Prêtre d'élite Arkanis",
     "isBoss": false
   },
   "2354706": {
-    "name": "Gardien d'élite Arcanis",
+    "name": "Gardien d'élite Arkanis",
     "isBoss": false
   },
   "2354707": {
@@ -18589,11 +18757,11 @@
     "isBoss": false
   },
   "2355705": {
-    "name": "Prêtre d'élite Arcanis",
+    "name": "Prêtre d'élite Arkanis",
     "isBoss": false
   },
   "2355706": {
-    "name": "Gardien d'élite Arcanis",
+    "name": "Gardien d'élite Arkanis",
     "isBoss": false
   },
   "2355707": {
@@ -18633,11 +18801,11 @@
     "isBoss": false
   },
   "2356705": {
-    "name": "Prêtre d'élite Arcanis",
+    "name": "Prêtre d'élite Arkanis",
     "isBoss": false
   },
   "2356706": {
-    "name": "Gardien d'élite Arcanis",
+    "name": "Gardien d'élite Arkanis",
     "isBoss": false
   },
   "2356707": {
@@ -18686,11 +18854,11 @@
     "isBoss": false
   },
   "2357705": {
-    "name": "Prêtre d'élite Arcanis",
+    "name": "Prêtre d'élite Arkanis",
     "isBoss": false
   },
   "2357706": {
-    "name": "Gardien d'élite Arcanis",
+    "name": "Gardien d'élite Arkanis",
     "isBoss": false
   },
   "2357707": {
@@ -21668,7 +21836,7 @@
     "isBoss": false
   },
   "2400212": {
-    "name": "Garsan le Prédateur",
+    "name": "Garsan le prédateur",
     "isBoss": true
   },
   "2400213": {
@@ -21824,7 +21992,7 @@
     "isBoss": false
   },
   "2400274": {
-    "name": "Trid la Trompeuse",
+    "name": "Trid la trompeuse",
     "isBoss": true
   },
   "2400275": {
@@ -21932,7 +22100,7 @@
     "isBoss": false
   },
   "2400335": {
-    "name": "Kelpina la Vague bleue",
+    "name": "Kelpina la vague bleue",
     "isBoss": true
   },
   "2400336": {
@@ -21964,7 +22132,7 @@
     "isBoss": false
   },
   "2400350": {
-    "name": "Planton Mumu",
+    "name": "Planton Mumu",
     "isBoss": false
   },
   "2400351": {
@@ -21976,7 +22144,7 @@
     "isBoss": false
   },
   "2400353": {
-    "name": "Nutah le Chef superviseur",
+    "name": "Nutah le chef superviseur",
     "isBoss": true
   },
   "2400354": {
@@ -21992,7 +22160,7 @@
     "isBoss": false
   },
   "2400358": {
-    "name": "Resana le Conseiller",
+    "name": "Resana le conseiller",
     "isBoss": true
   },
   "2400359": {
@@ -22185,7 +22353,7 @@
     "isBoss": false
   },
   "2400419": {
-    "name": "Linx le Chef des opérations spéciales",
+    "name": "Linx le chef des opérations spéciales",
     "isBoss": true
   },
   "2400420": {
@@ -22201,11 +22369,11 @@
     "isBoss": false
   },
   "2400424": {
-    "name": "Newbold le Profanateur",
+    "name": "Newbold le profanateur",
     "isBoss": true
   },
   "2400425": {
-    "name": "Axios l'Archon des âmes égarées",
+    "name": "Axios l'archon des âmes égarées",
     "isBoss": true
   },
   "2400426": {
@@ -22305,7 +22473,7 @@
     "isBoss": false
   },
   "2400504": {
-    "name": "Barthien le Bourreau",
+    "name": "Barthien le bourreau",
     "isBoss": true
   },
   "2400505": {
@@ -22485,11 +22653,11 @@
     "isBoss": false
   },
   "2400607": {
-    "name": "Shujakan le Vétéran",
+    "name": "Shujakan le vétéran",
     "isBoss": true
   },
   "2400608": {
-    "name": "Karuka le Visionnaire",
+    "name": "Karuka le visionnaire",
     "isBoss": true
   },
   "2400609": {
@@ -22561,7 +22729,7 @@
     "isBoss": false
   },
   "2400659": {
-    "name": "Vishwada le Ténébreux",
+    "name": "Vishwada le ténébreux",
     "isBoss": true
   },
   "2400701": {
@@ -22597,7 +22765,7 @@
     "isBoss": false
   },
   "2400709": {
-    "name": "Shylak l'Acéré",
+    "name": "Shylak l'acéré",
     "isBoss": true
   },
   "2400710": {
@@ -22849,7 +23017,7 @@
     "isBoss": true
   },
   "2400855": {
-    "name": "Dartan la Silencieuse",
+    "name": "Dartan la silencieuse",
     "isBoss": true
   },
   "2400900": {
@@ -24288,7 +24456,7 @@
     "isBoss": false
   },
   "2406131": {
-    "name": "Batu le cœur de la lave",
+    "name": "Batu le cœur de lave",
     "isBoss": true
   },
   "2406132": {
@@ -26734,6 +26902,42 @@
     "name": "Obsession de Valter",
     "isBoss": false
   },
+  "2500181": {
+    "name": "Araignée des mousses de grotte",
+    "isBoss": false
+  },
+  "2500182": {
+    "name": "Dionae des mousses de grotte",
+    "isBoss": false
+  },
+  "2500183": {
+    "name": "Power Fragment",
+    "isBoss": false
+  },
+  "2500184": {
+    "name": "Vestige of Ariel's Power",
+    "isBoss": false
+  },
+  "2500185": {
+    "name": "Vestige of Marchutan’s Power",
+    "isBoss": false
+  },
+  "2500186": {
+    "name": "Vestige of Yustiel's Power",
+    "isBoss": false
+  },
+  "2500187": {
+    "name": "Daevanion Essence",
+    "isBoss": false
+  },
+  "2500188": {
+    "name": "Isolated Reflection",
+    "isBoss": false
+  },
+  "2500189": {
+    "name": "Isolated Reflection",
+    "isBoss": false
+  },
   "2590000": {
     "name": "Mutant de Drana distordu",
     "isBoss": false
@@ -26871,7 +27075,7 @@
     "isBoss": false
   },
   "2590042": {
-    "name": "Planton Mumu",
+    "name": "Planton Mumu",
     "isBoss": false
   },
   "2590043": {
@@ -27151,7 +27355,7 @@
     "isBoss": false
   },
   "2590133": {
-    "name": "Planton Mumu",
+    "name": "Planton Mumu",
     "isBoss": false
   },
   "2590134": {
@@ -29971,15 +30175,15 @@
     "isBoss": true
   },
   "2670003": {
-    "name": "Dresseur Vaikul de la 32e division",
+    "name": "Dresseur Vaikul de la 32e division",
     "isBoss": true
   },
   "2670004": {
-    "name": "Capitaine d'assaut Gavir de la 32e division",
+    "name": "Capitaine d'assaut Gavir de la 32e division",
     "isBoss": true
   },
   "2670005": {
-    "name": "Latri l'obscur de la 32e division",
+    "name": "Latri l'obscur de la 32e division",
     "isBoss": true
   },
   "2670006": {
@@ -29987,7 +30191,7 @@
     "isBoss": true
   },
   "2670007": {
-    "name": "Soldat d'assaut Vikri de la 32e division",
+    "name": "Soldat d'assaut Vikri de la 32e division",
     "isBoss": true
   },
   "2670008": {
@@ -30031,7 +30235,7 @@
     "isBoss": true
   },
   "2670018": {
-    "name": "Kutira sadique de la 32e division",
+    "name": "Kutira sadique de la 32e division",
     "isBoss": true
   },
   "2670019": {
@@ -30039,15 +30243,15 @@
     "isBoss": true
   },
   "2670020": {
-    "name": "Fanatique Uraga de la 32e division",
+    "name": "Fanatique Uraga de la 32e division",
     "isBoss": true
   },
   "2670021": {
-    "name": "Esprit maléfique Yatu",
+    "name": "Esprit maléfique Yatu de la 32e division",
     "isBoss": true
   },
   "2670022": {
-    "name": "Dirta arrogant de la 32e division",
+    "name": "Dirta arrogant de la 32e division",
     "isBoss": true
   },
   "2670023": {
@@ -30059,11 +30263,11 @@
     "isBoss": true
   },
   "2670025": {
-    "name": "Capitaine d'assaut Sahga de la 32e division",
+    "name": "Capitaine d'assaut Sahga de la 32e division",
     "isBoss": true
   },
   "2670026": {
-    "name": "Capitaine de l'avant-garde Tamatha de la 32e division",
+    "name": "Capitaine de l'avant-garde Tamatha de la 32e division",
     "isBoss": true
   },
   "2670027": {
@@ -30079,19 +30283,19 @@
     "isBoss": true
   },
   "2670030": {
-    "name": "Responsable des récoltes Karda de la 32e division",
+    "name": "Responsable des récoltes Karda de la 32e division",
     "isBoss": true
   },
   "2670031": {
-    "name": "Capitaine des éclaireurs Rohita de la 32e division",
+    "name": "Capitaine des éclaireurs Rohita de la 32e division",
     "isBoss": true
   },
   "2670032": {
-    "name": "Capitaine des éclaireurs Arishu de la 32e division",
+    "name": "Capitaine des éclaireurs Arishu de la 32e division",
     "isBoss": true
   },
   "2670033": {
-    "name": "Responsable des récoltes Ashat de la 32e division",
+    "name": "Responsable des récoltes Ashat de la 32e division",
     "isBoss": true
   },
   "2670034": {
@@ -30107,11 +30311,11 @@
     "isBoss": true
   },
   "2670037": {
-    "name": "Berserker Gatu de la 32e division",
+    "name": "Berserker Gatu de la 32e division",
     "isBoss": true
   },
   "2670038": {
-    "name": "Capitaine des soldats d'assaut Sharad de la 32e division",
+    "name": "Capitaine des soldats d'assaut Sharad de la 32e division",
     "isBoss": true
   },
   "2670039": {
@@ -30151,19 +30355,19 @@
     "isBoss": true
   },
   "2670048": {
-    "name": "Morien conscrit de la 32e division",
+    "name": "Morien conscrit de la 32e division",
     "isBoss": true
   },
   "2670049": {
-    "name": "Vakra de la 32e division",
+    "name": "Vakra de la 32e division",
     "isBoss": true
   },
   "2670050": {
-    "name": "Prapha de la 32e division",
+    "name": "Prapha de la 32e division",
     "isBoss": true
   },
   "2670051": {
-    "name": "Mostey conscrit de la 32e division",
+    "name": "Mostey conscrit de la 32e division",
     "isBoss": true
   },
   "2670052": {
@@ -30251,7 +30455,7 @@
     "isBoss": true
   },
   "2670073": {
-    "name": "Soldat d'assaut Putika de la 32e division",
+    "name": "Soldat d'assaut Putika de la 32e division",
     "isBoss": true
   },
   "2670074": {
@@ -30263,11 +30467,11 @@
     "isBoss": true
   },
   "2670076": {
-    "name": "Samdiya du Crépuscule de la 32e division",
+    "name": "Samdiya du Crépuscule de la 32e division",
     "isBoss": true
   },
   "2670077": {
-    "name": "Chadma de l'aube de la 32e division",
+    "name": "Chadma de l'aube de la 32e division",
     "isBoss": true
   },
   "2670078": {
@@ -30279,7 +30483,7 @@
     "isBoss": true
   },
   "2670080": {
-    "name": "Avant-garde Brasha de la 32e division",
+    "name": "Avant-garde Brasha de la 32e division",
     "isBoss": true
   },
   "2670081": {
@@ -30339,15 +30543,15 @@
     "isBoss": true
   },
   "2670095": {
-    "name": "Chef de guerre Grumghar de la 32e division",
+    "name": "Chef de guerre Grumghar de la 32e division",
     "isBoss": true
   },
   "2670096": {
-    "name": "Chef de guerre Dregthor de la 32e division",
+    "name": "Chef de guerre Dregthor de la 32e division",
     "isBoss": true
   },
   "2670097": {
-    "name": "Tirailleur Zurta de la 32e division",
+    "name": "Tirailleur Zurta de la 32e division",
     "isBoss": true
   },
   "2670098": {
@@ -30375,15 +30579,15 @@
     "isBoss": true
   },
   "2670104": {
-    "name": "Tirailleur Rovha de la 32e division",
+    "name": "Tirailleur Rovha de la 32e division",
     "isBoss": true
   },
   "2670105": {
-    "name": "Chef de guerre Broksha de la 32e division",
+    "name": "Chef de guerre Broksha de la 32e division",
     "isBoss": true
   },
   "2670106": {
-    "name": "Chef de guerre Tarkhan de la 32e division",
+    "name": "Chef de guerre Tarkhan de la 32e division",
     "isBoss": true
   },
   "2670107": {
@@ -31055,7 +31259,7 @@
     "isBoss": false
   },
   "2700703": {
-    "name": "Rathman le Faucheur d'âmes",
+    "name": "Rathman le faucheur d'âmes",
     "isBoss": true
   },
   "2700704": {
@@ -35172,7 +35376,7 @@
     "isBoss": false
   },
   "2702070": {
-    "name": "Guérisseur Mau",
+    "name": "Soigneur Mau",
     "isBoss": false
   },
   "2702071": {
@@ -35224,11 +35428,11 @@
     "isBoss": false
   },
   "2702083": {
-    "name": "Sigebert's Minion",
+    "name": "Soldat de guet Mau",
     "isBoss": false
   },
   "2702084": {
-    "name": "Sigebert's Minion",
+    "name": "Lutteur Mau",
     "isBoss": false
   },
   "2702085": {
@@ -35244,11 +35448,11 @@
     "isBoss": false
   },
   "2702088": {
-    "name": "Guérisseur Mau",
+    "name": "Soigneur Mau",
     "isBoss": false
   },
   "2702089": {
-    "name": "Guérisseur Mau",
+    "name": "Soigneur Mau",
     "isBoss": false
   },
   "2702090": {
@@ -35524,7 +35728,7 @@
     "isBoss": false
   },
   "2702164": {
-    "name": "Soldat archer Draconute",
+    "name": "Soldat arbalétrier Draconute",
     "isBoss": false
   },
   "2702165": {
@@ -35540,7 +35744,7 @@
     "isBoss": false
   },
   "2702168": {
-    "name": "Gardien Draconute d'élite",
+    "name": "Administrateur d'élite Draconute",
     "isBoss": false
   },
   "2702169": {
@@ -37008,7 +37212,7 @@
     "isBoss": false
   },
   "2702605": {
-    "name": "Épouvantail d'entraînement",
+    "name": "Mannequin d'entraînement",
     "isBoss": false,
     "isDummy": true
   },
@@ -37068,7 +37272,7 @@
     "isBoss": false
   },
   "2702619": {
-    "name": "Prédateur destructeur",
+    "name": "Prédateur de l'anéantissement",
     "isBoss": false
   },
   "2702620": {
@@ -37417,7 +37621,7 @@
     "isBoss": false
   },
   "2702705": {
-    "name": "Ghula des glaces",
+    "name": "Ghula de glace",
     "isBoss": false
   },
   "2702706": {
@@ -37697,7 +37901,7 @@
     "isBoss": false
   },
   "2702780": {
-    "name": "Soldat archer Draconute",
+    "name": "Soldat arbalétrier Draconute",
     "isBoss": false
   },
   "2702781": {
@@ -37745,7 +37949,7 @@
     "isBoss": false
   },
   "2702792": {
-    "name": "Soldat archer Draconute",
+    "name": "Soldat arbalétrier Draconute",
     "isBoss": false
   },
   "2702793": {
@@ -37793,7 +37997,7 @@
     "isBoss": false
   },
   "2702804": {
-    "name": "Soldat archer Draconute",
+    "name": "Soldat arbalétrier Draconute",
     "isBoss": false
   },
   "2702805": {
@@ -37841,7 +38045,7 @@
     "isBoss": false
   },
   "2702816": {
-    "name": "Soldat archer Draconute",
+    "name": "Soldat arbalétrier Draconute",
     "isBoss": false
   },
   "2702817": {
@@ -37889,7 +38093,7 @@
     "isBoss": false
   },
   "2702828": {
-    "name": "Soldat archer Draconute",
+    "name": "Soldat arbalétrier Draconute",
     "isBoss": false
   },
   "2702829": {
@@ -37937,7 +38141,7 @@
     "isBoss": false
   },
   "2702840": {
-    "name": "Soldat archer Draconute",
+    "name": "Soldat arbalétrier Draconute",
     "isBoss": false
   },
   "2702841": {
@@ -40009,7 +40213,7 @@
     "isBoss": false
   },
   "2920250": {
-    "name": "Rathman le Faucheur d'âmes",
+    "name": "Rathman le faucheur d'âmes",
     "isBoss": false
   },
   "2920251": {
@@ -41228,19 +41432,19 @@
     "isBoss": false
   },
   "2920594": {
-    "name": "???",
+    "name": "Illusion de Kaisinel",
     "isBoss": false
   },
   "2920595": {
-    "name": "???",
+    "name": "Illusion de Kaisinel",
     "isBoss": false
   },
   "2920596": {
-    "name": "???",
+    "name": "Illusion de Kaisinel",
     "isBoss": false
   },
   "2920597": {
-    "name": "???",
+    "name": "Illusion de Kaisinel",
     "isBoss": false
   },
   "2920598": {
@@ -41376,7 +41580,7 @@
     "isBoss": false
   },
   "2920635": {
-    "name": "???",
+    "name": "Illusion de Kaisinel",
     "isBoss": false
   },
   "2920636": {
@@ -41664,7 +41868,7 @@
     "isBoss": false
   },
   "2920709": {
-    "name": "???",
+    "name": "Illusion de Kaisinel",
     "isBoss": false
   },
   "2920710": {
@@ -41672,11 +41876,11 @@
     "isBoss": true
   },
   "2920711": {
-    "name": "???",
+    "name": "Illusion de Kaisinel",
     "isBoss": false
   },
   "2920712": {
-    "name": "???",
+    "name": "Illusion de Kaisinel",
     "isBoss": false
   },
   "2920713": {
@@ -41816,11 +42020,11 @@
     "isBoss": false
   },
   "2920747": {
-    "name": "???",
+    "name": "Ludra de perpétuité",
     "isBoss": false
   },
   "2920748": {
-    "name": "???",
+    "name": "Ludra de perpétuité",
     "isBoss": false
   },
   "2920749": {
@@ -41984,11 +42188,11 @@
     "isBoss": false
   },
   "2920790": {
-    "name": "???",
+    "name": "Bargott polymère",
     "isBoss": false
   },
   "2920791": {
-    "name": "???",
+    "name": "Bargott polymère",
     "isBoss": false
   },
   "2920792": {
@@ -42108,15 +42312,15 @@
     "isBoss": false
   },
   "2920821": {
-    "name": "???",
+    "name": "Notun le gardien de la Forteresse",
     "isBoss": false
   },
   "2920822": {
-    "name": "???",
+    "name": "Notun le gardien de la Forteresse",
     "isBoss": false
   },
   "2920823": {
-    "name": "???",
+    "name": "Notun le gardien de la Forteresse",
     "isBoss": false
   },
   "2920824": {
@@ -42676,11 +42880,11 @@
     "isBoss": false
   },
   "2920975": {
-    "name": "???",
+    "name": "Bargott polymère",
     "isBoss": false
   },
   "2920976": {
-    "name": "???",
+    "name": "Illusion de Kaisinel",
     "isBoss": false
   },
   "2920977": {
@@ -42696,19 +42900,19 @@
     "isBoss": false
   },
   "2920980": {
-    "name": "???",
+    "name": "Bargott polymère",
     "isBoss": false
   },
   "2920981": {
-    "name": "???",
+    "name": "Bargott polymère",
     "isBoss": false
   },
   "2920982": {
-    "name": "???",
+    "name": "Bargott polymère",
     "isBoss": false
   },
   "2920983": {
-    "name": "???",
+    "name": "Bargott polymère",
     "isBoss": false
   },
   "2920984": {
@@ -42756,11 +42960,11 @@
     "isBoss": false
   },
   "2920995": {
-    "name": "???",
+    "name": "Bargott polymère",
     "isBoss": false
   },
   "2920996": {
-    "name": "???",
+    "name": "Bargott polymère",
     "isBoss": false
   },
   "2920997": {
@@ -42844,7 +43048,7 @@
     "isBoss": false
   },
   "2921017": {
-    "name": "???",
+    "name": "Bargott polymère",
     "isBoss": false
   },
   "2921018": {
@@ -42872,7 +43076,7 @@
     "isBoss": false
   },
   "2921024": {
-    "name": "???",
+    "name": "Bargott polymère",
     "isBoss": false
   },
   "2921025": {
@@ -43064,11 +43268,11 @@
     "isBoss": false
   },
   "2921073": {
-    "name": "???",
+    "name": "Bargott polymère",
     "isBoss": false
   },
   "2921074": {
-    "name": "???",
+    "name": "Bargott polymère",
     "isBoss": false
   },
   "2921075": {
@@ -43156,7 +43360,7 @@
     "isBoss": false
   },
   "2921096": {
-    "name": "???",
+    "name": "Bargott polymère",
     "isBoss": false
   },
   "2921097": {
@@ -43632,11 +43836,11 @@
     "isBoss": false
   },
   "2921217": {
-    "name": "???",
+    "name": "Bargott polymère",
     "isBoss": false
   },
   "2921218": {
-    "name": "???",
+    "name": "Bargott polymère",
     "isBoss": false
   },
   "2921219": {
@@ -43872,7 +44076,7 @@
     "isBoss": false
   },
   "2921278": {
-    "name": "Épée du Jugement",
+    "name": "Lame du Jugement",
     "isBoss": false
   },
   "2921279": {
@@ -44020,7 +44224,7 @@
     "isBoss": false
   },
   "2921318": {
-    "name": "Épée du Jugement",
+    "name": "Lame du Jugement",
     "isBoss": false
   },
   "2921319": {
@@ -44184,7 +44388,7 @@
     "isBoss": false
   },
   "2921359": {
-    "name": "Épée du Jugement",
+    "name": "Lame du Jugement",
     "isBoss": false
   },
   "2921360": {
@@ -44312,7 +44516,7 @@
     "isBoss": false
   },
   "2921391": {
-    "name": "Épée du Jugement",
+    "name": "Lame du Jugement",
     "isBoss": false
   },
   "2921392": {
@@ -44348,15 +44552,15 @@
     "isBoss": false
   },
   "2921400": {
-    "name": "STR_Askran_01_Affix_01",
+    "name": "Tir sur le sujet d'expérience",
     "isBoss": true
   },
   "2921401": {
-    "name": "STR_Askran_01_Affix_01",
+    "name": "Tir sur le sujet d'expérience",
     "isBoss": true
   },
   "2921402": {
-    "name": "STR_Askran_01_Affix_02",
+    "name": "Pluie de bombes incendiaires",
     "isBoss": true
   },
   "2921403": {
@@ -44559,6 +44763,14 @@
     "name": "Triton the Returned",
     "isBoss": false
   },
+  "2921475": {
+    "name": "Bargott polymère",
+    "isBoss": false
+  },
+  "2921476": {
+    "name": "Bargott polymère",
+    "isBoss": false
+  },
   "2921481": {
     "name": "Prideful Atiel",
     "isBoss": false
@@ -44748,19 +44960,19 @@
     "isBoss": false
   },
   "2921580": {
-    "name": "Dratona Egg",
+    "name": "Œuf de Dratona",
     "isBoss": false
   },
   "2921581": {
-    "name": "Cave Dratona Larva",
+    "name": "Jeune Dratona de grotte",
     "isBoss": false
   },
   "2921582": {
-    "name": "Dratona Egg",
+    "name": "Œuf de Dratona",
     "isBoss": false
   },
   "2921583": {
-    "name": "Dratona Brute",
+    "name": "Brute Dratona",
     "isBoss": false
   },
   "2921584": {
@@ -44812,6 +45024,10 @@
     "isBoss": false
   },
   "2921599": {
+    "name": "Tyrant Ulmar",
+    "isBoss": false
+  },
+  "2921600": {
     "name": "Tyrant Ulmar",
     "isBoss": false
   },
@@ -44996,11 +45212,87 @@
     "isBoss": false
   },
   "2921778": {
-    "name": "Épée du Jugement",
+    "name": "Lame du Jugement",
+    "isBoss": false
+  },
+  "2921779": {
+    "name": "Barrière de protection de la Flamme sacrée",
+    "isBoss": false
+  },
+  "2921780": {
+    "name": "Statue de protection de Muspel",
     "isBoss": false
   },
   "2921781": {
     "name": "Tyrant Ulmar",
+    "isBoss": false
+  },
+  "2921790": {
+    "name": "Ketu aux ailes d'Abîme",
+    "isBoss": false
+  },
+  "2921791": {
+    "name": "Ketu aux ailes d'Abîme",
+    "isBoss": false
+  },
+  "2921792": {
+    "name": "Ketu aux ailes d'Abîme",
+    "isBoss": false
+  },
+  "2921793": {
+    "name": "Ketu aux ailes d'Abîme",
+    "isBoss": false
+  },
+  "2921794": {
+    "name": "Ketu aux ailes d'Abîme",
+    "isBoss": false
+  },
+  "2921795": {
+    "name": "Entité malfaisante terrifiante",
+    "isBoss": false
+  },
+  "2921796": {
+    "name": "Entité malfaisante destructrice",
+    "isBoss": false
+  },
+  "2921797": {
+    "name": "Ketu aux ailes d'Abîme",
+    "isBoss": false
+  },
+  "2921798": {
+    "name": "Prédateur d'Abîme",
+    "isBoss": false
+  },
+  "2921799": {
+    "name": "Rahu de la disjonction",
+    "isBoss": false
+  },
+  "2921806": {
+    "name": "Rahu de la disjonction",
+    "isBoss": false
+  },
+  "2921810": {
+    "name": "Rahu de la disjonction",
+    "isBoss": false
+  },
+  "2921822": {
+    "name": "Ludra de perpétuité",
+    "isBoss": false
+  },
+  "2921823": {
+    "name": "Ludra de perpétuité",
+    "isBoss": false
+  },
+  "2921824": {
+    "name": "Ludra de perpétuité",
+    "isBoss": false
+  },
+  "2921825": {
+    "name": "Ludra de perpétuité",
+    "isBoss": false
+  },
+  "2921827": {
+    "name": "Rahu de la disjonction",
     "isBoss": false
   },
   "2930000": {
@@ -49036,7 +49328,7 @@
     "isBoss": false
   },
   "2939442": {
-    "name": "Marchand d'échange des Grelots",
+    "name": "Marchand d'échange des Grelots d'hiver",
     "isBoss": false
   },
   "2939443": {
@@ -53612,7 +53904,7 @@
     "isBoss": false
   },
   "2959293": {
-    "name": "Marchand d'échange des Grelots",
+    "name": "Marchand d'échange des Grelots d'hiver",
     "isBoss": false
   },
   "2959294": {
@@ -54403,6 +54695,58 @@
     "name": "Subjugation Token Trader",
     "isBoss": false
   },
+  "2959513": {
+    "name": "Vieil homme étrange",
+    "isBoss": false
+  },
+  "2959514": {
+    "name": "Lato",
+    "isBoss": false
+  },
+  "2959515": {
+    "name": "Odylla",
+    "isBoss": false
+  },
+  "2959516": {
+    "name": "Finah",
+    "isBoss": false
+  },
+  "2959517": {
+    "name": "Rurudolphe",
+    "isBoss": false
+  },
+  "2959518": {
+    "name": "Santaro",
+    "isBoss": false
+  },
+  "2959519": {
+    "name": "Messager des vœux des Fêtes d'hiver",
+    "isBoss": false
+  },
+  "2959520": {
+    "name": "Messager des vœux des Fêtes d'hiver",
+    "isBoss": false
+  },
+  "2959521": {
+    "name": "Marchand d'échange des Grelots d'hiver",
+    "isBoss": false
+  },
+  "2959522": {
+    "name": "Marchand d'échange des Grelots d'hiver",
+    "isBoss": false
+  },
+  "2959523": {
+    "name": "Stranger",
+    "isBoss": false
+  },
+  "2959524": {
+    "name": "Stranger",
+    "isBoss": false
+  },
+  "2959525": {
+    "name": "Sebran",
+    "isBoss": false
+  },
   "2960001": {
     "name": "Phazkhi",
     "isBoss": false
@@ -54924,7 +55268,7 @@
     "isBoss": false
   },
   "2968360": {
-    "name": "Shugo Ecologist",
+    "name": "Écologiste Shugo",
     "isBoss": false
   },
   "2969000": {
@@ -55388,11 +55732,11 @@
     "isBoss": false
   },
   "2970204": {
-    "name": "Reflection of Perion",
+    "name": "Perion",
     "isBoss": false
   },
   "2970205": {
-    "name": "Reflection of Luteros",
+    "name": "Luteros",
     "isBoss": false
   },
   "2970206": {
@@ -55400,7 +55744,7 @@
     "isBoss": false
   },
   "2970207": {
-    "name": "Reflection of Chloris",
+    "name": "Chloris",
     "isBoss": false
   },
   "2970208": {
@@ -56802,70 +57146,70 @@
     "dungeonId": 200003
   },
   "2980160": {
-    "name": "Rathman le Faucheur d'âmes",
+    "name": "Rathman le faucheur d'âmes",
     "isBoss": true,
     "category": "Cauchemar",
     "tier": "Niveau 1",
     "dungeonId": 200003
   },
   "2980161": {
-    "name": "Rathman le Faucheur d'âmes",
+    "name": "Rathman le faucheur d'âmes",
     "isBoss": true,
     "category": "Cauchemar",
     "tier": "Niveau 2",
     "dungeonId": 200003
   },
   "2980162": {
-    "name": "Rathman le Faucheur d'âmes",
+    "name": "Rathman le faucheur d'âmes",
     "isBoss": true,
     "category": "Cauchemar",
     "tier": "Niveau 3",
     "dungeonId": 200003
   },
   "2980163": {
-    "name": "Rathman le Faucheur d'âmes",
+    "name": "Rathman le faucheur d'âmes",
     "isBoss": true,
     "category": "Cauchemar",
     "tier": "Niveau 4",
     "dungeonId": 200003
   },
   "2980164": {
-    "name": "Rathman le Faucheur d'âmes",
+    "name": "Rathman le faucheur d'âmes",
     "isBoss": true,
     "category": "Cauchemar",
     "tier": "Niveau 5",
     "dungeonId": 200003
   },
   "2980165": {
-    "name": "Rathman le Faucheur d'âmes",
+    "name": "Rathman le faucheur d'âmes",
     "isBoss": true,
     "category": "Cauchemar",
     "tier": "Niveau 6",
     "dungeonId": 200003
   },
   "2980166": {
-    "name": "Rathman le Faucheur d'âmes",
+    "name": "Rathman le faucheur d'âmes",
     "isBoss": true,
     "category": "Cauchemar",
     "tier": "Niveau 7",
     "dungeonId": 200003
   },
   "2980167": {
-    "name": "Rathman le Faucheur d'âmes",
+    "name": "Rathman le faucheur d'âmes",
     "isBoss": true,
     "category": "Cauchemar",
     "tier": "Niveau 8",
     "dungeonId": 200003
   },
   "2980168": {
-    "name": "Rathman le Faucheur d'âmes",
+    "name": "Rathman le faucheur d'âmes",
     "isBoss": true,
     "category": "Cauchemar",
     "tier": "Niveau 9",
     "dungeonId": 200003
   },
   "2980169": {
-    "name": "Rathman le Faucheur d'âmes",
+    "name": "Rathman le faucheur d'âmes",
     "isBoss": true,
     "category": "Cauchemar",
     "tier": "Niveau 10",
@@ -59525,28 +59869,80 @@
     "name": "Subjugation Token Trader",
     "isBoss": false
   },
+  "2989685": {
+    "name": "Vieil homme étrange",
+    "isBoss": false
+  },
+  "2989686": {
+    "name": "Darkan",
+    "isBoss": false
+  },
+  "2989687": {
+    "name": "Arsena",
+    "isBoss": false
+  },
+  "2989688": {
+    "name": "Miles",
+    "isBoss": false
+  },
+  "2989689": {
+    "name": "Rurudolphe",
+    "isBoss": false
+  },
+  "2989690": {
+    "name": "Santaro",
+    "isBoss": false
+  },
+  "2989691": {
+    "name": "Messager des vœux des Fêtes d'hiver",
+    "isBoss": false
+  },
+  "2989692": {
+    "name": "Messager des vœux des Fêtes d'hiver",
+    "isBoss": false
+  },
+  "2989693": {
+    "name": "Marchand d'échange des Grelots d'hiver",
+    "isBoss": false
+  },
+  "2989694": {
+    "name": "Marchand d'échange des Grelots d'hiver",
+    "isBoss": false
+  },
+  "2989695": {
+    "name": "Stranger",
+    "isBoss": false
+  },
+  "2989696": {
+    "name": "Stranger",
+    "isBoss": false
+  },
+  "2989697": {
+    "name": "Beltar",
+    "isBoss": false
+  },
   "2990000": {
-    "name": "Caelid",
+    "name": "Villageois de Zumion",
     "isBoss": false
   },
   "2990001": {
-    "name": "Luteros",
+    "name": "Enfant réfugié",
     "isBoss": false
   },
   "2990002": {
-    "name": "Nania",
+    "name": "Enfant réfugié",
     "isBoss": false
   },
   "2990003": {
-    "name": "Phernos",
+    "name": "Enfant réfugié",
     "isBoss": false
   },
   "2990004": {
-    "name": "Chloris",
+    "name": "Enfant réfugié",
     "isBoss": false
   },
   "2990005": {
-    "name": "Nemon",
+    "name": "Enfant réfugié",
     "isBoss": false
   },
   "2990006": {
@@ -61478,7 +61874,7 @@
     "isBoss": false
   },
   "2990614": {
-    "name": "Ollie",
+    "name": "Oliver",
     "isBoss": false
   },
   "2990615": {
