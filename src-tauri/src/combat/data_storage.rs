@@ -1094,6 +1094,9 @@ fn note_left_sight(inner: &mut Inner, code: i32, spot: Position) {
 /// See `DataStorage::set_on_hit`.
 type HitHook = Arc<dyn Fn(&ParsedDamagePacket) + Send + Sync>;
 
+/// Casts `recent_casts` keeps: a minute or two of a busy fight's.
+const RECENT_CASTS: usize = 4096;
+
 pub struct DataStorage {
     inner: RwLock<Inner>,
     damage_generation: AtomicI64,
@@ -1126,6 +1129,10 @@ pub struct DataStorage {
     /// The 1v1 arena's match, round by round (`combat::arena`). Its own
     /// lock, as `abnormals`.
     arena: Mutex<ArenaTracker>,
+    /// The latest skills going off, every field (`capture::skill_cast`),
+    /// with when (ms): kept for a use not found yet, nothing reads them.
+    /// Its own lock, as `abnormals`: a crowd sends thousands a second.
+    recent_casts: Mutex<VecDeque<(i64, crate::capture::skill_cast::SkillCast)>>,
     /// Stagger gauges and their windows (see `combat::stagger`). Its own
     /// lock, as `abnormals`: fed by its own records, read when a fight is
     /// saved.
@@ -1804,6 +1811,7 @@ impl DataStorage {
             abnormals: Mutex::new(AbnormalLog { timeline: abnormal::Timeline::default(), pruned_ms: NEVER_MS }),
             nearby: Mutex::new(NearbyPlayers::default()),
             arena: Mutex::new(ArenaTracker::default()),
+            recent_casts: Mutex::new(VecDeque::with_capacity(RECENT_CASTS)),
             stagger: Mutex::new(StaggerLog::default()),
             track: Mutex::new(Default::default()),
             skill_timers: Mutex::new(SkillTimers::default()),
@@ -6410,6 +6418,21 @@ impl DataStorage {
             && !inner.known_player_ids.contains(&id)
             && !inner.summon_storage.contains_key(&id)
             && (inner.mob_storage.contains_key(&id) || inner.mob_hp_data.contains_key(&id))
+    }
+
+    /// A whole `02 38` as `capture::skill_cast` reads it, at `at_ms`: the
+    /// latest RECENT_CASTS are kept (`recent_casts`).
+    pub fn keep_cast(&self, at_ms: i64, cast: crate::capture::skill_cast::SkillCast) {
+        let mut casts = self.recent_casts.lock();
+        if casts.len() == RECENT_CASTS {
+            casts.pop_front();
+        }
+        casts.push_back((at_ms, cast));
+    }
+
+    /// The kept casts, oldest first, with when (ms).
+    pub fn recent_casts(&self) -> Vec<(i64, crate::capture::skill_cast::SkillCast)> {
+        self.recent_casts.lock().iter().cloned().collect()
     }
 
     /// A skill `caster` used (`02 38`): a class's skill names its class,
