@@ -559,6 +559,11 @@ struct Engine {
     /// (`remember_faction`).
     factions: Mutex<HashMap<String, u8>>,
     factions_path: PathBuf,
+    /// Each character's server as its self record last said (`<data-dir>/
+    /// servers.json`): in an Abyss pairing of one race the PvP view tells the
+    /// sides by it, and a meter started there gets no self record.
+    servers: Mutex<HashMap<String, u16>>,
+    servers_path: PathBuf,
     /// Pet records read (`PET_DECODERS`), waiting to be passed on: when read
     /// (unix ms), the decoder's name, what it read.
     pets: Arc<Mutex<Vec<(i64, String, serde_json::Value)>>>,
@@ -1229,6 +1234,28 @@ impl Engine {
         }
     }
 
+    /// As `remember_faction`, for your server.
+    fn remember_server(&self) {
+        let Some(name) = self.storage.local_profile().name.map(|n| n.trim().to_string()).filter(|n| !n.is_empty()) else {
+            return;
+        };
+        let mut servers = self.servers.lock();
+        match self.storage.self_record_server() {
+            0 => {
+                if let Some(&server) = servers.get(&name).filter(|_| self.storage.pvp_self_server().is_none()) {
+                    self.storage.guess_self_server(server);
+                }
+            }
+            server if servers.get(&name) != Some(&server) => {
+                servers.insert(name, server);
+                if let Ok(text) = serde_json::to_string(&*servers) {
+                    let _ = std::fs::write(&self.servers_path, text);
+                }
+            }
+            _ => {}
+        }
+    }
+
     fn apply_screen_name(&self) {
         let Some(name) = self.screen_name.lock().clone() else { return };
         if self.storage.local_identity_from_self_record() {
@@ -1622,6 +1649,13 @@ async fn run(args: Args, token: String) -> std::process::ExitCode {
                 .unwrap_or_default(),
         ),
         factions_path: args.data_dir.join("factions.json"),
+        servers: Mutex::new(
+            std::fs::read_to_string(args.data_dir.join("servers.json"))
+                .ok()
+                .and_then(|text| serde_json::from_str(&text).ok())
+                .unwrap_or_default(),
+        ),
+        servers_path: args.data_dir.join("servers.json"),
         pets: Arc::new(Mutex::new(Vec::new())),
         loot: Arc::new(Mutex::new(Vec::new())),
         gathered: Arc::new(Mutex::new(Vec::new())),
@@ -1901,6 +1935,7 @@ async fn run(args: Args, token: String) -> std::process::ExitCode {
                 interval.tick().await;
                 engine.apply_screen_name();
                 engine.remember_faction();
+                engine.remember_server();
                 engine.update_mech_live();
                 let me = engine.self_json();
                 if **engine.me.borrow() != *me {

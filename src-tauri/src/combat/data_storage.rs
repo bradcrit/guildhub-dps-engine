@@ -2020,6 +2020,28 @@ impl DataStorage {
         self.nearby.lock().guess_self_faction(faction);
     }
 
+    /// Your server as the PvP view has it — stated, or guessed.
+    pub fn pvp_self_server(&self) -> Option<u16> {
+        self.nearby.lock().self_server()
+    }
+
+    /// Your server until your self record says it: the one this character
+    /// had last time (`NearbyPlayers::guess_self_server`).
+    pub fn guess_self_server(&self, server: u16) {
+        self.nearby.lock().guess_self_server(server);
+    }
+
+    /// A kill or loot record names you: `server` is yours, and `victim`, if a
+    /// player, of the other side (`NearbyPlayers::killed_by_me`). Only for
+    /// the PvP view: `self_server` stays what your self record says.
+    pub fn note_own_kill(&self, victim: i32, server: u16, at_ms: i64) {
+        let mut nearby = self.nearby.lock();
+        if crate::capture::servers::exists(server) {
+            nearby.set_self_server(server);
+        }
+        nearby.killed_by_me(victim, at_ms);
+    }
+
     /// Your last kills and assists of enemy players (`NearbyPlayers::kills`).
     pub fn pvp_kills(&self) -> Vec<KillRecord> {
         self.nearby.lock().kills(now_ms())

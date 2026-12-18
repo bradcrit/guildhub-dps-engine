@@ -210,6 +210,9 @@ pub struct NearbyPlayers {
     /// Your side in an Abyss pairing of one race, from a party member in
     /// sight; until known, a player of your server's (`mine`).
     self_side: Option<u8>,
+    /// The side a player's server told (`side_by_servers`), kept until the
+    /// next zone load: it holds when that player is out of sight.
+    learned_side: Option<u8>,
     /// Your server, from your self record.
     self_server: Option<u16>,
     /// Your entity, from the hits (`DataStorage::note_nearby_damage`).
@@ -249,6 +252,7 @@ impl NearbyPlayers {
     pub fn set_self_faction(&mut self, faction: u8) {
         self.self_faction = Some(faction);
         self.self_side = None;
+        self.learned_side = None;
     }
 
     pub fn self_faction(&self) -> Option<u8> {
@@ -258,6 +262,40 @@ impl NearbyPlayers {
     /// Your server, from your self record.
     pub fn set_self_server(&mut self, server: u16) {
         self.self_server = Some(server);
+        self.learn_side();
+    }
+
+    /// Your server until your self record says it: the one this character had
+    /// last time. A meter started in the Abyss (08:29 on 2026-12-18) had none
+    /// until you left, so in a pairing of one race it knew no side: no enemies
+    /// in sight, and neither of your two kills.
+    pub fn guess_self_server(&mut self, server: u16) {
+        if self.self_server.is_none() {
+            self.set_self_server(server);
+        }
+    }
+
+    /// The game's record names you as the killer of player `id`: in a pairing
+    /// of one race their side is the other one, whatever their server (one in
+    /// no legion states none). When that is how your side got known, the kill
+    /// counts now — at the death it could not.
+    pub fn killed_by_me(&mut self, id: i32, at: i64) {
+        if self.mine().is_some() {
+            return;
+        }
+        let Some(p) = self.players.get(&id).filter(|p| p.paired && matches!(p.faction, 1 | 2)) else { return };
+        self.learned_side = Some(3 - p.faction);
+        self.player_died(id, at);
+    }
+
+    fn learn_side(&mut self) {
+        if let Some(side) = self.side_by_servers() {
+            self.learned_side = Some(side);
+        }
+    }
+
+    pub fn self_server(&self) -> Option<u16> {
+        self.self_server
     }
 
     /// Your faction or side, as the players in sight are compared with it:
@@ -274,13 +312,17 @@ impl NearbyPlayers {
         if let Some(side) = self.self_side {
             return Some(side);
         }
-        let mut paired = self.players.values().filter(|p| p.paired).peekable();
-        if paired.peek().is_none() {
+        if !self.players.values().any(|p| p.paired) {
             return self.self_faction;
         }
+        self.side_by_servers().or(self.learned_side)
+    }
+
+    /// Your side in a pairing of one race, by the servers of the players in sight.
+    fn side_by_servers(&self) -> Option<u8> {
         let server = self.self_server?;
         let (mut same, mut other) = (None, None);
-        for p in paired {
+        for p in self.players.values().filter(|p| p.paired) {
             match p.server {
                 Some(s) if s == server => same = same.or(Some(p.faction)),
                 Some(_) => other = other.or(Some(3 - p.faction)),
@@ -382,6 +424,7 @@ impl NearbyPlayers {
     pub fn set_server(&mut self, id: i32, server: Option<u16>) {
         if let (Some(p), Some(server)) = (self.players.get_mut(&id), server) {
             p.server = Some(server);
+            self.learn_side();
         }
     }
 
@@ -450,6 +493,12 @@ impl NearbyPlayers {
         self.settle(now_ms);
         let Some(target_faction) = self.players.get(&id).map(|p| p.faction) else { return };
         let mine = Some(actor) == self.me;
+        // Your side not known yet: your hits wait for the record that tells
+        // whose kill it was (`killed_by_me`).
+        if mine && self.mine().is_none() {
+            push_hit(&mut self.foes.entry(id).or_default().hits, Hit { at_ms: now_ms, actor, skill, damage });
+            return;
+        }
         let actor_faction = if mine { self.mine() } else { self.players.get(&actor).map(|p| p.faction) };
         let from_player = mine || actor_is_player || actor_faction.is_some();
         if from_player && !Self::across_factions(actor_faction, Some(target_faction)) {

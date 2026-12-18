@@ -902,7 +902,9 @@ impl StreamProcessor {
             // not `a9` (its `a9` is two bytes now): the same `<points u64>
             // <limit u64>`, at a login and with every gain (132456 of
             // 2500000, then 133369 for the 913 the game said, 2026-11-02).
-            Some([0xAB, 0xFF]) if body.len() == 16 => {
+            // As `ac` since Season 2 (2026-12-16; its `ab` is ten bytes):
+            // 1602671 of 6000000, then 1602703 as the currency rose by 32.
+            Some([0xAB | 0xAC, 0xFF]) if body.len() == 16 => {
                 let points = u64::from_le_bytes(body[..8].try_into().unwrap());
                 let limit = u64::from_le_bytes(body[8..].try_into().unwrap());
                 if (1..=1_000_000_000).contains(&limit) && points <= limit {
@@ -1385,8 +1387,14 @@ impl StreamProcessor {
                 self.note_death(data, r);
                 continue;
             }
-            // Another player's death, for your kills and assists.
             let at = self.override_timestamp.unwrap_or_else(crate::clock::now_ms);
+            // Yours (a kill, loot): it states your server, and a player you
+            // killed is of the other side — a meter started in the Abyss may
+            // have neither from elsewhere.
+            if me == Some(owner_id as i64) {
+                self.data_storage.note_own_kill(summon_id, r.server_id, at);
+            }
+            // Another player's death, for your kills and assists.
             self.data_storage.note_player_killed(summon_id, owner_id, r.server_id, at);
             if self.data_storage.is_confirmed_summon(summon_id) {
                 self.data_storage.append_summon(owner_id, summon_id);
@@ -6369,6 +6377,18 @@ mod tests {
         let (_, events) = storage.kda_since(0).unwrap();
         let told: Vec<_> = events.iter().map(|e| (e.amount, e.abyss, e.week)).collect();
         assert_eq!(told, vec![(None, Some(true), None), (None, None, Some(132_456)), (Some(913), None, Some(133_369))]);
+    }
+
+    /// Season 2's number for them, `ac` (2026-12-18, Bradcrit: a kill's 210,
+    /// then a mob's 32, as the currency rose).
+    #[test]
+    fn abyss_points_from_the_ac_record() {
+        let (storage, mut p) = processor();
+        p.parse_perfect_packet(&hex("13acff9d73180000000000808d5b0000000000"));
+        p.parse_perfect_packet(&hex("13acff6f74180000000000808d5b0000000000"));
+        p.parse_perfect_packet(&hex("13acff8f74180000000000808d5b0000000000"));
+        let (_, events) = storage.kda_since(0).unwrap();
+        assert_eq!(events.iter().map(|e| e.amount).collect::<Vec<_>>(), vec![None, Some(210), Some(32)]);
     }
 
     /// Kinah gained today at a login, then a pickup; the week's Abyss Points

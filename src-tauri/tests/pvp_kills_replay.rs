@@ -44,3 +44,45 @@ fn both_kills_in_the_abyss_with_the_last_hit_yours() {
     assert_eq!(rows, [("Yasiumaru", true), ("Morgulia", true)], "{kills:#?}");
     assert!(kills.iter().all(|k| k.damage > 0 && k.total >= k.damage));
 }
+
+/// `packets_20261218_082951.txt` (A2_KILL_S2_CAPTURE), 2026-12-18: the meter
+/// starts with Bradcrit (2313) in the Abyss, in a pairing of one race (2312
+/// against 2313). He kills Lenidia (08:33:24, in no legion, so no server) and
+/// Dappster (08:35:20), and mobs; Abyss Points and ranking points rise with
+/// them. With the server he had last time, and without (a first start).
+#[test]
+fn kills_and_points_of_a_meter_started_in_a_pairing_of_one_race() {
+    let Ok(path) = std::env::var("A2_KILL_S2_CAPTURE") else {
+        eprintln!("A2_KILL_S2_CAPTURE unset; skipping");
+        return;
+    };
+    for server in [Some(2313), None] {
+        let storage = Arc::new(DataStorage::new());
+        let mut processor =
+            StreamProcessor::new(storage.clone(), Arc::new(SkillLookup::new()), Arc::new(NpcLookup::new()));
+        storage.guess_self_faction(2);
+        if let Some(server) = server {
+            storage.guess_self_server(server);
+        }
+        let mut acc = PacketAccumulator::new();
+        for p in read_capture(std::path::Path::new(&path)).unwrap() {
+            a2tools_dps_meter_lib::clock::set_override(Some(p.captured_at_ms));
+            processor.set_override_timestamp(Some(p.captured_at_ms));
+            acc.append(&p.bytes);
+            let used = processor.consume_stream(acc.snapshot());
+            if used > 0 {
+                acc.discard_bytes(used);
+            }
+        }
+        let kills = storage.pvp_kills();
+        let points: Vec<_> = storage.kda_since(0).unwrap().1.iter().filter_map(|e| e.amount).collect();
+        let ranks: Vec<_> = storage.ranking_points().1.iter().map(|c| c.change).collect();
+        a2tools_dps_meter_lib::clock::set_override(None);
+
+        let rows: Vec<_> = kills.iter().map(|k| (k.name.as_str(), k.killing_blow)).collect();
+        assert_eq!(rows, [("Lenidia", true), ("Dappster", true)], "server {server:?}: {kills:#?}");
+        assert!(kills.iter().all(|k| k.damage > 0 && k.total >= k.damage));
+        assert_eq!(points, [210, 32, 206]);
+        assert_eq!(ranks, [200, 30, 196]);
+    }
+}
