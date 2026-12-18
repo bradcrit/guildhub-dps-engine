@@ -4,17 +4,21 @@
 //! changed): Nightmare, Shugo Festival keys, Abyss time, Odyle energy … one
 //! list of `<kind u8> <id u32 LE> <values>`. The kind says which values follow,
 //! a zero being left out: `01` a time in ms (u64 LE), `02` a second time (u64
-//! LE: Lower Reshanta's 0:53:19 beside its basic time used up, 2026-11-16),
+//! LE: Lower Reshanta's charged time, spent once the basic one is used up),
 //! `03` both times, `04` the first number, `08` the second, `0c` both
 //! (varints), `00` none. What the ids are, as far as
 //! read from the game's own windows (2026-10-18):
 //!
-//! | id         | values                                       |
-//! |------------|----------------------------------------------|
-//! | 1          | Shugo Festival keys (left, extras)           |
-//! | 3          | Lower Reshanta basic usage time left (ms)    |
-//! | 4          | Nightmare (left, extras)                     |
-//! | 60000001   | Odyle energy (basic, charged)                |
+//! | id         | values                                        |
+//! |------------|-----------------------------------------------|
+//! | 1          | Shugo Festival keys (left, extras)            |
+//! | 3          | Lower Reshanta time left (ms: basic, charged) |
+//! | 4          | Nightmare (left, extras)                      |
+//! | 60000001   | Odyle energy (basic, charged)                 |
+//!
+//! Season 2 moved Lower Reshanta's time: 1:00:00 basic and 6:53:19 charged on
+//! 2026-12-16 (0:53:19 charged before it), then no basic and 6:37:24 charged on
+//! 2026-12-18 — what's left is both together.
 //!
 //! The list at 00:55 on 2026-10-18 had 73 entries and ended exactly where the
 //! packet did, which is what says the layout is right; the ones above changed
@@ -69,6 +73,8 @@ pub struct EntryCount {
     pub first: u32,
     pub second: u32,
     pub ms: Option<u64>,
+    /// The second time (Lower Reshanta: charged), if it has one.
+    pub extra_ms: Option<u64>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -181,15 +187,14 @@ fn entry_at(body: &[u8], at: usize) -> Option<(EntryCount, usize)> {
     }
     let id = u32::from_le_bytes(body.get(at + 1..at + 5)?.try_into().ok()?);
     let mut o = at + 5;
-    let mut entry = EntryCount { id, first: 0, second: 0, ms: None };
+    let mut entry = EntryCount { id, first: 0, second: 0, ms: None, extra_ms: None };
     if kind & 0x01 != 0 {
         entry.ms = Some(u64::from_le_bytes(body.get(o..o + 8)?.try_into().ok()?));
         o += 8;
     }
     if kind & 0x02 != 0 {
-        // The second time isn't read — but it says the entry is a time, the
-        // first (`ms`) left out being 0.
-        body.get(o..o + 8)?;
+        // It says the entry is a time: the first (`ms`) left out is 0.
+        entry.extra_ms = Some(u64::from_le_bytes(body.get(o..o + 8)?.try_into().ok()?));
         o += 8;
         entry.ms.get_or_insert(0);
     }
@@ -270,21 +275,33 @@ mod tests {
     fn a_login_list_is_read_whole() {
         let p = packet("0B 61", "04 04 01 00 00 00 13 01 03 00 00 00 F0 23 2C 01 00 00 00 00 08 04 00 00 00 09 0C 01 87 93 03 0F 91 0B");
         let Some(ListUpdate::Counts { entries, whole: true }) = parse(&p) else { panic!("{:?}", parse(&p)) };
-        assert_eq!(entries[0], EntryCount { id: 1, first: 19, second: 0, ms: None });
-        assert_eq!(entries[1], EntryCount { id: 3, first: 0, second: 0, ms: Some(19_670_000) });
-        assert_eq!(entries[2], EntryCount { id: 4, first: 0, second: 9, ms: None });
-        assert_eq!(entries[3], EntryCount { id: 60_000_001, first: 15, second: 1425, ms: None });
+        assert_eq!(entries[0], EntryCount { id: 1, first: 19, second: 0, ms: None, extra_ms: None });
+        assert_eq!(entries[1], EntryCount { id: 3, first: 0, second: 0, ms: Some(19_670_000), extra_ms: None });
+        assert_eq!(entries[2], EntryCount { id: 4, first: 0, second: 9, ms: None, extra_ms: None });
+        assert_eq!(entries[3], EntryCount { id: 60_000_001, first: 15, second: 1425, ms: None, extra_ms: None });
     }
 
     /// Bradcrit's login list of 2026-11-16 21:30:30, cut to three entries:
     /// Lower Reshanta as `02` (its basic time used up, 0:53:19 in the second
     /// time), which once left the whole list unread.
     #[test]
-    fn a_second_time_alone_reads_as_no_time_left() {
+    fn a_second_time_alone_reads_as_no_basic_time_left() {
         let p = packet("0B 61", "03 04 01 00 00 00 10 02 03 00 00 00 18 D0 30 00 00 00 00 00 0C 04 00 00 00 06 01");
         let Some(ListUpdate::Counts { entries, whole: true }) = parse(&p) else { panic!("{:?}", parse(&p)) };
-        assert_eq!(entries[1], EntryCount { id: 3, first: 0, second: 0, ms: Some(0) });
-        assert_eq!(entries[2], EntryCount { id: 4, first: 6, second: 1, ms: None });
+        assert_eq!(entries[1], EntryCount { id: 3, first: 0, second: 0, ms: Some(0), extra_ms: Some(3_199_000) });
+        assert_eq!(entries[2], EntryCount { id: 4, first: 6, second: 1, ms: None, extra_ms: None });
+    }
+
+    /// Lower Reshanta after Season 2: both times (2026-12-16 11:13:10), and
+    /// the change in the Abyss with the basic one used up (2026-12-18 08:24:20).
+    #[test]
+    fn both_of_reshantas_times_are_read() {
+        let p = packet("0B 61", "01 03 03 00 00 00 80 EE 36 00 00 00 00 00 18 67 7A 01 00 00 00 00");
+        let Some(ListUpdate::Counts { entries, whole: true }) = parse(&p) else { panic!("{:?}", parse(&p)) };
+        assert_eq!(entries, vec![EntryCount { id: 3, first: 0, second: 0, ms: Some(3_600_000), extra_ms: Some(24_799_000) }]);
+        let p = packet("0C 61", "00 02 03 00 00 00 A0 D4 6B 01 00 00 00 00 03");
+        let Some(ListUpdate::Counts { entries, whole: false }) = parse(&p) else { panic!("{:?}", parse(&p)) };
+        assert_eq!(entries, vec![EntryCount { id: 3, first: 0, second: 0, ms: Some(0), extra_ms: Some(23_844_000) }]);
     }
 
     #[test]
@@ -296,7 +313,7 @@ mod tests {
     #[test]
     fn a_change_with_00_in_front_carries_its_entry() {
         let Some(ListUpdate::Counts { entries, whole: false }) = parse(&packet("0C 61", "00 08 04 00 00 00 08 03")) else { panic!() };
-        assert_eq!(entries, vec![EntryCount { id: 4, first: 0, second: 8, ms: None }]);
+        assert_eq!(entries, vec![EntryCount { id: 4, first: 0, second: 8, ms: None, extra_ms: None }]);
     }
 
     /// Abyss points 82,325 → 72,325 for a Stigma shard, 2026-10-18 00:56:30.

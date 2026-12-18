@@ -1154,7 +1154,7 @@ impl Engine {
         // Only the name the game's own self record stated: one the parent sent
         // (`screen_name`) or a loot vote picked is no news to the parent.
         let name = profile.name.filter(|_| self.storage.local_identity_from_self_record());
-        // Entry counts by the game's id as [first, second, ms] (see
+        // Entry counts by the game's id as [first, second, ms, second ms] (see
         // `capture::game_lists`), currencies by name (`itemsWhole`: since a
         // login, so one missing is at 0), Duty missions done today, morph
         // counts by recipe (`morphs.whole`: the Morph window's lists, so one
@@ -1167,7 +1167,7 @@ impl Engine {
             let counts: serde_json::Map<String, serde_json::Value> = lists
                 .counts
                 .values()
-                .map(|e| (e.id.to_string(), serde_json::json!([e.first, e.second, e.ms])))
+                .map(|e| (e.id.to_string(), serde_json::json!([e.first, e.second, e.ms, e.extra_ms])))
                 .collect();
             let items: serde_json::Map<String, serde_json::Value> = CURRENCIES
                 .iter()

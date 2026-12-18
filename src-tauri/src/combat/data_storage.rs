@@ -7659,7 +7659,7 @@ mod tests {
     #[test]
     fn a_login_drops_the_last_characters_lists() {
         let s = DataStorage::new();
-        s.note_game_list(ListUpdate::Counts { entries: vec![EntryCount { id: 4, first: 2, second: 0, ms: None }], whole: true });
+        s.note_game_list(ListUpdate::Counts { entries: vec![EntryCount { id: 4, first: 2, second: 0, ms: None, extra_ms: None }], whole: true });
         s.set_local_identity_from_game(1030, Some("Cplusplus".into()));
         assert_eq!(s.game_lists().owner.as_deref(), Some("Cplusplus"));
         s.note_login_record(2040);
@@ -7669,7 +7669,7 @@ mod tests {
         assert_eq!(lists.owner.as_deref(), Some("Bradcrit"));
         assert!(lists.counts.is_empty());
         // What changes next is Bradcrit's.
-        s.note_game_list(ListUpdate::Counts { entries: vec![EntryCount { id: 4, first: 6, second: 1, ms: None }], whole: false });
+        s.note_game_list(ListUpdate::Counts { entries: vec![EntryCount { id: 4, first: 6, second: 1, ms: None, extra_ms: None }], whole: false });
         assert_eq!(s.game_lists().counts.get(&4).map(|e| e.first), Some(6));
         assert_eq!(s.game_lists().owner.as_deref(), Some("Bradcrit"));
     }
