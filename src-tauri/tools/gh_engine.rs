@@ -246,6 +246,12 @@
 //! `commendation` (`{"open"}`) at once as the Commendations window after a
 //! dungeon opens (true) or closes (false: your vote, or the round's result —
 //! also long after you voted; `capture::commendation`).
+//!
+//! Revives: in a fight that limits them, each party member's `map` entry of
+//! the `dps` view has `revivesUsed`, how often they were revived since the
+//! pull — there once the first of the party was, gone with the wipe or the
+//! kill (`capture::revives`). `deaths` (left out at 0) is upstream's: their
+//! deaths in the fight shown, whatever the fight.
 
 use std::collections::{HashMap, HashSet};
 use std::io::BufRead;
@@ -266,6 +272,7 @@ use a2tools_dps_meter_lib::capture::game_lists::CURRENCIES;
 use a2tools_dps_meter_lib::capture::commendation::{self, Commendation};
 use a2tools_dps_meter_lib::capture::gather_round::{self, Gathered};
 use a2tools_dps_meter_lib::capture::mech_capture::{self, Recorder};
+use a2tools_dps_meter_lib::capture::revives::{self, Revives};
 use a2tools_dps_meter_lib::capture::own_loot::{Loot, LootReader};
 use a2tools_dps_meter_lib::capture::combat_port_detector::CombatPortDetector;
 use a2tools_dps_meter_lib::capture::pcap_capturer::PcapCapturer;
@@ -571,6 +578,8 @@ struct Engine {
     loot: Arc<Mutex<Vec<(i64, Loot)>>>,
     /// Gathering rounds read (`capture::gather_round`), waiting to be passed on: when read (unix ms), what.
     gathered: Arc<Mutex<Vec<(i64, Gathered)>>>,
+    /// The party's revives in the fight under way (`capture::revives`).
+    revives: Arc<Mutex<Revives>>,
     /// GuildHub's mechanic research captures (`POST /v1/capture`).
     mech: Arc<MechState>,
     /// `<data-dir>/mech-captures`.
@@ -1659,6 +1668,7 @@ async fn run(args: Args, token: String) -> std::process::ExitCode {
         pets: Arc::new(Mutex::new(Vec::new())),
         loot: Arc::new(Mutex::new(Vec::new())),
         gathered: Arc::new(Mutex::new(Vec::new())),
+        revives: Arc::new(Mutex::new(Revives::default())),
         mech: Arc::new(MechState::default()),
         mech_dir: args.data_dir.join("mech-captures"),
     });
@@ -1678,11 +1688,16 @@ async fn run(args: Args, token: String) -> std::process::ExitCode {
         let loot_reader = Mutex::new(LootReader::new());
         let events = engine.events.clone();
         let mech = engine.mech.clone();
+        let revives = engine.revives.clone();
+        let storage = engine.storage.clone();
         frame_tap::set(Some(Arc::new(move |packet: &[u8]| {
             // Not on the SELF_RATE tick: the overlay hides for the window's cursor within a second.
             if let Some(window) = commendation::read(packet) {
                 let open = window == Commendation::Opened;
                 let _ = events.send(("commendation", serde_json::json!({ "open": open }).to_string()));
+            }
+            if let Some(told) = revives::read(packet) {
+                revives.lock().note(told, storage.current_map_id());
             }
             if let Some(round) = gather_round::read(packet) {
                 let mut gathered = gathered.lock();
@@ -1793,6 +1808,7 @@ async fn run(args: Args, token: String) -> std::process::ExitCode {
                     // name and server: a self or loot record's word, else the
                     // party roster's.
                     let roster = calc.storage.get_party_members();
+                    let map_id = calc.storage.current_map_id();
                     if let Some(map) = view.get_mut("map").and_then(|m| m.as_object_mut()) {
                         for actor in map.values_mut() {
                             let Some(fields) = actor.as_object_mut() else { continue };
@@ -1801,6 +1817,9 @@ async fn run(args: Args, token: String) -> std::process::ExitCode {
                                 .then(|| calc.storage.stated_server(&name).filter(|&s| s != 0).or_else(|| roster.get(&name).map(|m| m.server_id).filter(|&s| s != 0)))
                                 .flatten();
                             fields.insert("server".into(), server.into());
+                            if let Some(used) = roster.get(&name).and_then(|m| calc.revives.lock().used(m.dbid, map_id)) {
+                                fields.insert("revivesUsed".into(), used.into());
+                            }
                         }
                     }
                     if let Some(fields) = view.as_object_mut() {

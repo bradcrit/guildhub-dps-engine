@@ -23,6 +23,7 @@ pub mod reward_cards;
 pub mod field_bosses;
 pub mod captured_payload;
 pub mod commendation;
+pub mod revives;
 pub mod evidence_slice;
 pub mod frame_tap;
 pub mod framing;
