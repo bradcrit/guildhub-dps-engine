@@ -318,7 +318,13 @@ pub fn is_packet_log_enabled() -> bool {
 }
 
 pub fn log_packet(cap: &CapturedPayload) {
-    write_packet_line(cap, "");
+    log_packet_keyed(cap, crate::capture::captured_payload::stream_key(cap.src_port, cap.dst_port));
+}
+
+/// As `log_packet`, under the stream key given (the dispatcher's every-flow
+/// diagnostic writes its own, `Raw:...`, beside the parsed ones).
+pub fn log_packet_keyed(cap: &CapturedPayload, key: String) {
+    write_packet_line(cap, key, "");
 }
 
 /// A packet the game client sent to the server. Nothing parses these; they
@@ -326,10 +332,12 @@ pub fn log_packet(cap: &CapturedPayload) {
 /// position (the server never echoes your movement back). Written as a
 /// comment line, so every replay and test reading captures skips them.
 pub fn log_sent_packet(cap: &CapturedPayload) {
-    write_packet_line(cap, "#SENT|");
+    // It goes from the client port, so its ports swap: both directions of one
+    // connection share a stream key.
+    write_packet_line(cap, crate::capture::captured_payload::stream_key(cap.dst_port, cap.src_port), "#SENT|");
 }
 
-fn write_packet_line(cap: &CapturedPayload, prefix: &str) {
+fn write_packet_line(cap: &CapturedPayload, key: String, prefix: &str) {
     if !PACKET_LOG_ENABLED.load(Ordering::Relaxed) { return; }
     let mut guard = PACKET_LOGGER.lock();
     if let Some(ref mut logger) = *guard {
@@ -339,11 +347,6 @@ fn write_packet_line(cap: &CapturedPayload, prefix: &str) {
         use chrono::TimeZone;
         let captured = cap.capture_time_ms().and_then(|ms| chrono::Local.timestamp_millis_opt(ms).single());
         let ts = captured.unwrap_or_else(chrono::Local::now).format("%+");
-        // A sent packet goes from the client port, so its ports swap: both
-        // directions of one connection share a stream key.
-        let (server_port, client_port) =
-            if prefix.is_empty() { (cap.src_port, cap.dst_port) } else { (cap.dst_port, cap.src_port) };
-        let key = crate::capture::captured_payload::stream_key(server_port, client_port);
         let hex: String = cap.data.iter().map(|b| format!("{:02X}", b)).collect();
         let line = format!("{}{}|{}|{}\n", prefix, ts, key, hex);
         // Timed for the watchdog: a write that never returns is a stall.
