@@ -4,7 +4,7 @@
 //!
 //! ```text
 //! 0A 61 <n varint> n × (<dbid u64> <revives u8>) <reason u8>
-//! 01 C7BB020000000909 02 00     this member is up for the second time
+//! 01 0100000000000909 02 00     this member is up for the second time
 //! 00 01                         a wipe or the kill: the count starts over
 //! ```
 //!
