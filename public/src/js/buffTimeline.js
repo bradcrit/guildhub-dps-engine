@@ -93,6 +93,75 @@ const formatBuffUptime = (upMs, durationMs) => {
   return `${Math.round(pct)}%`;
 };
 
+// A stacking buff over the time it was on in the fight (cut to the fight):
+// its stacks on average, weighted by time, and the most it held. Null when
+// it never held more than one.
+const buffStackSummary = (segments, durationMs) => {
+  const duration = Number(durationMs) || 0;
+  let on = 0;
+  let weighted = 0;
+  let most = 0;
+  for (const s of Array.isArray(segments) ? segments : []) {
+    const from = Math.max(0, s.start);
+    const to = Math.min(duration, s.end);
+    if (to <= from) continue;
+    on += to - from;
+    weighted += (to - from) * s.stacks;
+    most = Math.max(most, s.stacks);
+  }
+  if (most < 2 || on <= 0) return null;
+  return { avg: weighted / on, most };
+};
+
+// The stacks on at a moment of the fight; 0 while off. A stack change at
+// that moment counts the new count.
+const buffStacksAt = (segments, ms) => {
+  let n = 0;
+  for (const s of segments) if (s.start <= ms && ms < s.end) n = Math.max(n, s.stacks);
+  return n;
+};
+
+// The stacks at a player's hits made while the buff was on (DoT ticks left
+// out: they are not the player acting), apart from how many of their hits
+// it was on for: an average with the off hits counted as 0 read as fewer
+// stacks than the buff had. Per skill name too, the most-used first.
+// `nameOf(skill)` names a skill row. Null when none of their hits had it on.
+const buffStacksAtHits = (segments, skills, actorId, nameOf = (s) => String(s?.code ?? "")) => {
+  const actor = Number(actorId);
+  const per = new Map();
+  let sum = 0;
+  let on = 0;
+  let hits = 0;
+  for (const skill of Array.isArray(skills) ? skills : []) {
+    if (!skill || skill.isDot || Number(skill.actorId) !== actor) continue;
+    const times = Array.isArray(skill.hitTimestamps) ? skill.hitTimestamps : [];
+    if (!times.length) continue;
+    const name = nameOf(skill);
+    const entry = per.get(name) || { name, sum: 0, on: 0, hits: 0 };
+    for (const ts of times) {
+      const n = buffStacksAt(segments, Number(ts));
+      entry.hits += 1;
+      hits += 1;
+      if (n > 0) {
+        entry.sum += n;
+        entry.on += 1;
+        sum += n;
+        on += 1;
+      }
+    }
+    per.set(name, entry);
+  }
+  if (!on) return null;
+  const bySkill = [...per.values()]
+    .filter((e) => e.on > 0)
+    .map((e) => ({ name: e.name, on: e.on, hits: e.hits, avg: e.sum / e.on }))
+    .sort((a, b) => b.on - a.on || a.name.localeCompare(b.name));
+  return { avg: sum / on, on, hits, share: on / hits, skills: bySkill };
+};
+
+// "×1.6": stacks to a tenth.
+const formatStacks = (value) => `×${(Math.round((Number(value) || 0) * 10) / 10).toFixed(1)}`;
+
 // Fight time as m:ss, or m:ss.t with tenths; a time before the pull is
 // negative.
 const formatBuffTime = (ms, { tenths = false } = {}) => {
@@ -633,7 +702,16 @@ const createBuffTimeline = ({ root, describeActor = () => null }) => {
     const up = document.createElement("div");
     up.className = "buffUptime";
     up.textContent = formatBuffUptime(track.up, data.durationMs);
+    // A stacking buff: its stacks on average while on, under its uptime.
+    const summary = buffStackSummary(track._segments, data.durationMs);
+    if (summary) {
+      const avg = document.createElement("span");
+      avg.className = "buffAvgStacks";
+      avg.textContent = formatStacks(summary.avg);
+      up.appendChild(avg);
+    }
     el.appendChild(up);
+    el._stackSummary = summary;
     return el;
   };
 
@@ -766,6 +844,33 @@ const createBuffTimeline = ({ root, describeActor = () => null }) => {
     if (bar.stacks > 1 || (app.maxStacks || 0) > 1) {
       lines.push(line(fmt("details.buffs.stacks", { n: bar.stacks }, `Stacks: ${bar.stacks}`)));
     }
+    // Over the whole fight: stacks on average while on, and at the hits of
+    // whoever it was on (a debuff on the target: its caster's), per skill.
+    const summary = rowEl._stackSummary;
+    if (summary) {
+      const avg = formatStacks(summary.avg);
+      lines.push(line(fmt(
+        "details.buffs.avgStacks",
+        { avg, most: summary.most },
+        `Average ${avg} while on, most ${summary.most}`,
+      ), "buffTooltipSub"));
+      const target = Number(data?.targetId);
+      const hitter = Number(track.on) === target ? Number(track.by) : Number(track.on);
+      const nameOf = (s) => i18n?.getSkillName?.(s.code, "") || s.name || `#${s.code}`;
+      const atHits = buffStacksAtHits(track._segments, data?.skills, hitter, nameOf);
+      if (atHits) {
+        const atAvg = formatStacks(atHits.avg);
+        const pct = `${Math.round(atHits.share * 100)}%`;
+        lines.push(line(fmt(
+          "details.buffs.stacksAtHits",
+          { avg: atAvg, pct },
+          `At their hits while on: ${atAvg}, on for ${pct} of hits`,
+        ), "buffTooltipSub"));
+        for (const s of atHits.skills.slice(0, 4)) {
+          lines.push(line(`${s.name} ${formatStacks(s.avg)} (${s.on}/${s.hits})`, "buffTooltipSkill"));
+        }
+      }
+    }
     lines.push(line(fmt(
       "details.buffs.ended",
       { reason: t(`details.buffs.end.${endKey}`, BUFF_END_FALLBACK[endKey]) },
@@ -802,7 +907,8 @@ const createBuffTimeline = ({ root, describeActor = () => null }) => {
   syncToolbar();
 
   return {
-    // `next`: { tracks, durationMs, targetId, targetName, playerId, actorIds, older, loading }
+    // `next`: { tracks, durationMs, targetId, targetName, playerId, actorIds,
+    // skills (the details' rows, with hitTimestamps), older, loading }
     setData(next) {
       data = next;
       render();

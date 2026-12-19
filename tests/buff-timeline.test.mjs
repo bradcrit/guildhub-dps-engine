@@ -184,3 +184,38 @@ test("one row per buff name and caster: same-name ids merge, on wherever either 
   ]);
   assert.equal(sprint.up, 8000);
 });
+
+test("a stacking buff's stacks on average while on, and the most it held", () => {
+  const summary = get("buffStackSummary");
+  // 2 s at 1, 6 s at 2, cut to a 10 s fight (the second before the pull left out).
+  const segs = [
+    { start: -1000, end: 2000, stacks: 1, how: 0 },
+    { start: 2000, end: 8000, stacks: 2, how: 1 },
+  ];
+  assert.deepEqual(plain(summary(segs, 10_000)), { avg: 1.75, most: 2 });
+  assert.equal(summary([{ start: 0, end: 5000, stacks: 1, how: 1 }], 10_000), null, "never more than one");
+  assert.equal(get("formatStacks")(1.75), "×1.8");
+});
+
+test("stacks at a player's hits while it was on, apart from how many hits it was on for", () => {
+  const atHits = get("buffStacksAtHits");
+  const segs = [
+    { start: 0, end: 1000, stacks: 1, how: 0 },
+    { start: 1000, end: 3000, stacks: 2, how: 1 },
+  ];
+  const skills = [
+    { actorId: 7, code: 11100000, hitTimestamps: [500, 1500, 2500, 5000] }, // 1, 2, 2, off
+    { actorId: 7, code: 11110000, hitTimestamps: [4000] }, // off only: no line
+    { actorId: 7, code: 11200000, isDot: true, hitTimestamps: [1500] },
+    { actorId: 8, code: 11100000, hitTimestamps: [1500] },
+  ];
+  const r = plain(atHits(segs, skills, 7, (s) => String(s.code)));
+  assert.equal(r.avg, 5 / 3, "off hits don't pull the average down");
+  assert.equal(r.on, 3);
+  assert.equal(r.hits, 5);
+  assert.equal(r.share, 3 / 5);
+  assert.deepEqual(r.skills, [{ name: "11100000", on: 3, hits: 4, avg: 5 / 3 }]);
+  assert.equal(atHits(segs, skills, 9), null, "no hits");
+  assert.equal(atHits(segs, [{ actorId: 7, code: 1, hitTimestamps: [9000] }], 7), null, "never on at a hit");
+  assert.equal(get("buffStacksAt")(segs, 1000), 2, "a change at that moment counts the new count");
+});
