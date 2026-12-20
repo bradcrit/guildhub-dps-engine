@@ -829,7 +829,7 @@ impl StreamProcessor {
         }
     }
 
-    // ===== KINAH TODAY AND ABYSS POINTS (A5 FF, A6 FF, A9 FF, AB FF) =====
+    // ===== KINAH TODAY AND ABYSS POINTS (A5-A7 FF, A9 FF, AB-AC FF) =====
 
     /// The Kinah gained today and the week's Abyss Points, for plugins. At a
     /// login or transfer the Abyss Points come just before the list and
@@ -892,8 +892,13 @@ impl StreamProcessor {
         match packet.get(offset..offset + 2) {
             // Kinah gained today, at login (`a5`) and each gain (`a6`):
             // `<kinah u64> <now u64 ms>`, at most the daily 1000000, the
-            // time between 2025 and 2028.
-            Some([op @ (0xA5 | 0xA6), 0xFF]) if body.len() == 16 => {
+            // time between 2025 and 2028. A December 2026 build moved this
+            // run of opcodes up by one: the gains come as `a7` (297, 583,
+            // 825 as picked up, 2026-12-19) and no `a6` or `a5` came in hours
+            // of play, so a login's is likely `a6` now. Taken as a gain, it
+            // still comes after the login's list (which clears the last
+            // character's) and goes to whoever the self record names.
+            Some([op @ (0xA5 | 0xA6 | 0xA7), 0xFF]) if body.len() == 16 => {
                 let kinah = u64::from_le_bytes(body[..8].try_into().unwrap());
                 let at = i64::from_le_bytes(body[8..].try_into().unwrap());
                 if kinah <= 1_000_000 && (1_735_689_600_000..1_861_920_000_000).contains(&at) {
@@ -3095,12 +3100,55 @@ fn login_start(packet: &[u8]) -> bool {
     packet.len() == 8 && packet.get(1..3) == Some(&[0x63, 0xE2])
 }
 
+/// The login record since the game's December 2026 build: `17 D2`, sent at
+/// the same moment (55 ms after the login's start, 2026-12-19, Global).
+///
+/// ```text
+/// <len> 17 D2 <6 bytes> <dbid i64> <372 bytes not read>
+///       <option data: varint length, <size u32> 78 9C ...> <entity varint>
+/// ```
+///
+/// The skill and customizing fields that followed the option data are gone:
+/// the entity (8008, the one the self record named 8 s later) ends the
+/// packet. The bytes before it are compressed, so the entity is not read
+/// back from the end: the option data is found by its zlib header, and must
+/// run up to a varint that ends the packet exactly.
+fn login_record_december(packet: &[u8], body: usize) -> Option<(u64, i32)> {
+    let dbid = u64::from_le_bytes(packet.get(body + 6..body + 14)?.try_into().ok()?);
+    let first = body + 14;
+    let mut from = first;
+    while let Some(i) = packet.get(from..)?.windows(2).position(|w| w == [0x78, 0x9C]) {
+        let zlib = from + i;
+        from = zlib + 1;
+        let Some(options) = zlib.checked_sub(4) else { continue };
+        for v_len in 1..=3usize {
+            let Some(v_at) = options.checked_sub(v_len).filter(|&v| v >= first) else { break };
+            let v = read_varint(packet, v_at);
+            if v.length != v_len as i32 || v.value < 0 {
+                continue;
+            }
+            let entity_at = options + v.value as usize;
+            if entity_at >= packet.len() {
+                continue;
+            }
+            let id = read_varint(packet, entity_at);
+            if id.length > 0 && entity_at + id.length as usize == packet.len() && (100..=9_999_999).contains(&id.value) {
+                return Some((dbid, id.value));
+            }
+        }
+    }
+    None
+}
+
 fn login_record(packet: &[u8]) -> Option<(u64, i32)> {
     let len = read_varint(packet, 0);
     if len.length <= 0 {
         return None;
     }
     let mut at = len.length as usize;
+    if packet.get(at..at + 2)? == [0x17, 0xD2] {
+        return login_record_december(packet, at + 2);
+    }
     if packet.get(at..at + 2)? != [0x53, 0x20] {
         return None;
     }
@@ -6461,6 +6509,23 @@ mod tests {
         assert_eq!((list.owner.as_deref(), list.kinah_today), (Some("Alt"), Some(1534)));
     }
 
+    /// The December 2026 build's Kinah gains (`a7`) and Abyss Points (`ac`),
+    /// as captured on 2026-12-19.
+    #[test]
+    fn kinah_and_abyss_points_after_the_december_build() {
+        let (storage, mut p) = processor();
+        let now = 1_797_651_000_000; // 2026-12-19 03:30 UTC
+        p.set_override_timestamp(Some(now));
+        storage.set_local_identity_from_game(1030, Some("Main".into()));
+        p.parse_perfect_packet(&hex("13a7ff2901000000000000c33db98ba2010000"));
+        assert_eq!(storage.kinah_today_at(now), Some(297));
+        p.parse_perfect_packet(&hex("13a7ff4702000000000000d18eb98ba2010000"));
+        assert_eq!(storage.kinah_today_at(now), Some(583));
+        p.parse_perfect_packet(&hex("13acff851b010000000000808d5b0000000000"));
+        storage.set_local_identity_from_game(1030, Some("Main".into()));
+        assert_eq!(storage.abyss_points_at(now), Some((72_581, 6_000_000)));
+    }
+
     /// The login list after the game's 2026-10-29 change: id 3 comes as two
     /// u64 (kind `03`), which the reader refused, dropping the whole list
     /// (Nullception's login, 23:20 CET).
@@ -6923,6 +6988,36 @@ mod tests {
         let mut packet = vec![(len as u8) | 0x80, (len >> 7) as u8];
         packet.extend(body);
         packet
+    }
+
+    /// A login record shaped like the one of 2026-12-19 (`17 D2`): the
+    /// option data's 1,495 bytes (a size, then zlib) run up to entity 8008
+    /// (`c8 3e`), which ends the packet after a byte with its high bit set.
+    fn december_login_bytes(cut: usize) -> Vec<u8> {
+        let mut body = vec![0x17, 0xD2, 0xf0, 0x06, 0, 0, 0, 0];
+        body.extend(0x0518_0000_0003_9895u64.to_le_bytes());
+        body.extend([0x00, 0x01, 0xde, 0x02]);
+        body.extend(vec![0x64; 368]);
+        body.extend([0xd7, 0x0b, 0x4a, 0x1e, 0x00, 0x00, 0x78, 0x9c]);
+        body.extend(vec![0x55; 1495 - 7]);
+        body.push(0xb6);
+        body.extend([0xc8, 0x3e]);
+        body.truncate(body.len() - cut);
+        let len = body.len() as u32 + 2;
+        let mut packet = vec![(len as u8) | 0x80, (len >> 7) as u8];
+        packet.extend(body);
+        packet
+    }
+
+    #[test]
+    fn the_december_login_record_names_you() {
+        let p = december_login_bytes(0);
+        assert_eq!(p.len(), 1889, "as long as the one captured");
+        assert_eq!(login_record(&p), Some((0x0518_0000_0003_9895, 8008)));
+        assert_eq!(login_record(&december_login_bytes(1)), None, "cut short");
+        let mut other = p.clone();
+        other[3] = 0xD3;
+        assert_eq!(login_record(&other), None, "another opcode");
     }
 
     /// A Dimensional Invasion opening (2026-11-13 20:30 UTC+8): its 3-minute
