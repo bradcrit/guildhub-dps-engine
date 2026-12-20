@@ -187,11 +187,14 @@
 //! `marks`, what monsters put on players (`{"id","on","you","at","end"}`),
 //! whole whenever one changed; `left` once as you leave the dungeon. Spots in
 //! metres on the map, times unix ms.
-//! `skills` (`{"cooldowns","buffs","target"}`, every 100 ms at most, on a
+//! `skills` (`{"cooldowns","charged","buffs","target"}`, every 100 ms at most, on a
 //! change, and once on connecting) for the cooldown and cast bars
 //! (`capture::skill_casts`, `combat::skill_timers`): `cooldowns` your skills
 //! on cooldown, the soonest back first (`{"skill","name","icon","endsAt",
-//! "totalMs"}`, `skill` without its specialization digits); `buffs` the
+//! "totalMs","charges","maxCharges"}`, `skill` without its specialization
+//! digits; one with charges while any is missing: how many are left, `endsAt`
+//! the next one's — both null for the others); `charged` your skills with
+//! every charge there (`{"skill","charges"}`, once used); `buffs` the
 //! buffs and debuffs on you (`{"abnormal","skill","name","icon","endsAt",
 //! "totalMs","stacks","mine","hostile"}`, `endsAt`/`totalMs` null for one
 //! without a timer, `mine` cast by you, `hostile` a debuff — as the game data
@@ -721,8 +724,10 @@ impl Engine {
             .storage
             .skill_cooldowns()
             .into_iter()
-            .map(|c| serde_json::json!({ "skill": c.skill, "name": name(c.skill), "icon": self.bar_data.skill_icon(c.skill), "endsAt": c.ends_ms, "totalMs": c.total_ms }))
+            .map(|c| serde_json::json!({ "skill": c.skill, "name": name(c.skill), "icon": self.bar_data.skill_icon(c.skill), "endsAt": c.ends_ms, "totalMs": c.total_ms,
+                "charges": c.charges.map(|(left, _)| left), "maxCharges": c.charges.map(|(_, max)| max) }))
             .collect();
+        let charged: Vec<_> = self.storage.charged_skills().into_iter().map(|(skill, n)| serde_json::json!({ "skill": skill, "charges": n })).collect();
         let now = a2tools_dps_meter_lib::clock::now_ms();
         let me = self.storage.local_player_id().and_then(|id| i32::try_from(id).ok());
         // One row per abnormal: (abnormal, skill, end, start, stacks, mine,
@@ -772,7 +777,7 @@ impl Engine {
                 .map(|c| serde_json::json!({ "skill": c.skill, "name": name(c.skill), "startedAt": c.started_ms, "castMs": c.cast_ms }));
             serde_json::json!({ "entity": entity, "cast": cast, "deadline": self.storage.boss_deadline(entity) })
         });
-        serde_json::json!({ "cooldowns": cooldowns, "buffs": buffs, "target": target }).to_string()
+        serde_json::json!({ "cooldowns": cooldowns, "charged": charged, "buffs": buffs, "target": target }).to_string()
     }
 
     /// The resource bars' state (see the top of this file).

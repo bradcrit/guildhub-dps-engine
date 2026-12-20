@@ -5,7 +5,8 @@
 //! <len> 02 38 <actor> <flags u8> <skill u32> <u8> [flags & 1: <u8>]
 //!             <target flags u8> <target> [target flags & 1: <u32>] <yaw f32>
 //!             [target flags & 2: <x f32> <y f32> <z f32>]
-//!             <speed varint> <u8> [flags & 2: <varint>] <cooldown ms varint>   a skill used
+//!             <speed varint> <u8> [flags & 2: <varint>] <cooldown ms varint>
+//!             [flags & 4: <charges left u8>] [flags & 8: <next charge ms varint>]   a skill used
 //! <len> 47 38 <n u8> n × (<skill u32> <ms left varint>)                         your cooldowns moved
 //! <len> 21 8d <entity> <varint> <in combat varint 0/1> [<deadline u64>]          in or out of combat
 //! ```
@@ -18,6 +19,12 @@
 //!   which the record doesn't carry; `DataStorage::note_skill_hit` learns it
 //!   from the first hit that follows (2026-10-25: the same monster skill
 //!   600 ± 50 ms, another 1100 ± 60 ms, every time).
+//! - A skill with charges ("+1 consecutive use") has `cooldown` 0 and says
+//!   instead how many are left after this use (no byte: none) and when the
+//!   next one is back — counted from now, the load already running kept:
+//!   Focused Block 1 left, 18.0 s, used again 1.15 s later none left,
+//!   16.85 s. 206 of them, 13 skills of seven classes, read to their last
+//!   byte (2026-12-18 and 19).
 //! - `47 38` is only ever about your own skills: the cooldowns the server
 //!   moved (a reduction, a reset, a cooldown running when you log in).
 //! - `21 8d` carries a `deadline` (unix ms) when a boss with a time limit is
@@ -46,6 +53,8 @@ pub struct Cast {
     pub cooldown_ms: u32,
     /// Attack speed, 10000 = 100 %.
     pub speed: u32,
+    /// A skill with charges: how many are left, and the ms till the next.
+    pub charges: Option<(u8, u32)>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -147,7 +156,10 @@ fn cast(r: &mut Reader) -> Option<Cast> {
         r.varint()?;
     }
     let cooldown_ms = r.varint().filter(|&ms| (0..=MAX_COOLDOWN_MS).contains(&ms))? as u32;
-    Some(Cast { actor, skill, target, cooldown_ms, speed })
+    let left = if flags & 0x04 != 0 { r.u8() } else { Some(0) };
+    let next_ms = if flags & 0x08 != 0 { r.varint().filter(|ms| (1..=MAX_COOLDOWN_MS).contains(ms)) } else { None };
+    let charges = left.zip(next_ms).map(|(left, ms)| (left, ms as u32));
+    Some(Cast { actor, skill, target, cooldown_ms, speed, charges })
 }
 
 fn cooldowns(r: &mut Reader) -> Option<Record> {
@@ -200,15 +212,28 @@ mod tests {
         let monster = hex("27023888d70200ded21200010296090c693042ab70e5476e7f794700c06e45904e01e05d");
         assert_eq!(
             parse(&monster),
-            Some(Record::Cast(Cast { actor: 43912, skill: 1_233_630, target: 1174, cooldown_ms: 12_000, speed: 10_000 }))
+            Some(Record::Cast(Cast { actor: 43912, skill: 1_233_630, target: 1174, cooldown_ms: 12_000, speed: 10_000, charges: None }))
         );
         let summon = hex("260238915d00b0d1f5001a02915dd488d942fb3ddb4771a5534712b00645904e01a471");
         assert_eq!(
             parse(&summon),
-            Some(Record::Cast(Cast { actor: 11921, skill: 16_110_000, target: 11921, cooldown_ms: 14_500, speed: 10_000 }))
+            Some(Record::Cast(Cast { actor: 11921, skill: 16_110_000, target: 11921, cooldown_ms: 14_500, speed: 10_000, charges: None }))
         );
         assert!(is_npc_skill(1_233_630) && !is_npc_skill(16_110_000));
         assert_eq!(base_skill(15_280_140), 15_280_000);
+    }
+
+    // A Gladiator's Ruinous Blow twice, 0.35 s apart (2026-12-18).
+    #[test]
+    fn a_skill_with_charges() {
+        let first = hex("2a0238ee150cb460a9000e02b279b159a3c0f46666c74c9e98c6002c0147cb8201020001988e01");
+        let second = hex("290238ee1508b460a9001302b2795987a3c0f46666c74c9e98c6002c0147cb82010200849a02");
+        let read = |p: &[u8]| match parse(p) {
+            Some(Record::Cast(c)) => (c.skill, c.cooldown_ms, c.charges),
+            other => panic!("{other:?}"),
+        };
+        assert_eq!(read(&first), (11_100_340, 0, Some((1, 18_200))));
+        assert_eq!(read(&second), (11_100_340, 0, Some((0, 36_100))));
     }
 
     // Taeloria's Spellbook's tests (EU, 2026-10-05, from cyberbadger6969/aion2-dps-meter).

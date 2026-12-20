@@ -19,6 +19,9 @@ const MAX_CAST_MS: i64 = 6_000;
 const SAMPLES: usize = 5;
 /// A cast with no learned time is shown this long at most.
 const UNKNOWN_CAST_SHOWN_MS: i64 = 3_000;
+/// A skill thought full this long that then has fewer charges left than one
+/// use takes has a lower maximum now (another speciality).
+const SURELY_FULL_MS: i64 = 2_000;
 /// Most skills whose cast times are kept.
 const MAX_LEARNED: usize = 5_000;
 /// Casts held per monster, oldest dropped: an open-world fight has dozens.
@@ -28,8 +31,66 @@ const MAX_CASTERS: usize = 512;
 pub struct Cooldown {
     /// The skill without its specialization digits (`base_skill`).
     pub skill: u32,
+    /// With charges: when the next one is back.
     pub ends_ms: i64,
     pub total_ms: u32,
+    /// (left, most) of a skill with charges.
+    pub charges: Option<(u8, u8)>,
+}
+
+/// A skill with charges. The game says how many are left only as it's used;
+/// in between they are counted up here.
+#[derive(Debug, Clone)]
+struct Charges {
+    left: u8,
+    max: u8,
+    /// When the load running began; full: when it became so.
+    since_ms: i64,
+    /// When the next charge is back.
+    next_ms: i64,
+    /// How long a load takes, by the charges there were as it ran: Ruinous
+    /// Blow's first takes 40 s, its second 20 s.
+    loads: HashMap<u8, i64>,
+}
+
+impl Charges {
+    fn full(&self) -> bool {
+        self.left >= self.max
+    }
+
+    /// Counts up the charges back by `now_ms`.
+    fn advance(&mut self, now_ms: i64) {
+        while !self.full() && self.next_ms <= now_ms {
+            self.load_done(self.next_ms);
+        }
+    }
+
+    /// The load running is done at `at_ms`, the next one begins.
+    fn load_done(&mut self, at_ms: i64) {
+        let last = (self.next_ms - self.since_ms).max(1);
+        self.left += 1;
+        self.since_ms = at_ms;
+        if !self.full() {
+            self.next_ms = at_ms + self.loads.get(&self.left).copied().unwrap_or(last).max(1);
+        }
+    }
+
+    /// Used at `now_ms`: `left` charges after it, the next one in `ms`.
+    fn used(&mut self, left: u8, ms: i64, now_ms: i64) {
+        self.advance(now_ms);
+        let was_full = self.full();
+        let max = left.saturating_add(1);
+        if max > self.max || (was_full && max < self.max && now_ms - self.since_ms > SURELY_FULL_MS) {
+            self.max = max.max(2);
+        }
+        // From full the load begins now, else it was running already.
+        if was_full || max >= self.max {
+            self.since_ms = now_ms;
+        }
+        self.left = left;
+        self.next_ms = now_ms + ms;
+        self.loads.insert(left, self.next_ms - self.since_ms);
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -45,6 +106,8 @@ pub struct NpcCast {
 pub struct SkillTimers {
     /// Your cooldowns, by base skill.
     cooldowns: HashMap<u32, Cooldown>,
+    /// Your skills with charges used so far, by base skill.
+    charges: HashMap<u32, Charges>,
     /// Each monster's latest cast; `landed` once its first hit came.
     casts: HashMap<i32, (NpcCast, bool)>,
     /// Cast time samples (ms) per monster skill, newest last.
@@ -61,9 +124,18 @@ impl SkillTimers {
         match record {
             Record::Cast(cast) => {
                 if Some(cast.actor) == me {
-                    if cast.cooldown_ms > 0 {
-                        let skill = base_skill(cast.skill);
-                        self.cooldowns.insert(skill, Cooldown { skill, ends_ms: now_ms + i64::from(cast.cooldown_ms), total_ms: cast.cooldown_ms });
+                    let skill = base_skill(cast.skill);
+                    if let Some((left, ms)) = cast.charges {
+                        self.cooldowns.remove(&skill);
+                        let max = left.saturating_add(1).max(2);
+                        self.charges
+                            .entry(skill)
+                            .or_insert_with(|| Charges { left: max, max, since_ms: now_ms, next_ms: now_ms, loads: HashMap::new() })
+                            .used(left, i64::from(ms), now_ms);
+                    } else if cast.cooldown_ms > 0 {
+                        // Its speciality with the charges is off.
+                        self.charges.remove(&skill);
+                        self.cooldowns.insert(skill, Cooldown { skill, ends_ms: now_ms + i64::from(cast.cooldown_ms), total_ms: cast.cooldown_ms, charges: None });
                     }
                 } else if is_npc_skill(cast.skill) {
                     if self.casts.len() >= MAX_CASTERS && !self.casts.contains_key(&cast.actor) {
@@ -79,6 +151,22 @@ impl SkillTimers {
             Record::Cooldowns(list) => {
                 for (skill, left) in list {
                     let skill = base_skill(skill);
+                    if let Some(c) = self.charges.get_mut(&skill) {
+                        c.advance(now_ms);
+                        // The load running, moved. At 0 one charge is back;
+                        // whether a reset fills them all isn't known, and
+                        // one too few shown is the safer mistake.
+                        if left > 0 {
+                            if c.full() {
+                                c.left = c.max - 1;
+                                c.since_ms = now_ms;
+                            }
+                            c.next_ms = now_ms + i64::from(left);
+                        } else if !c.full() {
+                            c.load_done(now_ms);
+                        }
+                        continue;
+                    }
                     if left == 0 {
                         self.cooldowns.remove(&skill);
                         continue;
@@ -86,7 +174,7 @@ impl SkillTimers {
                     // A reduction keeps the bar's length; a cooldown first
                     // heard of here (at login) is as long as what's left.
                     let total_ms = self.cooldowns.get(&skill).map_or(left, |c| c.total_ms.max(left));
-                    self.cooldowns.insert(skill, Cooldown { skill, ends_ms: now_ms + i64::from(left), total_ms });
+                    self.cooldowns.insert(skill, Cooldown { skill, ends_ms: now_ms + i64::from(left), total_ms, charges: None });
                 }
             }
             Record::Battle { entity, on, deadline_ms } => match (on, deadline_ms) {
@@ -132,11 +220,33 @@ impl SkillTimers {
         sorted.get(sorted.len() / 2).copied()
     }
 
-    /// Your cooldowns still running at `now_ms`, the soonest back first.
+    /// Your cooldowns still running at `now_ms`, the soonest back first;
+    /// skills with charges while one is missing.
     pub fn cooldowns(&mut self, now_ms: i64) -> Vec<Cooldown> {
         self.cooldowns.retain(|_, c| c.ends_ms > now_ms);
         let mut out: Vec<Cooldown> = self.cooldowns.values().copied().collect();
+        for (&skill, c) in &mut self.charges {
+            c.advance(now_ms);
+            if !c.full() {
+                let total_ms = u32::try_from(c.next_ms - c.since_ms).unwrap_or(0);
+                out.push(Cooldown { skill, ends_ms: c.next_ms, total_ms, charges: Some((c.left, c.max)) });
+            }
+        }
         out.sort_by_key(|c| (c.ends_ms, c.skill));
+        out
+    }
+
+    /// Your skills with every charge there at `now_ms`, as (skill, charges).
+    /// Only those used since the login: the game doesn't say before.
+    pub fn charged(&mut self, now_ms: i64) -> Vec<(u32, u8)> {
+        let mut out = Vec::new();
+        for (&skill, c) in &mut self.charges {
+            c.advance(now_ms);
+            if c.full() {
+                out.push((skill, c.max));
+            }
+        }
+        out.sort_unstable();
         out
     }
 
@@ -182,6 +292,7 @@ impl SkillTimers {
     /// as it enters the world.
     pub fn login(&mut self) {
         self.cooldowns.clear();
+        self.charges.clear();
         self.casts.clear();
         self.deadlines.clear();
     }
@@ -199,7 +310,71 @@ mod tests {
     use crate::capture::skill_casts::Cast;
 
     fn cast(actor: i32, skill: u32, cooldown_ms: u32) -> Record {
-        Record::Cast(Cast { actor, skill, target: 7, cooldown_ms, speed: 10_000 })
+        Record::Cast(Cast { actor, skill, target: 7, cooldown_ms, speed: 10_000, charges: None })
+    }
+
+    fn charge(skill: u32, left: u8, ms: u32) -> Record {
+        Record::Cast(Cast { actor: 7, skill, target: 7, cooldown_ms: 0, speed: 10_000, charges: Some((left, ms)) })
+    }
+
+    /// (charges left, when the next is back) of the one skill loading.
+    fn loading(t: &mut SkillTimers, now_ms: i64) -> Option<(u8, i64, u32)> {
+        t.cooldowns(now_ms).first().map(|c| (c.charges.unwrap().0, c.ends_ms, c.total_ms))
+    }
+
+    /// Ruinous Blow as captured: 18.2 s for its second charge, twice that
+    /// for its first.
+    #[test]
+    fn charges_count_down_and_up() {
+        let mut t = SkillTimers::default();
+        t.note(charge(11_100_340, 1, 18_200), 0, Some(7));
+        assert_eq!(loading(&mut t, 0), Some((1, 18_200, 18_200)));
+        t.note(charge(11_100_340, 0, 36_100), 300, Some(7));
+        assert_eq!(loading(&mut t, 300), Some((0, 36_400, 36_400)));
+        // Its other hits come as casts without charges.
+        t.note(cast(7, 11_100_058, 0), 600, Some(7));
+        assert_eq!(loading(&mut t, 36_399), Some((0, 36_400, 36_400)));
+        assert_eq!(loading(&mut t, 36_400), Some((1, 54_600, 18_200)));
+        assert!(t.charged(54_599).is_empty());
+        assert_eq!(t.charged(54_600), [(11_100_000, 2)]);
+        assert!(t.cooldowns(54_600).is_empty());
+        // Long unused, then from full again.
+        t.note(charge(11_100_340, 1, 18_200), 200_000, Some(7));
+        assert_eq!(loading(&mut t, 200_000), Some((1, 218_200, 18_200)));
+        t.login();
+        assert!(t.cooldowns(200_000).is_empty() && t.charged(300_000).is_empty());
+    }
+
+    /// An Assassin's skill with three charges, as captured: used again after
+    /// a load came back, the running one keeps its progress.
+    #[test]
+    fn three_charges_used_between_loads() {
+        let mut t = SkillTimers::default();
+        for (at, left, ms) in [(0, 2, 12_500), (7_500, 1, 5_000), (8_000, 0, 4_500)] {
+            t.note(charge(13_060_150, left, ms), at, Some(7));
+            assert_eq!(loading(&mut t, at), Some((left, 12_500, 12_500)));
+        }
+        assert_eq!(loading(&mut t, 12_500), Some((1, 25_000, 12_500)));
+        t.note(charge(13_060_150, 0, 11_500), 13_500, Some(7));
+        assert_eq!(loading(&mut t, 13_500), Some((0, 25_000, 12_500)));
+        assert_eq!(t.charged(50_000), [(13_060_000, 3)]);
+        // With a speciality less: two from full.
+        t.note(charge(13_060_150, 1, 12_500), 60_000, Some(7));
+        assert_eq!(t.charged(80_000), [(13_060_000, 2)]);
+        // Without any: an ordinary cooldown.
+        t.note(cast(7, 13_060_140, 12_500), 90_000, Some(7));
+        assert!(t.charged(200_000).is_empty());
+    }
+
+    #[test]
+    fn the_server_moves_a_load() {
+        let mut t = SkillTimers::default();
+        t.note(charge(11_110_040, 1, 18_000), 0, Some(7));
+        t.note(charge(11_110_040, 0, 17_000), 1_000, Some(7));
+        t.note(Record::Cooldowns(vec![(11_110_000, 5_000)]), 2_000, Some(7));
+        assert_eq!(loading(&mut t, 2_000).map(|l| (l.0, l.1)), Some((0, 7_000)));
+        t.note(Record::Cooldowns(vec![(11_110_000, 0)]), 3_000, Some(7));
+        assert_eq!(loading(&mut t, 3_000), Some((1, 21_000, 18_000)));
     }
 
     #[test]
@@ -207,9 +382,9 @@ mod tests {
         let mut t = SkillTimers::default();
         t.note(cast(7, 18_010_140, 8_000), 1_000, Some(7));
         t.note(cast(8, 18_020_140, 8_000), 1_000, Some(7));
-        assert_eq!(t.cooldowns(1_000), [Cooldown { skill: 18_010_000, ends_ms: 9_000, total_ms: 8_000 }]);
+        assert_eq!(t.cooldowns(1_000), [Cooldown { skill: 18_010_000, ends_ms: 9_000, total_ms: 8_000, charges: None }]);
         t.note(Record::Cooldowns(vec![(18_010_140, 2_000)]), 3_000, Some(7));
-        assert_eq!(t.cooldowns(3_000), [Cooldown { skill: 18_010_000, ends_ms: 5_000, total_ms: 8_000 }]);
+        assert_eq!(t.cooldowns(3_000), [Cooldown { skill: 18_010_000, ends_ms: 5_000, total_ms: 8_000, charges: None }]);
         t.note(Record::Cooldowns(vec![(18_010_000, 0)]), 3_500, Some(7));
         assert!(t.cooldowns(3_500).is_empty());
         t.note(cast(7, 10_000, 0), 4_000, Some(7));

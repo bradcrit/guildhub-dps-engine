@@ -2598,6 +2598,11 @@ impl DataStorage {
         self.skill_timers.lock().cooldowns(now_ms())
     }
 
+    /// Your skills with all their charges there, as (skill, charges).
+    pub fn charged_skills(&self) -> Vec<(u32, u8)> {
+        self.skill_timers.lock().charged(now_ms())
+    }
+
     /// What `entity` (a monster) is casting now, see `SkillTimers::casting`.
     pub fn npc_casting(&self, entity: i32) -> Option<NpcCast> {
         self.skill_timers.lock().casting(entity, now_ms())
