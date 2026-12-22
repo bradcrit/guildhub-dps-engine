@@ -122,6 +122,16 @@ impl MechFeed {
                     }
                 }
             }
+            // What a boss puts on itself tells some mechanics before they come (Solemn
+            // Valkan's red or blue barrier 3.3 s before his charge). The players' own
+            // debuffs on him are left out: they'd change all the time.
+            for &(id, ..) in mobs.iter().filter(|mob| storage.is_boss(mob.0)) {
+                for (i, end) in storage.abnormals_on(id) {
+                    if (i.caster == id || storage.is_hostile_caster(i.caster)) && end.is_none_or(|e| e > now) {
+                        marks.push((i.abnormal, id, i.timer_start_ms, end));
+                    }
+                }
+            }
             marks.sort_unstable();
             if full || marks != self.marks {
                 let list: Vec<Value> = marks.iter().map(|&(id, on, at, end)| json!({ "id": id, "on": on, "you": Some(i64::from(on)) == me, "at": at, "end": end })).collect();
