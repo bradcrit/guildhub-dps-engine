@@ -22,6 +22,9 @@ const OTHERS_ROW_ID: i32 = PARTY_ROW_ID_BASE - 1;
 /// wipe the last of the party can fall after the boss's last damage.
 const DEATH_GRACE_MS: i64 = 5_000;
 
+/// A training scarecrow's NPC code, to name a dummy known only by its HP.
+const TRAINING_SCARECROW: i32 = 2400032;
+
 /// The roster is of a party you are no longer in: others fight with you, and
 /// nobody on the roster but you does. Going from a finder party straight into
 /// an open-world one sends neither a new roster nor a "party left", so the
@@ -1262,6 +1265,13 @@ impl DpsCalculator {
                 if self.saved_boss_targets.get(&tid).is_some_and(|&saved| saved >= last_hit) {
                     return false;
                 }
+                // A dummy known by its HP alone (its spawn came before the
+                // meter did) has no NPC code, and is saved as training all
+                // the same: in Train mode the meter showed it, History had
+                // nothing (Jayna, 2026-12-23).
+                if self.data_storage.is_dummy(tid) {
+                    return true;
+                }
                 if let Some(&code) = mob_data.get(&tid) {
                     self.npc_lookup.is_boss(code) || self.npc_lookup.is_training_dummy(code)
                 } else {
@@ -1401,7 +1411,11 @@ impl DpsCalculator {
                 .collect();
 
             let mob_code = mob_data.get(&target_id).copied().unwrap_or(0);
-            let boss_name = self.resolve_target_name(target_id);
+            let mut boss_name = self.resolve_target_name(target_id);
+            if boss_name.is_empty() && self.data_storage.is_dummy(target_id) {
+                // No code to name it by: a scarecrow's name in the meter's language.
+                boss_name = self.npc_lookup.get_npc_name(TRAINING_SCARECROW);
+            }
 
             let job_ids: Vec<i32> = actors.iter()
                 .filter(|a| a.job_id > 0)
@@ -2878,6 +2892,37 @@ mod tests {
         let record = calc.snapshot_boss_fights_force().pop().unwrap();
         assert_eq!(record.world_boss_observed_damage, Some(500_500));
         assert_eq!(record.duration_ms, 6_000);
+    }
+
+    /// A dummy whose spawn came before the meter has no NPC code; its HP
+    /// (down to 1, back up) says it is one. Its fight is saved as training,
+    /// named as a scarecrow (2026-12-23: in Train mode the meter showed it,
+    /// the fight logs had none).
+    #[test]
+    fn history_saves_a_dummy_known_only_by_its_hp_as_training() {
+        let _clock = pin_clock(20_000);
+        let storage = Arc::new(DataStorage::new());
+        storage.set_local_player_id(Some(7983));
+        storage.append_nickname_authoritative(7983, "Naicha");
+        let npcs = Arc::new(NpcLookup::new());
+        npcs.load_from_json(r#"{"2400032": {"name": "Training Scarecrow", "isBoss": true, "isDummy": true}}"#);
+        let mut calc = DpsCalculator::new(storage.clone(), Arc::new(SkillLookup::new()), npcs, Arc::new(PingTracker::new()));
+        storage.set_mob_current_hp(60_001, 1);
+        storage.set_mob_current_hp(60_001, 1_000_000);
+        assert!(storage.is_dummy(60_001));
+        storage.append_damage(hit(7983, 60_001, 1_000));
+        storage.append_damage(hit(7983, 60_001, 9_000));
+        calc.get_dps();
+        let records = calc.snapshot_boss_fights_force();
+        assert_eq!(records.len(), 1, "saved without an NPC code");
+        assert!(records[0].is_train);
+        assert_eq!(records[0].boss_name, "Training Scarecrow");
+
+        // A target with neither code nor dummy HP is still not saved.
+        storage.append_damage(hit(7983, 60_002, 10_000));
+        storage.append_damage(hit(7983, 60_002, 18_000));
+        calc.get_dps();
+        assert!(calc.snapshot_boss_fights_force().iter().all(|r| r.boss_name == "Training Scarecrow"));
     }
 
     #[test]
