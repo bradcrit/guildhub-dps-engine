@@ -12,7 +12,7 @@ use crate::combat::death_recap::{self, DeathRecaps};
 use crate::combat::kda::{Kda, KdaEvent, Kind as KdaKind};
 use crate::combat::stagger::{End, Outcome, StaggerHit, StaggerLog, StaggerWindow};
 
-use crate::capture::objects::{is_hidden_cube, is_large_hidden_cube, ObjectRecord, HIDDEN_CUBE_KEY};
+use crate::capture::objects::{is_gather_node, is_hidden_cube, is_large_hidden_cube, ObjectRecord, HIDDEN_CUBE_KEY, NODE_ROUNDS};
 use crate::capture::positions::{Position, Spotted};
 use crate::capture::resources::{self, Resources};
 use crate::capture::skill_casts;
@@ -1428,6 +1428,9 @@ struct Inner {
     /// Every object in range: entity -> (code, spot), and the codes logged on
     /// this map — to find an object's code from a log (`note_object`).
     objects_in_range: HashMap<i32, (u32, Position)>,
+    /// The gathering nodes in range: entity -> rounds gone, and who is on a
+    /// round now (several can gather one node at once).
+    node_rounds: HashMap<i32, (u32, HashSet<i32>)>,
     /// The nodes you started gathering lately: entity -> code — a round's
     /// result (`capture::gather_round`) can come after the node is gone.
     gathered_nodes: VecDeque<(i32, u32)>,
@@ -1790,6 +1793,7 @@ impl DataStorage {
                 learned_cube_codes: HashSet::new(),
                 learned_cube_seq: 0,
                 objects_in_range: HashMap::new(),
+                node_rounds: HashMap::new(),
                 gathered_nodes: VecDeque::new(),
                 gathering_since: None,
                 sight_events: VecDeque::new(),
@@ -2339,8 +2343,18 @@ impl DataStorage {
                     tracing::info!("Object {code} in range ({}, map {:?})", away(&pos), inner.current_map_id);
                 }
                 inner.objects_in_range.insert(id, (code, pos));
+                if is_gather_node(code) {
+                    inner.node_rounds.insert(id, (0, HashSet::new()));
+                }
             }
             ObjectRecord::Opening(id, actor) => {
+                // Starting again without having finished: the round broken off
+                // is gone all the same (2026-12-26: round 2, then round 3).
+                if let Some((gone, on_it)) = inner.node_rounds.get_mut(&id) {
+                    if !on_it.insert(actor) {
+                        *gone = (*gone + 1).min(NODE_ROUNDS);
+                    }
+                }
                 let by_you = inner.local_player_id == Some(actor as i64);
                 if by_you {
                     note_at_object(&mut inner, id);
@@ -2362,6 +2376,9 @@ impl DataStorage {
                 }
             }
             ObjectRecord::Opened(id, actor, item) => {
+                if let Some((_, on_it)) = inner.node_rounds.get_mut(&id) {
+                    on_it.remove(&actor);
+                }
                 let by_you = inner.local_player_id == Some(actor as i64);
                 if by_you {
                     note_at_object(&mut inner, id);
@@ -2390,6 +2407,7 @@ impl DataStorage {
             }
             ObjectRecord::Gone(id, used) => {
                 let object = inner.objects_in_range.remove(&id);
+                inner.node_rounds.remove(&id);
                 // Out of range: you are as far from it as its code goes (`note_left_sight`).
                 if let Some((code, pos)) = object.filter(|_| !used) {
                     note_left_sight(&mut inner, object_sight_key(code), pos);
@@ -2406,6 +2424,28 @@ impl DataStorage {
                 }
             }
         }
+    }
+
+    /// How many of a node's rounds are gone, as the game says
+    /// (`capture::objects::node_rounds`).
+    pub fn note_node_rounds(&self, id: i32, gone: u32) {
+        if let Some((known, _)) = self.inner.write().node_rounds.get_mut(&id) {
+            *known = gone.max(*known);
+        }
+    }
+
+    /// The gathering nodes in range with rounds left: code, spot, rounds left
+    /// — by entity, so the list only changes when one does.
+    pub fn gather_nodes(&self) -> Vec<(u32, Position, u32)> {
+        let inner = self.inner.read();
+        let mut nodes: Vec<_> = inner
+            .node_rounds
+            .iter()
+            .filter(|(_, (gone, _))| *gone < NODE_ROUNDS)
+            .filter_map(|(id, (gone, _))| inner.objects_in_range.get(id).map(|&(code, pos)| (*id, code, pos, NODE_ROUNDS - gone)))
+            .collect();
+        nodes.sort_unstable_by_key(|&(id, ..)| id);
+        nodes.into_iter().map(|(_, code, pos, left)| (code, pos, left)).collect()
     }
 
     /// The Hidden Cubes in range, closest first; the spot's distances only
@@ -6352,6 +6392,7 @@ impl DataStorage {
         tracing::info!("Map load: {from:?} -> {map_id}, {} Hidden Cube(s) dropped", inner.hidden_cubes.len());
         inner.hidden_cubes.clear();
         inner.objects_in_range.clear();
+        inner.node_rounds.clear();
         inner.object_codes_logged.clear();
         // Another map: its spots aren't the old one's — distances from your
         // spot there came out kilometres (the pet tracker's "14686 m").
@@ -8344,6 +8385,38 @@ mod tests {
         assert!(storage.mob_kills_since(5_001).is_empty());
         assert!(storage.mob_spots().is_empty());
         crate::clock::set_override(None);
+    }
+
+    #[test]
+    fn a_nodes_rounds_left() {
+        let storage = DataStorage::new();
+        let spot = Position { x: 1.0, y: 2.0, z: 3.0 };
+        let left = || storage.gather_nodes().iter().map(|&(_, _, left)| left).collect::<Vec<_>>();
+        storage.note_object(ObjectRecord::InRange(80, 1_550_004, spot, None));
+        storage.note_node_rounds(80, 0);
+        // A chest isn't a node.
+        storage.note_object(ObjectRecord::InRange(81, 1_300_865, spot, None));
+        storage.note_node_rounds(81, 1);
+        assert_eq!(left(), [3]);
+        // A round done, one broken off, then the last — by two players at once.
+        storage.note_object(ObjectRecord::Opening(80, 7));
+        storage.note_object(ObjectRecord::Opened(80, 7, 0));
+        storage.note_node_rounds(80, 1);
+        assert_eq!(left(), [2]);
+        storage.note_object(ObjectRecord::Opening(80, 7));
+        storage.note_object(ObjectRecord::Opening(80, 8));
+        assert_eq!(left(), [2]);
+        storage.note_object(ObjectRecord::Opening(80, 7));
+        assert_eq!(left(), [1]);
+        storage.note_object(ObjectRecord::Opened(80, 7, 0));
+        storage.note_node_rounds(80, 3);
+        assert!(left().is_empty());
+        // Another comes with a round gone, and leaves range.
+        storage.note_object(ObjectRecord::InRange(82, 1_550_000, spot, None));
+        storage.note_node_rounds(82, 1);
+        assert_eq!(left(), [2]);
+        storage.note_object(ObjectRecord::Gone(82, false));
+        assert!(left().is_empty());
     }
 
     #[test]

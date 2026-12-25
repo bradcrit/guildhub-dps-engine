@@ -393,6 +393,9 @@ impl StreamProcessor {
         if let Some(record) = crate::capture::objects::parse(packet) {
             self.data_storage.note_object(record);
         }
+        if let Some((node, gone)) = crate::capture::objects::node_rounds(packet) {
+            self.data_storage.note_node_rounds(node, gone);
+        }
         if let Some(run) = dungeon_state(packet) {
             self.data_storage.note_dungeon_state(run);
         }

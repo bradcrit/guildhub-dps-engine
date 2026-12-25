@@ -246,6 +246,15 @@
 //! "plain", "better" (the material a grade up) or "failed" (`item` then the
 //! material it would have been, `count` 0); `count` with the `bonus` on top
 //! in it; `node` the node's object code and `map` the map (null: not known).
+//! `gatherStart` (`{"at","round","up","bonus","node"}`) at once as a round of
+//! your own gathering starts (`capture::gathering::start`), which says the
+//! result already: `up` how many grades better the material comes out (0:
+//! the plain one), `bonus` whether there's more of it on top, `round` the
+//! node's (1 to 3). A failure isn't told (not known to show).
+//! `nodes` (`{"nodes":[{"code","x","y","left"}]}`) on every change and once on
+//! connecting: the gathering nodes in range with rounds left — the node's
+//! object code, its spot on the ground (metres) and `left`, how many of its
+//! three rounds (`DataStorage::gather_nodes`).
 //! `commendation` (`{"open"}`) at once as the Commendations window after a
 //! dungeon opens (true) or closes (false: your vote, or the round's result —
 //! also long after you voted; `capture::commendation`).
@@ -274,6 +283,7 @@ use a2tools_dps_meter_lib::capture::field_bosses::npc_of_map_id;
 use a2tools_dps_meter_lib::capture::game_lists::CURRENCIES;
 use a2tools_dps_meter_lib::capture::commendation::{self, Commendation};
 use a2tools_dps_meter_lib::capture::gather_round::{self, Gathered};
+use a2tools_dps_meter_lib::capture::gathering;
 use a2tools_dps_meter_lib::capture::mech_capture::{self, Recorder};
 use a2tools_dps_meter_lib::capture::revives::{self, Revives};
 use a2tools_dps_meter_lib::capture::own_loot::{Loot, LootReader};
@@ -536,6 +546,8 @@ struct Engine {
     npcs: watch::Sender<Arc<str>>,
     /// The Hidden Cubes in range as JSON (`cubes_json`).
     cubes: watch::Sender<Arc<str>>,
+    /// The gathering nodes in range with rounds left as JSON (`nodes_json`).
+    nodes: watch::Sender<Arc<str>>,
     /// The cooldown and cast bars' state as JSON (`skills_json`).
     skill_bars: watch::Sender<Arc<str>>,
     /// Your last skills, a line per use, as JSON (`hit_feed_json`).
@@ -1102,6 +1114,17 @@ impl Engine {
             .collect()
     }
 
+    /// The gathering nodes in range with rounds left (see the top of this file).
+    fn nodes_json(&self) -> String {
+        let nodes: Vec<_> = self
+            .storage
+            .gather_nodes()
+            .into_iter()
+            .map(|(code, pos, left)| serde_json::json!({ "code": code, "x": (pos.x / 100.0).round(), "y": (pos.y / 100.0).round(), "left": left }))
+            .collect();
+        serde_json::json!({ "nodes": nodes }).to_string()
+    }
+
     fn take_gather_events(&self) -> Vec<String> {
         let found = std::mem::take(&mut *self.gathered.lock());
         let map = self.storage.current_map_id();
@@ -1609,6 +1632,7 @@ async fn run(args: Args, token: String) -> std::process::ExitCode {
     let (net, _) = watch::channel::<Arc<str>>(Arc::from(""));
     let (npcs_in_sight, _) = watch::channel::<Arc<str>>(Arc::from(""));
     let (cubes, _) = watch::channel::<Arc<str>>(Arc::from(""));
+    let (nodes, _) = watch::channel::<Arc<str>>(Arc::from(""));
     let (skill_bars, _) = watch::channel::<Arc<str>>(Arc::from(""));
     let (hit_feed, _) = watch::channel::<Arc<str>>(Arc::from(""));
     let (resource_bars, _) = watch::channel::<Arc<str>>(Arc::from(""));
@@ -1644,6 +1668,7 @@ async fn run(args: Args, token: String) -> std::process::ExitCode {
         net,
         npcs: npcs_in_sight,
         cubes,
+        nodes,
         skill_bars,
         hit_feed,
         resource_bars,
@@ -1703,6 +1728,13 @@ async fn run(args: Args, token: String) -> std::process::ExitCode {
             }
             if let Some(told) = revives::read(packet) {
                 revives.lock().note(told, storage.current_map_id());
+            }
+            // At once: a round takes seconds, its start is all the warning there is.
+            if let Some(start) = gathering::start(packet) {
+                let node = i32::try_from(start.node).ok().and_then(|id| storage.gathered_node_code(id));
+                tracing::info!("Gathering round {} started: {} grade(s) up, bonus {} (node {node:?}, flags {:#04x})", start.round, start.grades_up(), start.plentiful, start.flags);
+                let body = serde_json::json!({ "at": a2tools_dps_meter_lib::clock::now_ms(), "round": start.round, "up": start.grades_up(), "bonus": start.plentiful, "node": node });
+                let _ = events.send(("gatherStart", body.to_string()));
             }
             if let Some(round) = gather_round::read(packet) {
                 let mut gathered = gathered.lock();
@@ -1980,6 +2012,10 @@ async fn run(args: Args, token: String) -> std::process::ExitCode {
                 let cubes = engine.cubes_json();
                 if **engine.cubes.borrow() != *cubes {
                     engine.cubes.send_replace(Arc::from(cubes));
+                }
+                let nodes = engine.nodes_json();
+                if **engine.nodes.borrow() != *nodes {
+                    engine.nodes.send_replace(Arc::from(nodes));
                 }
                 // Cube codes learnt, for the next session (CUBE_CODES_FILE).
                 if let Some((seq, codes)) = engine.storage.learned_cube_codes_since(cube_codes_seq) {
@@ -2368,6 +2404,7 @@ async fn events(mut stream: TcpStream, engine: Arc<Engine>) {
     let mut net = engine.net.subscribe();
     let mut npcs = engine.npcs.subscribe();
     let mut cubes = engine.cubes.subscribe();
+    let mut nodes = engine.nodes.subscribe();
     let mut skill_bars = engine.skill_bars.subscribe();
     let mut hit_feed = engine.hit_feed.subscribe();
     let mut resource_bars = engine.resource_bars.subscribe();
@@ -2382,6 +2419,7 @@ async fn events(mut stream: TcpStream, engine: Arc<Engine>) {
     net.mark_changed();
     npcs.mark_changed();
     cubes.mark_changed();
+    nodes.mark_changed();
     skill_bars.mark_changed();
     hit_feed.mark_changed();
     resource_bars.mark_changed();
@@ -2448,6 +2486,16 @@ async fn events(mut stream: TcpStream, engine: Arc<Engine>) {
                     continue;
                 }
                 format!("event: cubes\ndata: {current}\n\n")
+            }
+            changed = nodes.changed() => {
+                if changed.is_err() {
+                    return;
+                }
+                let current = nodes.borrow_and_update().clone();
+                if current.is_empty() {
+                    continue;
+                }
+                format!("event: nodes\ndata: {current}\n\n")
             }
             changed = skill_bars.changed() => {
                 if changed.is_err() {

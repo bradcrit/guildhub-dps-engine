@@ -32,6 +32,10 @@
 //!   gauge at once, 2 a crit, 3 and 4 plain success, 5 and 6 the failure
 //!   gauge. A record names the skills that acted on it: Lady Luck on the
 //!   crit it caused, Plentiful Harvest and the Appraiser where they did.
+//! - n is the node's round (1 to 3), grade the result's: 1 the plain
+//!   material, 2 a grade up, 3 two up. 19 of 19 rounds of 2026-12-26 came out
+//!   so (ore), and the two with Plentiful Harvest in a record were the two
+//!   with a bonus. Whether a failure shows here too isn't known.
 
 /// A change to the player's gathering skills.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -55,9 +59,20 @@ pub struct StartOutcome {
     pub instant: bool,
     /// Lady Luck caused a crit.
     pub lady_luck: bool,
+    /// Which of the node's rounds this is, from 1.
+    pub round: u32,
+    /// The result's grade: 1 the plain material, 2 a grade up …
+    pub grade: u32,
+    /// Plentiful Harvest acted: more of it on top.
+    pub plentiful: bool,
 }
 
 impl StartOutcome {
+    /// How many grades up it comes out (0: the plain material).
+    pub fn grades_up(&self) -> u32 {
+        if self.flags & 0x02 == 0 { 0 } else { self.grade.saturating_sub(1).clamp(1, 9) }
+    }
+
     pub fn upgraded_at_start(&self) -> bool {
         self.flags & 0x04 != 0
     }
@@ -69,6 +84,12 @@ impl StartOutcome {
 }
 
 const LADY_LUCK: u32 = 300;
+
+/// Plentiful Harvest, one per kind of node (11000 Ore … 71000 Odyle).
+fn is_plentiful_harvest(skill: u32) -> bool {
+    skill > 10_000 && skill % 10_000 == 1_000
+}
+
 /// Skill ids are small (100 to 71200 seen); levels at most 10.
 const MAX_SKILL: u32 = 100_000;
 const MAX_LEVEL: u32 = 50;
@@ -125,17 +146,24 @@ fn record(b: &[u8], at: usize, skip: usize) -> Option<(u8, Vec<u32>, usize)> {
 
 /// The `n` records from `at`, each read with or without its stray byte so
 /// that all of them read and nothing but zeros is left after. A stray byte
-/// taken for a record of no skills reads on, but not to the end.
+/// taken for a record of no skills mostly doesn't read on to the end — in
+/// the last record it can, its skills taken for gauge values: of two
+/// readings the one with more skills is right.
 fn records(b: &[u8], at: usize, n: u8) -> Option<Vec<(u8, Vec<u32>)>> {
     if n == 0 {
         return b.get(at..)?.iter().all(|&x| x == 0).then(Vec::new);
     }
-    [0, 1].into_iter().find_map(|skip| {
+    let read = |skip| {
         let (kind, skills, next) = record(b, at, skip)?;
         let mut rest = records(b, next, n - 1)?;
         rest.insert(0, (kind, skills));
         Some(rest)
-    })
+    };
+    let named = |records: &Vec<(u8, Vec<u32>)>| records.iter().map(|(_, skills)| skills.len()).sum::<usize>();
+    match (read(0), read(1)) {
+        (Some(plain), Some(stray)) => Some(if named(&stray) > named(&plain) { stray } else { plain }),
+        (plain, stray) => plain.or(stray),
+    }
 }
 
 /// What a gather start (`31 8D 00 00`) says of the gather, or None.
@@ -149,11 +177,12 @@ pub fn start(packet: &[u8]) -> Option<StartOutcome> {
     let at = usize::try_from(node.length).ok().filter(|&n| n > 0)? + 2 + 4;
     let flags = *b.get(at)?;
     let count = *b.get(at + 7)?;
-    let mut out = StartOutcome { node: node.value as u32, flags, ..Default::default() };
+    let mut out = StartOutcome { node: node.value as u32, flags, round: u32_at(b, at - 4)?, grade: u32_at(b, at + 3)?, ..Default::default() };
     for (kind, skills) in records(b, at + 8, count)? {
         out.crit |= kind == 2;
         out.instant |= kind == 1;
         out.lady_luck |= skills.contains(&LADY_LUCK);
+        out.plentiful |= skills.iter().any(|&s| is_plentiful_harvest(s));
     }
     Some(out)
 }
@@ -309,5 +338,22 @@ mod tests {
         let eighth = start(&hex("f701318d00008cd101030000000300000200000008040120030000012a03000032000000640000000000000000000000060164000000016e00000000000000000000006000000010000000060164000000016e00000000000000000000006000000010000000050164000000016e00000000000000000000009000000040000000040120030000012a0300003200000064000000000000000000000004040120030000012a03000032000000640000000000000000000000060164000000016e00000000000000000000006000000010000000010200c800000102c8000038c70000013ac700003c0000003c0000000000000000000000")).unwrap();
         assert!(eighth.appraised() && eighth.instant);
         assert_eq!(start(&hex("15 318d043a978402000000000000000000000000")), None, "refused");
+    }
+
+    /// The three rounds of one node, 2026-12-26 00:43: what each start said, and
+    /// what came (`33 8D`): plain, two grades up with a bonus, a grade up.
+    #[test]
+    fn a_gather_start_says_what_comes_out() {
+        let read = |body: &str| {
+            let body = hex(body);
+            let n = body.len() + 4;
+            let mut packet = vec![(n & 0x7f) as u8 | 0x80, (n >> 7) as u8];
+            packet.extend(body);
+            let s = start(&packet).unwrap();
+            (s.node, s.round, s.grades_up(), s.plentiful)
+        };
+        assert_eq!(read("318d000086b302010000000100000100000005030120030000012a0300006e000000a00000000000000000000000030120030000012a0300006e000000a00000000000000000000000040120030000012a03000032000000640000000000000000000000050164000000016e0000000000000000000000b40000006400000004001e0000001e000000000000000000000000"), (39_302, 1, 0, false));
+        assert_eq!(read("318d000086b302020000000700000300000006030120030000012a0300006e000000a00000000000000000000000030120030000012a0300006e000000a00000000000000000000000040120030000012a03000032000000640000000000000000000000050164000000016e0000000000000000000000b400000064000000050164000000016e0000000000000000000000b400000064000000040001f82a000001fa2a00001e0000001e0000000000000000000000"), (39_302, 2, 2, true));
+        assert_eq!(read("318d000086b302030000000700000200000006060164000000016e00000000000000000000007800000028000000030120030000012a0300006e000000a00000000000000000000000030120030000012a0300006e000000a00000000000000000000000040120030000012a03000032000000640000000000000000000000060164000000016e000000000000000000000078000000280000000300001e0000001e0000000000000000000000"), (39_302, 3, 1, false));
     }
 }

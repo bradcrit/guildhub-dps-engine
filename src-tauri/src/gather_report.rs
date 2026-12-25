@@ -108,7 +108,7 @@ mod tests {
     fn a_report_holds_the_gather_and_the_skills_only() {
         let g = Gathered {
             at: 1_792_500_000, item: 610_670_045, status: 1, count: 1, bonus: 1, extra_item: 0,
-            start: StartOutcome { node: 39_649, flags: 0x83, crit: true, instant: false, lady_luck: false },
+            start: StartOutcome { node: 39_649, flags: 0x83, crit: true, instant: false, lady_luck: false, ..Default::default() },
             skills: vec![(800, 10), (51_200, 3)],
         };
         let r = report(2002, &[g]);
