@@ -161,7 +161,7 @@ const PLUGIN_SURFACE_COMMANDS: &[&str] = &[
     "plugin_fps_admin", "plugin_fps_watch", "plugin_alive", "plugin_hello", "plugin_log", "plugin_screenshot", "plugin_set_docked", "plugin_storage_get",
     "plugin_storage_set", "plugin_widget_area", "plugin_widget_close", "plugin_widget_drag", "plugin_widget_forget",
     "plugin_widget_hello", "plugin_widget_open", "plugin_widget_place", "plugin_widget_post",
-    "plugin_widget_send", "plugin_widget_where", "plugin_widgets_lock", "plugin_widgets_locked", "plugin_game_screen",
+    "plugin_widget_send", "plugin_widget_set_display_name", "plugin_widget_where", "plugin_widgets_lock", "plugin_widgets_locked", "plugin_game_screen",
     // A widget's outline, double-clicked in the layout editor: its own
     // plugin's lock only, only while editing.
     "layout_toggle_widget_lock",
@@ -172,6 +172,12 @@ const PLUGIN_SURFACE_COMMANDS: &[&str] = &[
 /// meter's own windows anything, a plugin's window, the dock or a widget only
 /// `PLUGIN_SURFACE_COMMANDS`.
 pub fn allowed_from(label: &str, command: &str) -> bool {
+    if widgets::preview::is_preview(label) {
+        return command == "plugin_widget_hello";
+    }
+    if command == "plugin_widget_preview" {
+        return is_plugin_window(label);
+    }
     if command == "plugin_refresh" {
         return label == "main";
     }
@@ -196,8 +202,29 @@ pub fn configuration_focused(app: &tauri::AppHandle) -> bool {
 
 /// Whether window `label` is to stay hidden now: AION2 closed, and its
 /// plugins (all the dock's shown ones) set to hide then.
-fn window_game_hides(app: &tauri::AppHandle, label: &str) -> bool {
+pub(crate) fn window_game_hides(app: &tauri::AppHandle, label: &str) -> bool {
     !GAME_OPEN.load(std::sync::atomic::Ordering::Relaxed) && all_listed(&window_plugins(app, label), &hide_closed(app))
+}
+
+/// A panel or dock hidden while the focus rule held it must stay hidden.
+pub(crate) fn window_intentionally_hidden(app: &tauri::AppHandle, label: &str) -> bool {
+    if hotkey_hidden().lock().unwrap_or_else(|e| e.into_inner()).contains(label) {
+        return true;
+    }
+    if label == dock::LABEL {
+        return dock::shown_members(app).is_empty();
+    }
+    if let Some((id, _)) = widgets::parse_label(label) {
+        return disabled(app).contains(&id);
+    }
+    let Some(id) = label.strip_prefix("plugin-") else { return false };
+    if disabled(app).iter().any(|plugin| plugin == id) {
+        return true;
+    }
+    app.try_state::<AppState>()
+        .and_then(|state| state.settings.get(WINDOWS_KEY))
+        .and_then(|json| serde_json::from_str::<Value>(&json).ok())
+        .is_some_and(|windows| windows.get(id).and_then(Value::as_str) == Some("hidden"))
 }
 
 /// Whether `id`'s windows are to stay hidden now: AION2 closed, and the
@@ -216,23 +243,26 @@ pub fn hold_for_game(window: &tauri::WebviewWindow) {
 /// show again the ones hidden so: on the game opening or closing, and on
 /// the setting changing. Windows the player brings back meanwhile stay.
 pub fn sync_game_hiding(app: &tauri::AppHandle) {
+    widgets::preview::cancel_all(app);
     let open = GAME_OPEN.load(std::sync::atomic::Ordering::Relaxed);
     let opted = hide_closed(app);
-    let mut hidden = hidden_for_game().lock().unwrap_or_else(|p| p.into_inner());
     for (label, window) in app.webview_windows() {
         let ids = window_plugins(app, &label);
-        if ids.is_empty() && !hidden.contains(&label) {
-            continue;
-        }
         let hide = !open && all_listed(&ids, &opted);
         if hide {
             let shown = window.is_visible().unwrap_or(false) && !crate::platform::window::is_hidden_in_place(&window);
-            if shown && hidden.insert(label) {
+            if shown && hidden_for_game().lock().unwrap_or_else(|p| p.into_inner()).insert(label) {
                 crate::platform::window::hide_in_place(&window);
             }
-        } else if hidden.remove(&label) {
-            // Closed by its plugin meanwhile: it stays hidden.
-            if widgets::is_closed(&label) {
+            continue;
+        }
+        let was_hidden = hidden_for_game().lock().unwrap_or_else(|p| p.into_inner()).remove(&label);
+        if was_hidden {
+            if widgets::is_closed(&label) || window_intentionally_hidden(app, &label) {
+                continue;
+            }
+            if crate::app::plugin_surface_needs_focus_hold(app, &label) {
+                crate::app::hold_widget_for_focus(&window);
                 continue;
             }
             if !crate::platform::window::reveal_in_place(&window) {
@@ -474,6 +504,7 @@ pub struct PluginHost {
     /// The character as last put on a numbered event, by plugin (a hash of
     /// its JSON): an event carries it only when it changed since (see `flush`).
     character_told: Mutex<HashMap<String, u64>>,
+    encounter_boss: Mutex<EncounterBossPublication>,
     run: String,
     flusher: AtomicBool,
     /// Plugins closed with their window's ×, this run: a reload (an install,
@@ -502,6 +533,7 @@ impl Default for PluginHost {
             off: RwLock::default(),
             seq: Mutex::new(0),
             character_told: Mutex::default(),
+            encounter_boss: Mutex::default(),
             run,
             flusher: AtomicBool::new(false),
             closed: Mutex::default(),
@@ -884,6 +916,7 @@ impl PluginHost {
                 let mut hp_told: Option<Option<(i32, Option<i32>)>> = None;
                 let mut party_told: Option<Value> = None;
                 let mut ready_told: Option<Value> = None;
+                let mut boss_told = 0;
                 use crate::logging::watchdog as wd;
                 loop {
                     wd::plugins_round();
@@ -961,6 +994,14 @@ impl PluginHost {
                     if hp_told != Some(hp) {
                         hp_told = Some(hp);
                         host.tell_permitted(&app, "events:character", "hp", hp.map_or_else(|| serde_json::json!({ "hp": null, "max": null }), hp_event));
+                    }
+                    // The boss being fought, to plugins with
+                    // events:encounter-boss, as it changes. Not read at all
+                    // while no plugin that is on has the permission.
+                    let boss_wanted = !host.on_ids(|l| l.manifest.permissions.iter().any(|p| p == "events:encounter-boss")).is_empty();
+                    if boss_wanted && let Some((revision, boss)) = host.sample_encounter_boss(&app, Some(boss_told)) {
+                        host.tell_permitted(&app, "events:encounter-boss", "encounterBoss", boss);
+                        boss_told = revision;
                     }
                     // The party members whose HP the game sends: names and
                     // classes, to plugins with events:party, as they change.
@@ -1355,6 +1396,13 @@ impl PluginHost {
             });
         }
         self.queued.notify_one();
+    }
+
+    fn sample_encounter_boss(&self, app: &tauri::AppHandle, after: Option<u64>) -> Option<(u64, Value)> {
+        let mut publication = self.encounter_boss.lock().unwrap_or_else(|p| p.into_inner());
+        let state = app.try_state::<AppState>().and_then(|s| s.data_storage.encounter_boss_state());
+        publication.update(state);
+        (after != Some(publication.revision)).then(|| (publication.revision, publication.event()))
     }
 
     /// An unnumbered event to the plugins with a permission.
@@ -1822,6 +1870,7 @@ struct PromptTexts {
     perm_black_market: String,
     perm_kda: String,
     perm_target: String,
+    perm_encounter_boss: String,
     perm_stats: String,
     perm_party: String,
     perm_ready: String,
@@ -1899,6 +1948,7 @@ fn prompt_texts(data_dir: Option<&Path>, lang: &str) -> PromptTexts {
         perm_black_market: perm("permBlackMarket", "See the Black Cloud Merchants' stock when you open their shop: the items and their prices"),
         perm_kda: perm("permKda", "Count your kills, assists and deaths against players, naming the players you kill or help kill"),
         perm_target: perm("permTarget", "See who you have targeted: a player's name, class, level, gear score, combat power, legion, server, Abyss rank and whether they are an ally or an enemy"),
+        perm_encounter_boss: perm("permEncounterBoss", "See the boss you're fighting: its HP and stagger gauge"),
         perm_stats: perm("permStats", "See your character's stats, such as cooldown reduction"),
         perm_party: perm("permParty", "See your party members' names and classes"),
         perm_ready: perm("permReady", "See how many of your party have marked Ready, not who"),
@@ -1970,6 +2020,7 @@ fn describe_permission(t: &PromptTexts, permission: &str) -> String {
         "events:black-market" => t.perm_black_market.clone(),
         "events:kda" => t.perm_kda.clone(),
         "events:target" => t.perm_target.clone(),
+        "events:encounter-boss" => t.perm_encounter_boss.clone(),
         "events:stats" => t.perm_stats.clone(),
         "events:party" => t.perm_party.clone(),
         "events:ready" => t.perm_ready.clone(),
@@ -2753,6 +2804,9 @@ pub fn toggle_windows(app: &tauri::AppHandle, pins: bool) -> bool {
         hidden.insert(label);
     }
     PINS_HIDDEN.store(pins, std::sync::atomic::Ordering::Relaxed);
+    if pins {
+        widgets::preview::cancel_all(app);
+    }
     false
 }
 
@@ -2910,6 +2964,7 @@ pub fn plugin_close(app: tauri::AppHandle, window: tauri::WebviewWindow, plugin:
     dock::cancel_manual_open();
     remember_window(&app, &id, Some("hidden"));
     note_user_closed(&id, true);
+    widgets::preview::cancel_for_plugin(&app, &id);
     // Docked: its tab goes; the dock with the last one (dock::sync).
     if window.label() == dock::LABEL {
         dock::sync(&app, None);
@@ -2942,6 +2997,11 @@ pub fn plugin_hello(app: tauri::AppHandle, window: tauri::WebviewWindow, plugin:
     }
     let host = host(&app)?;
     let manifest = host.with(&id, |l| l.manifest.clone()).ok_or("plugin not loaded")?;
+    let preview_session = if fresh == Some(true) && manifest.permissions.iter().any(|p| p == "widgets") {
+        widgets::preview::register(&id, window.label())
+    } else {
+        None
+    };
     let replay: Vec<Value> = host
         .log
         .lock()
@@ -2955,6 +3015,7 @@ pub fn plugin_hello(app: tauri::AppHandle, window: tauri::WebviewWindow, plugin:
     let language = app.try_state::<AppState>().and_then(|s| s.settings.get("dpsMeter.language")).unwrap_or_else(|| "en".into());
     Ok(serde_json::json!({
         "manifest": manifest,
+        "previewSession": preview_session,
         "replay": replay,
         "run": host.run,
         "character": character,
@@ -2967,6 +3028,11 @@ pub fn plugin_hello(app: tauri::AppHandle, window: tauri::WebviewWindow, plugin:
         // Your HP now (meter 2.1.13 on), with events:character.
         "hp": if manifest.permissions.iter().any(|p| p == "events:character") {
             app.try_state::<AppState>().and_then(|s| s.data_storage.own_hp()).map(hp_event)
+        } else {
+            None
+        },
+        "encounterBoss": if manifest.permissions.iter().any(|p| p == "events:encounter-boss") {
+            host.sample_encounter_boss(&app, None).map(|(_, sample)| sample)
         } else {
             None
         },
@@ -3122,6 +3188,72 @@ pub fn tell_game_menu(app: &tauri::AppHandle, open: Option<bool>) {
             let _ = app.emit_to(label.as_str(), "plugin-event", event);
         }
     }
+}
+
+/// The hello response and live event share a revision, including clears.
+#[derive(Default)]
+struct EncounterBossPublication {
+    revision: u64,
+    state: Option<crate::combat::data_storage::EncounterBossState>,
+    data: Value,
+}
+
+impl EncounterBossPublication {
+    fn update(&mut self, state: Option<crate::combat::data_storage::EncounterBossState>) {
+        if state == self.state {
+            return;
+        }
+        self.state = state;
+        self.revision += 1;
+        self.data = serde_json::json!(self.state);
+        if let Some(sample) = self.data.as_object_mut() {
+            sample.insert("at".into(), crate::clock::now_ms().into());
+        }
+    }
+
+    fn event(&self) -> Value {
+        serde_json::json!({ "revision": self.revision, "data": self.data })
+    }
+}
+
+#[cfg(test)]
+#[test]
+fn encounter_boss_publication_keeps_timestamp_until_state_changes() {
+    let storage = crate::combat::data_storage::DataStorage::new();
+    storage.append_mob(501, 2_980_040);
+    storage.register_boss(501);
+    storage.set_current_target(501);
+
+    let mut publication = EncounterBossPublication::default();
+    assert_eq!(publication.event(), serde_json::json!({ "revision": 0, "data": null }));
+    let at = 1_700_000_000_000_i64;
+    crate::clock::set_override(Some(at));
+    publication.update(storage.encounter_boss_state());
+    crate::clock::set_override(Some(at + 1));
+    publication.update(storage.encounter_boss_state());
+    crate::clock::set_override(None);
+    assert_eq!(publication.revision, 1);
+    assert_eq!(publication.data["at"], at);
+
+    // Its spawn record sent again (back in view): the same boss.
+    storage.note_summon_spawn(501);
+    storage.append_mob(501, 2_980_040);
+    storage.register_boss(501);
+    publication.update(storage.encounter_boss_state());
+    assert_eq!(publication.revision, 1, "a re-sent spawn record is the same boss");
+
+    // Gone and spawned again at the same id: an identical-looking new boss.
+    storage.note_despawn(501);
+    storage.note_summon_spawn(501);
+    storage.append_mob(501, 2_980_040);
+    storage.register_boss(501);
+    storage.set_current_target(501);
+    publication.update(storage.encounter_boss_state());
+    assert_eq!(publication.revision, 2, "an identical-looking respawn is a new boss");
+
+    storage.note_map_load(600_012);
+    publication.update(storage.encounter_boss_state());
+    assert_eq!(publication.event(), serde_json::json!({ "revision": 3, "data": null }));
 }
 
 /// Your HP and its maximum for plugins: `{ hp, max }`, max null until the
@@ -3718,6 +3850,7 @@ mod tests {
         for label in ["plugin-ping", "plugins-dock", "pw_ping_ping"] {
             assert!(allowed_from(label, "plugin_storage_get"), "{label}");
             assert!(allowed_from(label, "plugin_log"), "{label}");
+            assert!(allowed_from(label, "plugin_widget_set_display_name"), "{label}");
             assert!(allowed_from(label, "open_url"), "{label}");
             for cmd in ["show_update_window", "send_logs_to_dev", "plugin_add_folder", "plugin_install", "update_settings", "capture_screenshot", "set_run_as_admin"] {
                 assert!(!allowed_from(label, cmd), "{label} {cmd}");

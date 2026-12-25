@@ -42,6 +42,9 @@ online = [
     "dep:discord-rich-presence",
     "dep:ed25519-dalek",
     "dep:tokio-tungstenite",
+    "dep:mdns-sd",
+    "dep:qrcode",
+    "dep:socket2",
 ]
 desktop = [
     "dep:tauri",
@@ -161,6 +164,14 @@ flate2 = { version = "1.1.10", optional = true }
 # Evidence slices are compressed with zstd (share::compress_slice); the log
 # service reads it with a pure-Rust decoder.
 zstd = { version = "0.14.3", default-features = false, optional = true }
+# The companion app for phones and tablets (stream_overlay::discovery): the meter
+# announces its live feed on the local network (mDNS/Bonjour, pure Rust, the
+# same on every system) and shows a QR code to pair the app with.
+mdns-sd = { version = "0.22", default-features = false, optional = true }
+qrcode = { version = "0.15", default-features = false, features = ["std", "svg"], optional = true }
+# TCP keepalive on the companion app's feed, so a phone that slept or left the
+# network stops counting as connected within a minute (already in the tree via tokio).
+socket2 = { version = "0.6", optional = true }
 
 [target.'cfg(windows)'.dependencies]
 # WebView2's own interfaces (the ones Tauri uses), for asking a window's
@@ -194,6 +205,8 @@ windows = { version = "0.59", features = [
     "Win32_UI_Shell_Common",
     # The game's frame rate, from DXGI's Present events (platform/win32/fps.rs).
     "Win32_System_Diagnostics_Etw",
+    "Win32_System_Diagnostics_ToolHelp",
+    "Win32_System_RemoteDesktop",
     "Win32_System_Time",
 ] }
 

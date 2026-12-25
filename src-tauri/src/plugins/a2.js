@@ -120,6 +120,18 @@
 //                                              them (permission "events:character", meter 2.1.30 on):
 //                                              c = { skill, charges (left after this use), nextMs (until
 //                                              the next is back), at }
+//   a2.on("encounterBoss", (boss) => ...)      the boss the meter is fighting, read only (permission
+//                                              "events:encounter-boss", meter 2.1.31 on): the latest on start,
+//                                              then each change. null on a map load, a reset, once it dies, or
+//                                              when the meter is on no boss. boss = { encounterId, entityId,
+//                                              npcCode, currentHp, maxHp, hpPercent, staggerPercent,
+//                                              staggerBroken, at }. encounterId is new for each boss spawn (a
+//                                              boss at a reused entityId too); HP fields are null until the game
+//                                              sends them, maxHp from the boss's spawn only, hpPercent null
+//                                              unless both are known; staggerPercent how far the gauge is worn
+//                                              down (0 to 100) and staggerBroken whether it is broken, null with
+//                                              no gauge reading since the last reset; at the time of the change
+//                                              (Unix ms)
 //   a2.on("target", (t) => ...)               what you selected, as you select it (permission "events:target",
 //                                              meter 2.1.25 on): t = { entityId, player, name, class, level,
 //                                              gearScore, combatPower, legion, serverId, abyssGrade, side
@@ -273,7 +285,19 @@
 //   Widgets (permission "widgets", meter 2.0.68 on): small windows of the plugin's own, each
 //   showing its widget.html (?name=<name>), which the player can drag anywhere and lock in place.
 //   From the plugin's page:
-//   await a2.widgets.open("name", { width, height })  open one, or show it again; at most 16
+//   await a2.widgets.open("name", { width, height, displayName: "My widget" })
+//     Open or show a widget (at most 16). Omit displayName to keep the stored caption.
+//   await a2.widgets.setDisplayName("name", "New caption")  change its Edit Layout caption
+//     without touching the window. Pass "" to use the widget ID again.
+//   await a2.widgets.preview("name", { data })  ask the player to preview at the saved place for up
+//                                              to 5 seconds, including while AION2 is closed. Call
+//                                              from the plugin page's Preview button and feature-test
+//                                              on older meters. Returns { status: "started" |
+//                                              "cancelled" | "unavailable" | "already-visible" }.
+//                                              The optional data is sent to this preview as "widget".
+//                                              On start, id and expiresAt (epoch ms) identify the lease.
+//                                             "widget-preview-ended" ({ id }) can arrive before the result.
+//                                             Windows only. The player must have placed the widget.
 //   await a2.widgets.close("name")
 //   await a2.widgets.forget("name")            closed for good: its place and size go, and the layout
 //                                              editor stops showing it (a bar removed; meter 2.1.27 on)
@@ -443,6 +467,8 @@
     }),
     widgets: Object.freeze({
       open: (name, size) => call("widgets.open", [String(name), size || {}]),
+      setDisplayName: (name, displayName) => call("widgets.setDisplayName", [String(name), displayName]),
+      preview: (name, options) => call("widgets.preview", [String(name), options?.data ?? null]),
       close: (name) => call("widgets.close", [String(name)]),
       forget: (name) => call("widgets.forget", [String(name)]),
       send: (name, data) => call("widgets.send", [String(name), data]),

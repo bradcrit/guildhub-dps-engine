@@ -1,4 +1,10 @@
 {
+  "widgetPreview": {
+    "title": "Widget-Vorschau",
+    "message": "{name} bis zu 5 Sekunden lang anzeigen?",
+    "cancel": "Abbrechen",
+    "approve": "Widget anzeigen"
+  },
   "header": {
     "title": "A2Tools DPS-Meter",
     "pluginDock": "Plugin-Dock",
@@ -522,7 +528,13 @@
       "sourceLayout": "Gesamtes Layout (über das Spiel strecken)",
       "sourceFpPin": "Flugkraft-Pin",
       "sourceDamageNumbers": "Schwebende Zahlen",
-      "sourceWidget": "Widget: {name}"
+      "sourceWidget": "Widget: {name}",
+      "appTitle": "Handy-/Tablet-App",
+      "appHelp": "Scanne diesen Code mit der Kamera deines Handys oder Tablets (oder in der App AiDPS Companion für iPhone, iPad und Android), um das Meter dort zu sehen. Das Gerät muss im selben Netzwerk sein wie dieser Computer.",
+      "appHide": "Meter hier ausblenden, während die App verbunden ist",
+      "appConnected": "Verbundene Apps: {count}",
+      "appShowCode": "Kopplungscode anzeigen",
+      "appHideCode": "Kopplungscode ausblenden"
     },
     "version": "Version",
     "update": {
@@ -888,6 +900,7 @@
       "permLoot": "Deine Beute sehen: Gegenstände, die du aufhebst oder erhältst, und was du sammelst",
       "permBlackMarket": "Das Angebot des Schwarzwolken-Händlers sehen, wenn du den Laden öffnest: die Gegenstände und ihre Preise",
       "permKda": "Zählt deine Kills, Assists und Tode gegen Spieler und nennt die Spieler, die du tötest oder töten hilfst",
+      "permEncounterBoss": "Den Boss sehen, gegen den du kämpfst: seine HP und seine Stagger-Leiste",
       "permTarget": "Sehen, wen du anvisiert hast: Name, Klasse, Stufe, Ausrüstungswert, Kampfkraft, Legion, Server und Abyss-Rang eines Spielers und ob er Verbündeter oder Feind ist",
       "permStats": "Die Werte deines Charakters sehen, etwa die Abklingzeitverringerung",
       "permParty": "Die Namen und Klassen deiner Gruppenmitglieder sehen",
@@ -914,6 +927,7 @@
       "chipLootRolls": "Würfel-Beute",
       "chipBlackMarket": "Schwarzwolken-Händler",
       "chipKda": "PvP-Kills und -Tode",
+      "chipEncounterBoss": "Boss-HP und Stagger",
       "chipTarget": "Dein Ziel",
       "chipDeathRecap": "Wer dich getötet hat",
       "chipBossTimers": "Boss-Timer",
@@ -1169,6 +1183,16 @@
       "sticky": {
         "label": "Haftende Krits",
         "tip": "Krits erscheinen oben, bleiben stehen und verblassen, statt zu wandern."
+      },
+      "stickyDuration": {
+        "label": "Dauer haftender kritischer Treffer",
+        "tip": "Sind alle Plätze belegt, bewegen sich weitere kritische Treffer entlang der Bahn.",
+        "options": {
+          "auto": "Auto"
+        }
+      },
+      "stickySlots": {
+        "label": "Plätze für haftende kritische Treffer"
       },
       "iconSide": {
         "label": "Symbolseite",

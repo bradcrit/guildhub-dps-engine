@@ -1,4 +1,10 @@
 {
+  "widgetPreview": {
+    "title": "小工具預覽",
+    "message": "預覽 {name}，最長 5 秒？",
+    "cancel": "取消",
+    "approve": "預覽小工具"
+  },
   "header": {
     "title": "A2Tools DPS Meter",
     "pluginDock": "外掛停駐列",
@@ -522,7 +528,13 @@
       "sourceLayout": "整體版面（延展覆蓋在遊戲上）",
       "sourceFpPin": "飛行力標記",
       "sourceDamageNumbers": "浮動數字",
-      "sourceWidget": "小工具：{name}"
+      "sourceWidget": "小工具：{name}",
+      "appTitle": "手機 / 平板 App",
+      "appHelp": "用手機或平板的相機(或在適用於 iPhone、iPad 與 Android 的 AiDPS Companion App 中)掃描此碼,即可在裝置上查看統計。裝置需與這台電腦連接同一網路。",
+      "appHide": "App 連線時在此隱藏統計視窗",
+      "appConnected": "已連線的 App:{count}",
+      "appShowCode": "顯示配對碼",
+      "appHideCode": "隱藏配對碼"
     },
     "version": "版本",
     "update": {
@@ -888,6 +900,7 @@
       "permLoot": "查看你的戰利品:撿到或獲得的物品,以及採集到的東西",
       "permBlackMarket": "打開商店時查看黑雲商人的貨品：物品及其價格",
       "permKda": "統計你對玩家的擊殺、助攻與死亡，並列出你擊殺或協助擊殺的玩家名稱",
+      "permEncounterBoss": "查看你正在戰鬥的首領：其 HP 與破防條",
       "permTarget": "查看你選取的目標：玩家的名稱、職業、等級、裝備評分、戰鬥力、軍團、伺服器、深淵階級，以及是友方還是敵方",
       "permStats": "查看你角色的屬性，例如冷卻縮減",
       "permParty": "查看隊伍成員的名稱與職業",
@@ -914,6 +927,7 @@
       "chipLootRolls": "擲骰",
       "chipBlackMarket": "黑雲商人",
       "chipKda": "PvP 擊殺與死亡",
+      "chipEncounterBoss": "首領 HP 與破防",
       "chipTarget": "你的目標",
       "chipDeathRecap": "誰擊殺了你",
       "chipBossTimers": "首領計時",
@@ -1169,6 +1183,16 @@
       "sticky": {
         "label": "暴擊固定",
         "tip": "暴擊在上方彈出並停留原處後淡出，而不是飄動。"
+      },
+      "stickyDuration": {
+        "label": "固定暴擊顯示時間",
+        "tip": "所有位置占滿後，後續暴擊數字將沿軌跡移動。",
+        "options": {
+          "auto": "自動"
+        }
+      },
+      "stickySlots": {
+        "label": "固定暴擊欄位"
       },
       "iconSide": {
         "label": "圖示位置",

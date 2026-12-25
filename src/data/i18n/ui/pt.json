@@ -1,4 +1,10 @@
 {
+  "widgetPreview": {
+    "title": "Prévia do widget",
+    "message": "Visualizar {name} por até 5 segundos?",
+    "cancel": "Cancelar",
+    "approve": "Visualizar widget"
+  },
   "header": {
     "title": "A2Tools DPS Meter",
     "pluginDock": "Painel de plugins",
@@ -522,7 +528,13 @@
       "sourceLayout": "Layout completo (esticado sobre o jogo)",
       "sourceFpPin": "Marcador de poder de voo",
       "sourceDamageNumbers": "Números flutuantes",
-      "sourceWidget": "Widget: {name}"
+      "sourceWidget": "Widget: {name}",
+      "appTitle": "App para celular / tablet",
+      "appHelp": "Escaneie este código com a câmera do seu celular ou tablet (ou no app AiDPS Companion para iPhone, iPad e Android) para ver o medidor nele. O aparelho precisa estar na mesma rede que este computador.",
+      "appHide": "Ocultar o medidor aqui enquanto o app estiver conectado",
+      "appConnected": "Apps conectados: {count}",
+      "appShowCode": "Mostrar código de emparelhamento",
+      "appHideCode": "Ocultar código de emparelhamento"
     },
     "version": "Versão",
     "update": {
@@ -888,6 +900,7 @@
       "permLoot": "Ver seu saque: os itens que você pega ou recebe, e o que você coleta",
       "permBlackMarket": "Ver o estoque do Mercador da Nuvem Negra ao abrir a loja: os itens e seus preços",
       "permKda": "Contar seus abates, assistências e mortes contra jogadores, com o nome dos jogadores que você abate ou ajuda a abater",
+      "permEncounterBoss": "Ver o chefe que você está enfrentando: o HP e a barra de atordoamento dele",
       "permTarget": "Ver quem você selecionou: o nome, a classe, o nível, a pontuação de equipamento, o poder de combate, a legião, o servidor e a patente do Abismo de um jogador, e se é aliado ou inimigo",
       "permStats": "Ver os atributos do seu personagem, como a redução de recarga",
       "permParty": "Ver os nomes e classes dos membros do seu grupo",
@@ -914,6 +927,7 @@
       "chipLootRolls": "Saque por dados",
       "chipBlackMarket": "Mercador da Nuvem Negra",
       "chipKda": "Abates e mortes JxJ",
+      "chipEncounterBoss": "HP e atordoamento do chefe",
       "chipTarget": "Seu alvo",
       "chipDeathRecap": "Quem te matou",
       "chipBossTimers": "Timers de chefes",
@@ -1169,6 +1183,16 @@
       "sticky": {
         "label": "Críticos fixos",
         "tip": "Os críticos aparecem no alto, ficam parados e somem, em vez de se deslocar."
+      },
+      "stickyDuration": {
+        "label": "Duração dos críticos fixos",
+        "tip": "Quando todos os espaços estão ocupados, os próximos críticos seguem a trajetória.",
+        "options": {
+          "auto": "Automático"
+        }
+      },
+      "stickySlots": {
+        "label": "Espaços para críticos fixos"
       },
       "iconSide": {
         "label": "Lado do ícone",

@@ -1,4 +1,10 @@
 {
+  "widgetPreview": {
+    "title": "ウィジェットのプレビュー",
+    "message": "{name} を最大5秒間プレビューしますか？",
+    "cancel": "キャンセル",
+    "approve": "プレビュー"
+  },
   "header": {
     "title": "A2Tools DPS Meter",
     "pluginDock": "プラグインドック",
@@ -522,7 +528,13 @@
       "sourceLayout": "全体レイアウト（ゲームに重ねて引き伸ばす）",
       "sourceFpPin": "飛行力ピン",
       "sourceDamageNumbers": "フローティング数値",
-      "sourceWidget": "ウィジェット: {name}"
+      "sourceWidget": "ウィジェット: {name}",
+      "appTitle": "スマートフォン / タブレット アプリ",
+      "appHelp": "スマートフォンまたはタブレットのカメラ(または iPhone・iPad・Android 用の AiDPS Companion アプリ)でこのコードを読み取ると、そちらでメーターを表示できます。端末はこのコンピュータと同じネットワークに接続してください。",
+      "appHide": "アプリ接続中はここでメーターを隠す",
+      "appConnected": "接続中のアプリ: {count}",
+      "appShowCode": "ペアリングコードを表示",
+      "appHideCode": "ペアリングコードを隠す"
     },
     "version": "バージョン",
     "update": {
@@ -888,6 +900,7 @@
       "permLoot": "入手品を見る:拾ったり受け取ったりしたアイテムと採集したもの",
       "permBlackMarket": "ショップを開いたときの黒雲商人の品揃えを表示：アイテムとその価格",
       "permKda": "プレイヤーに対するキル、アシスト、デスを数え、キルまたはアシストした相手の名前を伝えます",
+      "permEncounterBoss": "戦っているボスを見る：HPとスタンゲージ",
       "permTarget": "選択中のターゲットを見る：プレイヤーの名前、クラス、レベル、装備スコア、戦闘力、レギオン、サーバー、アビス階級、味方か敵か",
       "permStats": "キャラクターの能力値（クールタイム短縮など）を見る",
       "permParty": "パーティメンバーの名前とクラスを見る",
@@ -914,6 +927,7 @@
       "chipLootRolls": "ダイスロール",
       "chipBlackMarket": "黒雲商人",
       "chipKda": "PvPのキルとデス",
+      "chipEncounterBoss": "ボスのHPとスタン",
       "chipTarget": "ターゲット",
       "chipDeathRecap": "あなたを倒した相手",
       "chipBossTimers": "ボスタイマー",
@@ -1169,6 +1183,16 @@
       "sticky": {
         "label": "クリティカルを固定",
         "tip": "クリティカルは流れずに上の方に出て、その場に留まってから消えます。"
+      },
+      "stickyDuration": {
+        "label": "固定クリティカルの表示時間",
+        "tip": "全スロットが埋まると、以降のクリティカルは軌道に沿って移動します。",
+        "options": {
+          "auto": "自動"
+        }
+      },
+      "stickySlots": {
+        "label": "固定クリティカルの表示枠"
       },
       "iconSide": {
         "label": "アイコンの位置",

@@ -18,6 +18,9 @@ use tauri::{Emitter, Manager};
 
 use super::{host, require, valid_id, window_plugin};
 use crate::app::AppState;
+use crate::config::settings::Settings;
+
+pub(crate) mod preview;
 
 /// Most widgets one plugin may have open.
 const MAX_WIDGETS: usize = 16;
@@ -53,6 +56,75 @@ fn place_key(id: &str, name: &str) -> String {
 /// seconds): `width,height,when`, for its stand-in while the layout is edited.
 fn size_key(id: &str, name: &str) -> String {
     format!("dpsMeter.pluginWidgetSize.{id}.{name}")
+}
+
+fn display_name_key(id: &str, name: &str) -> String {
+    format!("dpsMeter.pluginWidgetDisplayName.{id}.{name}")
+}
+
+/// Invisible characters that reorder or hide text (bidi controls, zero-width
+/// marks): a caption is plain text after the plugin's name, so none of them.
+fn is_invisible_format(c: char) -> bool {
+    matches!(c, '\u{200B}'..='\u{200F}' | '\u{202A}'..='\u{202E}' | '\u{2060}'..='\u{2064}'
+        | '\u{2066}'..='\u{2069}' | '\u{FEFF}' | '\u{061C}')
+}
+
+fn normalize_display_name(value: &str) -> String {
+    value.trim().chars()
+        .map(|c| if c.is_whitespace() { ' ' } else { c })
+        .filter(|c| !c.is_control() && !is_invisible_format(*c))
+        .take(80)
+        .collect::<String>()
+        .trim()
+        .to_owned()
+}
+
+fn store_display_name(settings: &Settings, id: &str, name: &str, value: &str) -> bool {
+    let key = display_name_key(id, name);
+    if value.is_empty() {
+        if settings.get(&key).is_none() {
+            return false;
+        }
+        settings.remove(&key);
+        true
+    } else {
+        settings.set(&key, value)
+    }
+}
+
+/// Whether `name` may get a caption: it has one already, or the plugin has
+/// fewer than MAX_WIDGETS. Any valid name can be given one, opened or not, so
+/// a plugin looping over names would otherwise grow settings.json without end.
+fn display_name_room(settings: &Settings, id: &str, name: &str) -> bool {
+    if settings.get(&display_name_key(id, name)).is_some() {
+        return true;
+    }
+    let prefix = display_name_key(id, "");
+    settings.get_all().keys().filter(|k| k.starts_with(&prefix)).count() < MAX_WIDGETS
+}
+
+// Pair the stored caption with its revision so a hello and a live event
+// can arrive in either order without restoring stale text.
+static CAPTION_REVISION: Mutex<u64> = Mutex::new(0);
+
+fn update_display_name(app: &tauri::AppHandle, id: &str, name: &str, value: &str) {
+    let Some(state) = app.try_state::<AppState>() else { return };
+    let value = normalize_display_name(value);
+    if !value.is_empty() && !display_name_room(&state.settings, id, name) {
+        tracing::info!("Plugin {id}: widget caption for {name} not kept (at most {MAX_WIDGETS})");
+        return;
+    }
+    let revision = {
+        let mut revision = CAPTION_REVISION.lock().unwrap_or_else(|p| p.into_inner());
+        if !store_display_name(&state.settings, id, name, &value) {
+            return;
+        }
+        *revision += 1;
+        *revision
+    };
+    let event = serde_json::json!({ "plugin": id, "event": "widget-caption",
+                                    "data": { "displayName": value, "revision": revision } });
+    let _ = app.emit_to(label(id, name), "plugin-event", event);
 }
 
 fn is_locked(app: &tauri::AppHandle, id: &str) -> bool {
@@ -210,6 +282,7 @@ pub async fn plugin_widget_open(
     name: String,
     width: f64,
     height: f64,
+    display_name: Option<String>,
 ) -> Result<(), String> {
     let id = window_plugin(&window, plugin.as_deref())?;
     require(&app, &id, "widgets")?;
@@ -235,7 +308,39 @@ pub async fn plugin_widget_open(
     // first stayed on screen, frozen, which nothing could close (Roster's
     // tracker asked twice 55 ms apart at start, KDE VM, 2026-12-06; Catson).
     let _opening = Opening::claim(label(&id, &name)).await;
-    open(&app, &id, &name, width, height)
+    open(&app, &id, &name, width, height)?;
+    if let Some(value) = display_name {
+        update_display_name(&app, &id, &name, &value);
+    }
+    preview::cancel_if_live(&app, &id, &name);
+    Ok(())
+}
+
+/// Change a widget's Edit Layout caption even when its window is closed.
+#[tauri::command]
+pub fn plugin_widget_set_display_name(
+    app: tauri::AppHandle,
+    window: tauri::WebviewWindow,
+    plugin: Option<String>,
+    name: String,
+    display_name: String,
+) -> Result<(), String> {
+    let id = window_plugin(&window, plugin.as_deref())?;
+    require(&app, &id, "widgets")?;
+    if super::disabled(&app).contains(&id) {
+        return Err("that plugin is turned off".into());
+    }
+    if !valid_name(&name) {
+        return Err("bad widget name".into());
+    }
+    let full = app.try_state::<AppState>().is_some_and(|s| {
+        !normalize_display_name(&display_name).is_empty() && !display_name_room(&s.settings, &id, &name)
+    });
+    if full {
+        return Err(format!("at most {MAX_WIDGETS} widget captions"));
+    }
+    update_display_name(&app, &id, &name, &display_name);
+    Ok(())
 }
 
 /// The widgets being opened now, by label (`plugin_widget_open`).
@@ -268,60 +373,18 @@ impl Drop for Opening {
     }
 }
 
-/// Open widget `name` of plugin `id`, or show it again if it is open.
-fn open(app: &tauri::AppHandle, id: &str, name: &str, width: f64, height: f64) -> Result<(), String> {
-    let (app, id, name) = (app.clone(), id.to_string(), name.to_string());
-    // Asked for in the page's CSS px: at the interface size.
-    let (width, height) = (crate::ui_scale::css(width), crate::ui_scale::css(height));
-    if let Some(widget) = app.get_webview_window(&label(&id, &name)) {
-        closed().lock().unwrap_or_else(|p| p.into_inner()).remove(widget.label());
-        crate::platform::window::set_size(&widget, tauri::LogicalSize::new(width, height).into());
-        // Grown past the screen's edge, or the screen it was on gone.
-        if let Ok(at) = widget.outer_position() {
-            let (x, y) = keep_on_screen(&app, &widget, (at.x, at.y), None);
-            if (x, y) != (at.x, at.y) {
-                let _ = widget.set_position(tauri::PhysicalPosition::new(x, y));
-            }
-        }
-        if super::game_hides(&app, &id) {
-            super::hold_for_game(&widget);
-        } else if !super::hold_for_hotkey(&widget) {
-            if crate::app::widget_needs_focus_hold(&app, widget.label()) {
-                crate::app::hold_widget_for_focus(&widget);
-            } else if !crate::platform::window::reveal_in_place(&widget) {
-                crate::platform::window::show_on_top_without_focus(&widget);
-            }
-        }
-        apply_lock(&widget, is_locked(&app, &id));
-        return Ok(());
-    }
-    if all_widgets(&app, &id).len() >= MAX_WIDGETS {
-        // Room made by a closed one going for good, if there is one.
-        let Some(spare) = all_widgets(&app, &id).into_iter().find(|w| is_closed(w.label())) else {
-            return Err(format!("at most {MAX_WIDGETS} widgets"));
-        };
-        closed().lock().unwrap_or_else(|p| p.into_inner()).remove(spare.label());
-        areas().lock().unwrap_or_else(|p| p.into_inner()).remove(spare.label());
-        let _ = spare.destroy();
-    }
-    let plugin_name = host(&app)?.with(&id, |l| l.manifest.name.clone()).ok_or("no such plugin")?;
-    // A new page: what an earlier one of this name was sent isn't its.
-    last_sent().lock().unwrap_or_else(|p| p.into_inner()).remove(&label(&id, &name));
-    let script = format!(
-        "window.__A2_PLUGIN_ID__ = {}; window.__A2_WIDGET__ = {};",
-        serde_json::to_string(&id).unwrap_or_default(),
-        serde_json::to_string(&name).unwrap_or_default(),
-    );
-    let title = format!("{plugin_name} · {name}");
-    let label = label(&id, &name);
-    crate::app::note_window_title(&title, &label);
-    let starts_focus_hidden = crate::app::widget_needs_focus_hold(&app, &label);
-    let defer_initial_show = crate::platform::window::widget_build_hidden();
-    let initially_visible =
-        !defer_initial_show && (!starts_focus_hidden || crate::platform::window::HIDE_AFTER_BUILD);
-    let front = crate::platform::window::front_window();
+/// The native surface shared by live widgets and temporary previews.
+fn build_widget(
+    app: &tauri::AppHandle,
+    label: String,
+    title: String,
+    script: String,
+    width: f64,
+    height: f64,
+    initially_visible: bool,
+) -> Result<tauri::WebviewWindow, String> {
     let widget = crate::platform::window::share_process(
-        tauri::WebviewWindowBuilder::new(&app, label, tauri::WebviewUrl::App("plugin-widget.html".into())),
+        tauri::WebviewWindowBuilder::new(app, label, tauri::WebviewUrl::App("plugin-widget.html".into())),
         crate::platform::ProcessGroup::Plugins,
     )
         .initialization_script(script)
@@ -352,6 +415,62 @@ fn open(app: &tauri::AppHandle, id: &str, name: &str, width: f64, height: f64) -
         .build()
         .map_err(|e| e.to_string())?;
     crate::platform::window::joined(&widget, crate::platform::ProcessGroup::Plugins);
+    Ok(widget)
+}
+
+/// Open widget `name` of plugin `id`, or show it again if it is open.
+fn open(app: &tauri::AppHandle, id: &str, name: &str, width: f64, height: f64) -> Result<(), String> {
+    let (app, id, name) = (app.clone(), id.to_string(), name.to_string());
+    // Asked for in the page's CSS px: at the interface size.
+    let (width, height) = (crate::ui_scale::css(width), crate::ui_scale::css(height));
+    if let Some(widget) = app.get_webview_window(&label(&id, &name)) {
+        closed().lock().unwrap_or_else(|p| p.into_inner()).remove(widget.label());
+        crate::platform::window::set_size(&widget, tauri::LogicalSize::new(width, height).into());
+        // Grown past the screen's edge, or the screen it was on gone.
+        if let Ok(at) = widget.outer_position() {
+            let (x, y) = keep_on_screen(&app, &widget, (at.x, at.y), None);
+            if (x, y) != (at.x, at.y) {
+                let _ = widget.set_position(tauri::PhysicalPosition::new(x, y));
+            }
+        }
+        if super::game_hides(&app, &id) {
+            super::hold_for_game(&widget);
+        } else if !super::hold_for_hotkey(&widget) {
+            if crate::app::plugin_surface_needs_focus_hold(&app, widget.label()) {
+                crate::app::hold_widget_for_focus(&widget);
+            } else if !crate::platform::window::reveal_in_place(&widget) {
+                crate::platform::window::show_on_top_without_focus(&widget);
+            }
+        }
+        apply_lock(&widget, is_locked(&app, &id));
+        return Ok(());
+    }
+    if all_widgets(&app, &id).len() >= MAX_WIDGETS {
+        // Room made by a closed one going for good, if there is one.
+        let Some(spare) = all_widgets(&app, &id).into_iter().find(|w| is_closed(w.label())) else {
+            return Err(format!("at most {MAX_WIDGETS} widgets"));
+        };
+        closed().lock().unwrap_or_else(|p| p.into_inner()).remove(spare.label());
+        areas().lock().unwrap_or_else(|p| p.into_inner()).remove(spare.label());
+        let _ = spare.destroy();
+    }
+    let plugin_name = host(&app)?.with(&id, |l| l.manifest.name.clone()).ok_or("no such plugin")?;
+    // A new page: what an earlier one of this name was sent isn't its.
+    last_sent().lock().unwrap_or_else(|p| p.into_inner()).remove(&label(&id, &name));
+    let script = format!(
+        "window.__A2_PLUGIN_ID__ = {}; window.__A2_WIDGET__ = {};",
+        serde_json::to_string(&id).unwrap_or_default(),
+        serde_json::to_string(&name).unwrap_or_default(),
+    );
+    let title = format!("{plugin_name} · {name}");
+    let label = label(&id, &name);
+    crate::app::note_window_title(&title, &label);
+    let starts_focus_hidden = crate::app::plugin_surface_needs_focus_hold(&app, &label);
+    let defer_initial_show = crate::platform::window::widget_build_hidden();
+    let initially_visible =
+        !defer_initial_show && (!starts_focus_hidden || crate::platform::window::HIDE_AFTER_BUILD);
+    let front = crate::platform::window::front_window();
+    let widget = build_widget(&app, label, title, script, width, height, initially_visible)?;
     // Never in front of the game: an alert icon appearing must not tab the
     // player out of it.
     crate::platform::window::never_activate(&widget, front);
@@ -381,7 +500,7 @@ fn open(app: &tauri::AppHandle, id: &str, name: &str, width: f64, height: f64) -
     if super::game_hides(&app, &id) {
         super::hold_for_game(&widget);
     } else if !super::hold_for_hotkey(&widget) {
-        if starts_focus_hidden || crate::app::widget_needs_focus_hold(&app, widget.label()) {
+        if starts_focus_hidden || crate::app::plugin_surface_needs_focus_hold(&app, widget.label()) {
             crate::app::hold_widget_for_focus(&widget);
         } else if defer_initial_show {
             crate::platform::window::show_on_top_without_focus(&widget);
@@ -675,6 +794,7 @@ pub fn plugin_widget_forget(app: tauri::AppHandle, window: tauri::WebviewWindow,
         state.settings.remove(&place_key(&id, &name));
         state.settings.remove(&size_key(&id, &name));
     }
+    update_display_name(&app, &id, &name, "");
     tracing::debug!("Widgets: {id} forgets {name:?} (from {})", window.label());
     Ok(())
 }
@@ -765,11 +885,14 @@ pub fn plugin_widgets_locked(app: tauri::AppHandle, window: tauri::WebviewWindow
 /// What a widget's host page needs to start, including its click-through state.
 #[tauri::command]
 pub fn plugin_widget_hello(app: tauri::AppHandle, window: tauri::WebviewWindow) -> Result<Value, String> {
+    if preview::is_preview(window.label()) {
+        return preview::hello(&app, window.label());
+    }
     let (id, name) = widget_of(&window)?;
     // Its page has loaded: if that took the front from the game, give it back.
     let before = fronts().lock().unwrap_or_else(|p| p.into_inner()).remove(window.label()).flatten();
     crate::platform::window::give_front_back(&window, before);
-    if !is_closed(window.label()) && crate::app::widget_needs_focus_hold(&app, window.label()) {
+    if !is_closed(window.label()) && crate::app::plugin_surface_needs_focus_hold(&app, window.label()) {
         crate::app::hold_widget_for_focus(&window);
     }
     let locked = is_locked(&app, &id);
@@ -779,7 +902,13 @@ pub fn plugin_widget_hello(app: tauri::AppHandle, window: tauri::WebviewWindow) 
     let plugin_name = host(&app).ok().and_then(|h| h.with(&id, |l| l.manifest.name.clone())).unwrap_or_else(|| id.clone());
     let last = last_sent().lock().unwrap_or_else(|p| p.into_inner()).get(window.label()).cloned();
     let (seq, data) = last.map_or((Value::Null, Value::Null), |(seq, data)| (seq.into(), data));
+    let (display_name, caption_revision) = {
+        let revision = CAPTION_REVISION.lock().unwrap_or_else(|p| p.into_inner());
+        let display_name = app.try_state::<AppState>().and_then(|s| s.settings.get(&display_name_key(&id, &name)));
+        (display_name, *revision)
+    };
     Ok(serde_json::json!({ "plugin": id, "name": name, "locked": locked, "language": language,
+                           "displayName": display_name, "captionRevision": caption_revision,
                            "layout": layout, "pluginName": plugin_name,
                            "clock": crate::server_clock::event(),
                            "gameMenu": crate::game_menus::for_plugins(),
@@ -895,6 +1024,7 @@ pub fn hide_stand_ins(app: &tauri::AppHandle) {
 
 /// Close every widget of plugin `id`: its main window has gone.
 pub fn close_all(app: &tauri::AppHandle, id: &str) {
+    preview::forget(app, id);
     tracing::debug!("Widgets: {id}'s all closed (its window went)");
     for widget in all_widgets(app, id) {
         closed().lock().unwrap_or_else(|p| p.into_inner()).remove(widget.label());
@@ -929,7 +1059,71 @@ pub fn note_moved(app: &tauri::AppHandle, label: &str, at: tauri::PhysicalPositi
 
 #[cfg(test)]
 mod tests {
-    use super::{checked_area, AreaRect, MAX_AREA_RECTS};
+    use super::*;
+
+    #[test]
+    fn widget_display_name_is_bounded_plain_text() {
+        assert_eq!(normalize_display_name("  Raid\n Alerts\0  "), "Raid  Alerts");
+        assert_eq!(normalize_display_name(" \n\t "), "");
+        assert_eq!(normalize_display_name("<b>Échos</b>"), "<b>Échos</b>");
+        assert_eq!(normalize_display_name(&"界".repeat(100)), "界".repeat(80));
+        assert_eq!(normalize_display_name("Raid\u{202E}stluA\u{200B}"), "RaidstluA");
+    }
+
+    #[test]
+    fn widget_display_name_persists_by_owner_and_id_without_touching_layout() {
+        let dir = std::env::temp_dir().join(format!("a2t-widget-caption-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let settings = Settings::new(dir.clone());
+        let place = place_key("cooldowns", "bar-2");
+        let size = size_key("cooldowns", "bar-2");
+        let lock = locked_key("cooldowns");
+        let caption = display_name_key("cooldowns", "bar-2");
+
+        assert!(!store_display_name(&settings, "cooldowns", "bar-2", ""));
+        settings.set(&place, "-42,70");
+        settings.set(&size, "180,90,123");
+        settings.set(&lock, "true");
+        assert!(store_display_name(&settings, "cooldowns", "bar-2", "Raid buffs"));
+        assert!(!store_display_name(&settings, "cooldowns", "bar-2", "Raid buffs"));
+        assert!(store_display_name(&settings, "another", "bar-2", "Other"));
+        assert!(store_display_name(&settings, "cooldowns", "bar-3", "Spare"));
+        settings.flush().unwrap();
+
+        let settings = Settings::new(dir.clone());
+        assert_eq!(settings.get(&caption).as_deref(), Some("Raid buffs"));
+        assert_eq!(settings.get(&display_name_key("another", "bar-2")).as_deref(), Some("Other"));
+        assert_eq!(settings.get(&display_name_key("cooldowns", "bar-3")).as_deref(), Some("Spare"));
+        assert!(store_display_name(&settings, "cooldowns", "bar-2", ""));
+        assert!(!store_display_name(&settings, "cooldowns", "bar-2", ""));
+        settings.flush().unwrap();
+
+        let settings = Settings::new(dir.clone());
+        assert_eq!(settings.get(&caption), None);
+        assert_eq!(settings.get(&place).as_deref(), Some("-42,70"));
+        assert_eq!(settings.get(&size).as_deref(), Some("180,90,123"));
+        assert_eq!(settings.get(&lock).as_deref(), Some("true"));
+        std::fs::remove_file(dir.join("settings.json")).unwrap();
+        std::fs::remove_dir(dir).unwrap();
+    }
+
+    #[test]
+    fn a_plugin_keeps_at_most_max_widgets_captions() {
+        let dir = std::env::temp_dir().join(format!("a2t-widget-caption-cap-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let settings = Settings::new(dir.clone());
+        for i in 0..MAX_WIDGETS {
+            assert!(display_name_room(&settings, "cooldowns", &format!("bar-{i}")));
+            assert!(store_display_name(&settings, "cooldowns", &format!("bar-{i}"), "Bar"));
+        }
+        // Full: no new name, but the ones it has can still change.
+        assert!(!display_name_room(&settings, "cooldowns", "bar-99"));
+        assert!(display_name_room(&settings, "cooldowns", "bar-0"));
+        // Another plugin's count is its own.
+        assert!(display_name_room(&settings, "another", "bar-99"));
+        let _ = std::fs::remove_file(dir.join("settings.json"));
+        let _ = std::fs::remove_dir(dir);
+    }
 
     fn rect(x: f64, y: f64, width: f64, height: f64) -> AreaRect {
         AreaRect { x, y, width, height }
@@ -948,8 +1142,6 @@ mod tests {
         let many: Vec<_> = (0..=MAX_AREA_RECTS).map(|i| rect(i as f64, 0.0, 1.0, 1.0)).collect();
         assert!(checked_area(&many, 1.0).is_err());
     }
-
-    use super::*;
 
     #[test]
     fn a_widget_label_reads_back_and_is_never_a_plugin_window() {

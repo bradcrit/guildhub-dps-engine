@@ -586,7 +586,9 @@ impl Timeline {
                     if self.lags.len() == LAG_SAMPLES {
                         self.lags.pop_front();
                     }
-                    self.lags.push_back(ms - (end - length));
+                    // Saturating: a record with a far end and length (seen in a
+                    // saved slice) overflowed here, a panic in a debug build.
+                    self.lags.push_back(ms.saturating_sub(end.saturating_sub(length)));
                     self.lag_ms = self.lags.iter().copied().min().unwrap_or(0);
                 }
                 if let Some(&limit) = self.stack_limits.get(&a.abnormal) {

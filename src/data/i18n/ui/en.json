@@ -1,4 +1,10 @@
 {
+  "widgetPreview": {
+    "title": "Widget preview",
+    "message": "Preview {name} for up to 5 seconds?",
+    "cancel": "Cancel",
+    "approve": "Preview widget"
+  },
   "header": {
     "title": "A2Tools DPS Meter",
     "pluginDock": "Plugin dock",
@@ -530,7 +536,13 @@
       "sourceLayout": "Whole layout (stretch it over the game)",
       "sourceFpPin": "Flight power pin",
       "sourceDamageNumbers": "Floating numbers",
-      "sourceWidget": "Widget: {name}"
+      "sourceWidget": "Widget: {name}",
+      "appTitle": "Phone / tablet app",
+      "appHelp": "Scan this code with your phone or tablet camera (or in the AiDPS Companion app for iPhone, iPad and Android) to see the meter there. The phone or tablet must be on the same network as this computer.",
+      "appHide": "Hide the meter here while the app is connected",
+      "appConnected": "Apps connected: {count}",
+      "appShowCode": "Show pairing code",
+      "appHideCode": "Hide pairing code"
     },
     "version": "Version",
     "update": {
@@ -896,6 +908,7 @@
       "permLoot": "See your loot: the items you pick up or receive, and what you gather",
       "permBlackMarket": "See the Black Cloud Merchants' stock when you open their shop: the items and their prices",
       "permKda": "Count your kills, assists and deaths against players, naming the players you kill or help kill",
+      "permEncounterBoss": "See the boss you're fighting: its HP and stagger gauge",
       "permTarget": "See who you have targeted: a player's name, class, level, gear score, combat power, legion, server, Abyss rank and whether they are an ally or an enemy",
       "permStats": "See your character's stats, such as cooldown reduction",
       "permParty": "See your party members' names and classes",
@@ -922,6 +935,7 @@
       "chipLootRolls": "Dice rolls",
       "chipBlackMarket": "Black Cloud Merchants",
       "chipKda": "PvP kills and deaths",
+      "chipEncounterBoss": "Boss HP and stagger",
       "chipTarget": "Your target",
       "chipDeathRecap": "Who killed you",
       "chipBossTimers": "Boss timers",
@@ -1169,6 +1183,16 @@
       "sticky": {
         "label": "Sticky crits",
         "tip": "Crits pop near the top and stay in place, then fade, instead of travelling."
+      },
+      "stickyDuration": {
+        "label": "Sticky crit duration",
+        "tip": "When every slot is taken, more crits travel.",
+        "options": {
+          "auto": "Auto"
+        }
+      },
+      "stickySlots": {
+        "label": "Sticky crit slots"
       },
       "iconSide": {
         "label": "Icon side",

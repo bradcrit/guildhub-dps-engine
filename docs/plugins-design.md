@@ -2,6 +2,26 @@
 
 Status: 2026-10-12. Built: developer mode, the plugin window and SDK, decoders, the signed catalog and install/update/remove in Settings, the plugins repo with CI. Not yet: the a2tools.app Plugins section.
 
+## Widget captions in Edit Layout
+
+Plugins with the `widgets` permission can provide a plain-text display name.
+Edit Layout shows `PluginName · Display Name` and falls back to `PluginName · widgetId`.
+Display names are trimmed, kept on one line, and limited to 80 Unicode characters.
+
+```js
+await a2.widgets.open("bar-2", { width: 180, height: 90, displayName: "Raid buffs" });
+
+// Feature-detect live renames when supporting older meter versions.
+if (typeof a2.widgets.setDisplayName === "function") {
+  await a2.widgets.setDisplayName("bar-2", "Party buffs");
+  await a2.widgets.setDisplayName("bar-2", ""); // Restore the widget ID caption.
+}
+```
+
+The display name is saved for this plugin and widget ID. Opening the widget
+without `displayName` preserves it, and `forget(id)` removes it. The live setter
+also works for a closed widget and preserves its position, size, and lock state.
+
 ## Why
 
 Players want features next to the damage meter: world boss timers, pet soul tracking, other timers. Built into the meter, each one widens what the core has to maintain and review, and the core's job is the damage meter. Plugins let those features exist, from us or from other developers, while the core stays the same size.
@@ -95,6 +115,7 @@ A small `a2` object the plugin loads (`plugin://sdk/a2.js`), wrapping postMessag
 | `a2.on("party", fn)` | `events:party` | Your party members whose HP the game sends: `[{ id, name, class }]`, the id as party HP records name it (meter 2.1.18). Names only to a reviewed plugin (from the signed catalog); one loaded from a folder gets ids and classes with every name null. Names also reach a plugin through `events:kda` (players you kill or help kill) and `events:target` (whom you select), for folder plugins too; each sits behind its own permission, which Settings names in plain words |
 | `a2.on("ready", fn)` | `events:ready` | Your party's Ready marks, counts only (meter 2.1.23): `{ party, dungeon, leader, ready, others, othersReady }`, `others` the members besides you and the leader (who has no Ready of their own), `null` outside a party; at start and as it changes. No names or ids: a plugin can tell everyone is ready, not who (#221). Read from the roster's member flags and the game's Ready marks (`16 97` another member's, `15 97` yours) |
 | `a2.on("target", fn)` | `events:target` | What you selected (meter 2.1.25 on): for a player, name, class, level, gear score, combat power, legion, server, Abyss rank and side; `entityId` null once it left the world. Clearing the target sends nothing |
+| `a2.on("encounterBoss", fn)` | `events:encounter-boss` | The boss the meter is fighting, read only (meter 2.1.31 on, #233): `{ encounterId, entityId, npcCode, currentHp, maxHp, hpPercent, staggerPercent, staggerBroken, at }`, at start and on each change; `null` on a map load, a reset, its death or with no boss. `encounterId` is new for each boss spawn, a reused entity id included. HP and stagger are null until the game sends them (`maxHp` only from the spawn); only what the game shows, no predictions |
 | `a2.on("kda", fn)` | `events:kda` | You killed a player (`kill`), helped kill one (`assist`: you hit them in the 15 s before) or a player killed you (`death`); the time and the kind only, no names |
 | `a2.on("zone", fn)` | `events:zone` | Zone/dungeon entered (dungeon id, difficulty) |
 | `a2.on("fight", fn)` | `events:fight` | Boss fight started/ended: boss code, duration, your damage |
@@ -199,3 +220,13 @@ Recommendation: no plugin host at all in the offline build (it is behind the `on
 3. Pet souls: which packets carry soul drops, pickups and current counts? Needs a capture made while picking up souls and while logging in.
 4. Plugin panels: their own small windows (like Details), or docked into the main meter window? Windows are simpler and isolate better.
 5. Who else can approve: just you, or named reviewers with merge rights on the plugins repo?
+
+## Temporary widget previews
+
+With the existing `widgets` permission, a plugin page can call `a2.widgets.preview(name, { data })` from a player-initiated button click. The host asks for confirmation. On Windows it can show a click-through, non-activating preview at the widget's saved position and size for up to five seconds, even with AION2 closed. A preview changes neither the live widget nor its saved geometry. Starting another preview replaces the first.
+
+The result has a `status` of `started`, `cancelled`, `unavailable`, or `already-visible`. A started result includes `id` and `expiresAt` (epoch milliseconds). Listen for `widget-preview-ended` with that ID to stop any associated audio. The event can arrive before the result. The preview widget receives `widget-preview-start` with `{ at }` (epoch milliseconds), followed by the optional sample through its `widget` event. While a confirmation is open, another plugin in the same dock receives `cancelled` for a concurrent preview request.
+
+Linux returns `unavailable` without prompting or opening a preview. Older Meter builds may lack the method entirely. Feature-detect it and keep the sample in the plugin page when a native preview is unavailable.
+
+Windows native QA covered floating and docked settings, saved geometry, click-through and focus, confirmation cancellation, replacement and expiry, cleanup on hide, disable and reload, and preservation of the regular widget and saved settings. Linux native preview is unsupported.

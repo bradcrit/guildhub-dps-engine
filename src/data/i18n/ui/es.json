@@ -1,4 +1,10 @@
 {
+  "widgetPreview": {
+    "title": "Vista previa del widget",
+    "message": "¿Previsualizar {name} durante un máximo de 5 segundos?",
+    "cancel": "Cancelar",
+    "approve": "Previsualizar widget"
+  },
   "header": {
     "title": "A2Tools DPS Meter",
     "pluginDock": "Panel de plugins",
@@ -522,7 +528,13 @@
       "sourceLayout": "Diseño completo (estíralo sobre el juego)",
       "sourceFpPin": "Indicador de poder de vuelo",
       "sourceDamageNumbers": "Números flotantes",
-      "sourceWidget": "Widget: {name}"
+      "sourceWidget": "Widget: {name}",
+      "appTitle": "App para móvil / tableta",
+      "appHelp": "Escanea este código con la cámara de tu móvil o tableta (o en la app AiDPS Companion para iPhone, iPad y Android) para ver el medidor allí. El dispositivo debe estar en la misma red que este ordenador.",
+      "appHide": "Ocultar el medidor aquí mientras la app esté conectada",
+      "appConnected": "Apps conectadas: {count}",
+      "appShowCode": "Mostrar código de emparejamiento",
+      "appHideCode": "Ocultar código de emparejamiento"
     },
     "version": "Versión",
     "update": {
@@ -888,6 +900,7 @@
       "permLoot": "Ver tu botín: los objetos que recoges o recibes, y lo que recolectas",
       "permBlackMarket": "Ver las existencias del Mercader de la Nube Negra al abrir la tienda: los objetos y sus precios",
       "permKda": "Contar tus bajas, asistencias y muertes contra jugadores, con el nombre de los jugadores que matas o ayudas a matar",
+      "permEncounterBoss": "Ver el jefe contra el que luchas: sus PV y su barra de aturdimiento",
       "permTarget": "Ver a quién tienes seleccionado: el nombre, la clase, el nivel, la puntuación de equipo, el poder de combate, la legión, el servidor y el rango del Abismo de un jugador, y si es aliado o enemigo",
       "permStats": "Ver las estadísticas de tu personaje, como la reducción de reutilización",
       "permParty": "Ver los nombres y clases de los miembros de tu grupo",
@@ -914,6 +927,7 @@
       "chipLootRolls": "Botín por dados",
       "chipBlackMarket": "Mercader de la Nube Negra",
       "chipKda": "Bajas y muertes JcJ",
+      "chipEncounterBoss": "PV y aturdimiento del jefe",
       "chipTarget": "Tu objetivo",
       "chipDeathRecap": "Quién te mató",
       "chipBossTimers": "Temporizadores de jefes",
@@ -1169,6 +1183,16 @@
       "sticky": {
         "label": "Críticos fijos",
         "tip": "Los críticos aparecen arriba, se quedan quietos y se desvanecen, en lugar de desplazarse."
+      },
+      "stickyDuration": {
+        "label": "Duración de críticos fijos",
+        "tip": "Cuando todos los espacios están ocupados, los críticos adicionales siguen su trayectoria.",
+        "options": {
+          "auto": "Automático"
+        }
+      },
+      "stickySlots": {
+        "label": "Espacios para críticos fijos"
       },
       "iconSide": {
         "label": "Lado del icono",

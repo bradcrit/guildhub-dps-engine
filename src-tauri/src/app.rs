@@ -231,14 +231,16 @@ fn show_meter_again(app: &tauri::AppHandle, window: &tauri::WebviewWindow) {
     let _ = window.emit("force-resize", ());
 }
 
+fn meter_focus_surface(label: &str, tools: bool) -> bool {
+    (tools && (TOOL_WINDOWS.contains(&label) || label.starts_with("details-")))
+        || label == crate::plugins::dock::LABEL
+}
+
 /// The windows that hide when AION2 isn't in front: with the meter's "Hide
-/// when AION2 isn't focused" (`meter`), Settings, Battle History and Details
-/// (only the meter hid, and the rest stayed over the browser: Hirai,
-/// 2026-10-19); and, whether or not that is on, the windows and icons of
-/// plugins set to (Settings → Plugins). A plugin's own option did nothing
-/// while the meter's was off (2026-10-27).
-fn hides_with_meter(app: &tauri::AppHandle, label: &str, meter: bool) -> bool {
-    (meter && (TOOL_WINDOWS.contains(&label) || label.starts_with("details-"))) || crate::plugins::hides_unfocused(app, label)
+/// when AION2 isn't focused", tool windows and the plugin dock.
+/// A plugin's own focus setting still works with the meter setting off.
+fn hides_with_meter(app: &tauri::AppHandle, label: &str, meter: bool, tools: bool) -> bool {
+    (meter && meter_focus_surface(label, tools)) || crate::plugins::hides_unfocused(app, label)
 }
 
 /// Widgets can be held before the next focus tick. The focus loop takes
@@ -248,8 +250,10 @@ fn newly_focus_hidden_widgets() -> &'static std::sync::Mutex<std::collections::H
     PENDING.get_or_init(Default::default)
 }
 
-pub(crate) fn widget_needs_focus_hold(app: &tauri::AppHandle, label: &str) -> bool {
-    !crate::layout::editing() && crate::plugins::hides_unfocused(app, label) && !platform::window::front_is_ours_or_game()
+pub(crate) fn plugin_surface_needs_focus_hold(app: &tauri::AppHandle, label: &str) -> bool {
+    let meter = app.try_state::<AppState>()
+        .is_some_and(|state| state.settings.get("dpsMeter.autoHideMeter").as_deref() == Some("true"));
+    !crate::layout::editing() && hides_with_meter(app, label, meter, false) && !platform::window::front_is_ours_or_game()
 }
 
 pub(crate) fn hold_widget_for_focus(window: &tauri::WebviewWindow) {
@@ -260,9 +264,9 @@ pub(crate) fn hold_widget_for_focus(window: &tauri::WebviewWindow) {
 }
 
 /// Hide those of `hides_with_meter` that are up, noting each.
-fn hide_with_meter(app: &tauri::AppHandle, meter: bool, hidden: &mut std::collections::HashSet<String>) {
+fn hide_with_meter(app: &tauri::AppHandle, meter: bool, tools: bool, hidden: &mut std::collections::HashSet<String>) {
     for (label, window) in app.webview_windows() {
-        if !hides_with_meter(app, &label, meter) {
+        if !hides_with_meter(app, &label, meter, tools) {
             continue;
         }
         // A plugin update can reopen a window whose label is already recorded.
@@ -274,28 +278,39 @@ fn hide_with_meter(app: &tauri::AppHandle, meter: bool, hidden: &mut std::collec
     }
 }
 
-/// Show again those `hide_with_meter` hid.
-fn show_with_meter(app: &tauri::AppHandle, hidden: &mut std::collections::HashSet<String>) {
-    for label in hidden.drain() {
-        let Some(window) = app.get_webview_window(&label) else { continue };
+fn focus_reveal_deferred(menu_hides: bool, focus_hides: bool) -> bool {
+    menu_hides || focus_hides
+}
+
+/// Restore focus-hidden windows whose focus rule no longer applies.
+fn show_with_meter(
+    app: &tauri::AppHandle,
+    hidden: &mut std::collections::HashSet<String>,
+    keep_hidden: impl Fn(&str) -> bool,
+) {
+    let menu_hides = crate::game_menus::hiding(app);
+    hidden.retain(|label| {
+        let Some(window) = app.get_webview_window(label) else { return false };
         // A widget its plugin closed meanwhile stays hidden.
-        if crate::plugins::widgets::is_closed(&label) {
-            continue;
+        if crate::plugins::widgets::is_closed(label) || crate::plugins::window_intentionally_hidden(app, label) {
+            return false;
         }
-        if let Some((id, _)) = crate::plugins::widgets::parse_label(&label) {
-            if crate::plugins::game_hides(app, &id) {
-                crate::plugins::hold_for_game(&window);
-                continue;
-            }
-            if crate::plugins::hold_for_hotkey(&window) {
-                continue;
-            }
+        if focus_reveal_deferred(menu_hides, keep_hidden(label)) {
+            return true;
+        }
+        if crate::plugins::window_game_hides(app, label) {
+            crate::plugins::hold_for_game(&window);
+            return false;
+        }
+        if crate::plugins::widgets::parse_label(label).is_some() && crate::plugins::hold_for_hotkey(&window) {
+            return false;
         }
         if !platform::window::reveal_in_place(&window) {
             platform::window::show_on_top_without_focus(&window);
         }
         crate::plugins::widgets::relock(app, &window);
-    }
+        false
+    });
 }
 
 /// The label of the meter window titled `title`.
@@ -429,6 +444,18 @@ fn auto_hide_now(app: &tauri::AppHandle) {
 /// out of combat. Not the player hiding it (`meter_wanted`): it comes back
 /// by itself when the rule no longer holds.
 static HIDDEN_BY_RULE: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// Settings → Streaming → hide the meter while the companion app (iPhone,
+/// iPad) is connected, and one is.
+#[cfg(feature = "online")]
+fn hidden_for_companion_app(state: &AppState) -> bool {
+    crate::stream_overlay::hides_meter_for_app(&state.settings)
+}
+
+#[cfg(not(feature = "online"))]
+fn hidden_for_companion_app(_state: &AppState) -> bool {
+    false
+}
 
 /// "Hide out of combat" (#106): seconds without combat before the meter
 /// hides; 0 is off.
@@ -590,7 +617,7 @@ fn get_app_version() -> &'static str {
 
 // Details read shared immutable lookups and storage snapshots, without taking
 // the mutable DPS calculator's mutex or copying its caches/target-selection state.
-fn details_reader(state: &AppState) -> DpsCalculator {
+pub(crate) fn details_reader(state: &AppState) -> DpsCalculator {
     DpsCalculator::new(state.data_storage.clone(), state.skill_lookup.clone(),
         state.npc_lookup.clone(), state.ping_tracker.clone())
 }
@@ -1263,6 +1290,15 @@ async fn stream_overlay_configure(
 }
 
 #[cfg(feature = "online")]
+/// The companion app's pairing code (a QR code, SVG) while the overlay runs:
+/// asked for by "Show pairing code" only, never part of the status.
+#[tauri::command]
+fn stream_overlay_pair_code(app: tauri::AppHandle) -> Option<String> {
+    let state = app.state::<AppState>();
+    state.stream_overlay.pair_code(&state.settings)
+}
+
+#[cfg(feature = "online")]
 /// A fresh overlay key: every URL handed out before stops working.
 #[tauri::command]
 async fn stream_overlay_new_key(app: tauri::AppHandle) -> Result<crate::stream_overlay::Status, String> {
@@ -1924,8 +1960,12 @@ struct CloseWithGame {
 impl CloseWithGame {
     const CLOSE_AFTER_MS: i64 = 10_000;
 
-    /// Whether to quit now, the game open or not at `now_ms`.
-    fn due(&mut self, game_open: bool, enabled: bool, now_ms: i64) -> bool {
+    /// Whether to quit now. An unknown sample interrupts the close grace.
+    fn due(&mut self, game_open: Option<bool>, enabled: bool, now_ms: i64) -> bool {
+        let Some(game_open) = game_open else {
+            self.closed_since = None;
+            return false;
+        };
         if game_open {
             self.seen_open = true;
             self.closed_since = None;
@@ -2672,6 +2712,12 @@ fn stream_overlay_status() -> Result<serde_json::Value, String> {
 async fn stream_overlay_configure(enabled: bool, port: u16) -> Result<serde_json::Value, String> {
     let _ = (enabled, port);
     Err(NOT_IN_THIS_BUILD.into())
+}
+
+#[cfg(not(feature = "online"))]
+#[tauri::command]
+fn stream_overlay_pair_code() -> Option<String> {
+    None
 }
 
 #[cfg(not(feature = "online"))]
@@ -4449,6 +4495,9 @@ pub fn run() {
             {
                 crate::plugins::widgets::note_moved(window.app_handle(), window.label(), *at);
             }
+            if let tauri::WindowEvent::Destroyed = event {
+                crate::plugins::widgets::preview::forget_owner(window.app_handle(), window.label());
+            }
             // The dock gone: its plugins' frames with it, so their widgets
             // and follows too, as a plugin window's below.
             if let tauri::WindowEvent::Destroyed = event
@@ -5082,6 +5131,7 @@ pub fn run() {
                 // The meter hidden because AION2 is closed (Settings).
                 let mut hidden_closed = false;
                 // Hide while AION2 is closed or while solo, as last checked.
+                let mut game_open = true;
                 let mut closed_or_solo = false;
                 // Close with the game (Settings): whether it has been seen
                 // open this run, and since when it has been closed.
@@ -5173,8 +5223,11 @@ pub fn run() {
                         // hit; no keybind needed (#106, a headless stream).
                         let on = |key: &str| state.settings.get(key).as_deref() == Some("true");
                         if tick_count % 4 == 0 {
-                            let game_open = platform::window_detector::find_aion2_window();
-                            if close_with.due(game_open, on("dpsMeter.closeWithGame"), crate::clock::now_ms()) {
+                            let game_presence = platform::window_detector::game_running_for_meter_visibility();
+                            if let Some(running) = game_presence {
+                                game_open = running;
+                            }
+                            if close_with.due(game_presence, on("dpsMeter.closeWithGame"), crate::clock::now_ms()) {
                                 tracing::info!("AION2 closed: closing the meter with it (Settings)");
                                 quit_app(handle.clone());
                                 return;
@@ -5205,7 +5258,10 @@ pub fn run() {
                         }
                         let last_combat = state.data_storage.last_damage_ms().unwrap_or(i64::MIN).max(combat_wait_from);
                         let idle = tick_count > 20 && out_of_combat(last_combat, now_ms, combat_secs);
-                        let want = wanted && (closed_or_solo || idle);
+                        // The companion app on a phone or tablet shows the
+                        // meter: off the game's screen while it does.
+                        let for_app = hidden_for_companion_app(&state);
+                        let want = wanted && (closed_or_solo || idle || for_app);
                         if want != hidden_closed {
                             if let Some(window) = &main {
                                 if want {
@@ -5286,22 +5342,28 @@ pub fn run() {
                             if platform::window::front_is_ours_or_game() {
                                 others_delay = 0;
                                 if !hidden_with_meter.is_empty() {
-                                    show_with_meter(&handle, &mut hidden_with_meter);
+                                    show_with_meter(&handle, &mut hidden_with_meter, |_| false);
                                 }
                             } else {
                                 // Plugins' windows and icons at the first look
                                 // (0.5-1 s); Settings, History and Details
                                 // after three (1.5 s), as the meter does, so a
                                 // quick alt-tab doesn't take a form in use away.
-                                others_delay += 1;
-                                hide_with_meter(&handle, meter_auto_hide && others_delay >= 3, &mut hidden_with_meter);
+                                others_delay = others_delay.saturating_add(1);
+                                let tools = others_delay >= 3;
+                                hide_with_meter(&handle, meter_auto_hide, tools, &mut hidden_with_meter);
+                                // The meter-wide and per-plugin preferences can change independently.
+                                show_with_meter(&handle, &mut hidden_with_meter, |label| {
+                                    hides_with_meter(&handle, label, meter_auto_hide, tools)
+                                });
                             }
                         } else if !hidden_with_meter.is_empty()
-                            && (tick_count > 20 || platform::window::front_is_ours_or_game() || !crate::plugins::any_hide_unfocused(&handle))
+                            && (tick_count > 20 || platform::window::front_is_ours_or_game()
+                                || (!on("dpsMeter.autoHideMeter") && !crate::plugins::any_hide_unfocused(&handle)))
                         {
                             // Auto-hide turned off, or a widget can show before
                             // the startup grace period finishes.
-                            show_with_meter(&handle, &mut hidden_with_meter);
+                            show_with_meter(&handle, &mut hidden_with_meter, |_| false);
                         }
 
                         // The plugin dock is on top only while the game or
@@ -5555,6 +5617,8 @@ pub fn run() {
             crate::plugins::dock::plugin_set_docked,
             crate::plugins::set_plugin_theme,
             crate::plugins::widgets::plugin_widget_open,
+            crate::plugins::widgets::plugin_widget_set_display_name,
+            crate::plugins::widgets::preview::plugin_widget_preview,
             crate::plugins::widgets::plugin_widget_close,
             crate::plugins::widgets::plugin_widget_forget,
             crate::plugins::widgets::plugin_widget_send,
@@ -5623,6 +5687,7 @@ pub fn run() {
             stream_overlay_status,
             stream_overlay_configure,
             stream_overlay_new_key,
+            stream_overlay_pair_code,
             stream_overlay_look,
             account_begin_link,
             account_sign_out,
@@ -5712,24 +5777,45 @@ pub fn run() {
 #[cfg(test)]
 mod tests {
     #[test]
+    fn meter_focus_hide_covers_tools_and_dock() {
+        for label in ["settings", "history", "details-2"] {
+            assert!(!super::meter_focus_surface(label, false), "{label}");
+            assert!(super::meter_focus_surface(label, true), "{label}");
+        }
+        assert!(super::meter_focus_surface("plugins-dock", false));
+        for label in ["main", "overlay", "damage-numbers", "plugin-example", "pw_example_pin"] {
+            assert!(!super::meter_focus_surface(label, true), "{label}");
+        }
+    }
+
+    #[test]
+    fn focus_reveal_waits_for_menu_and_focus_rules() {
+        assert!(super::focus_reveal_deferred(true, false));
+        assert!(super::focus_reveal_deferred(false, true));
+        assert!(!super::focus_reveal_deferred(false, false));
+    }
+
+    #[test]
     fn the_meter_closes_only_after_the_game_it_saw_has_stayed_closed() {
         let mut c = super::CloseWithGame::default();
         let after = super::CloseWithGame::CLOSE_AFTER_MS;
         // Started before the game: waits for it, however long.
-        assert!(!c.due(false, true, 0));
-        assert!(!c.due(false, true, 10 * after));
-        assert!(!c.due(true, true, 11 * after));
+        assert!(!c.due(Some(false), true, 0));
+        assert!(!c.due(Some(false), true, 10 * after));
+        assert!(!c.due(Some(true), true, 11 * after));
         // Closed, then back within the wait (a relaunch): stays.
-        assert!(!c.due(false, true, 12 * after));
-        assert!(!c.due(true, true, 12 * after + after / 2));
-        // Closed for the whole wait: quits.
-        assert!(!c.due(false, true, 13 * after));
-        assert!(!c.due(false, true, 14 * after - 1));
-        assert!(c.due(false, true, 14 * after));
+        assert!(!c.due(Some(false), true, 12 * after));
+        assert!(!c.due(Some(true), true, 12 * after + after / 2));
+        // Unknown interrupts the wait and never marks the game as closed.
+        assert!(!c.due(Some(false), true, 13 * after));
+        assert!(!c.due(None, true, 14 * after));
+        assert!(!c.due(Some(false), true, 15 * after));
+        assert!(!c.due(Some(false), true, 16 * after - 1));
+        assert!(c.due(Some(false), true, 16 * after));
         // The option off: never.
         let mut off = super::CloseWithGame::default();
-        assert!(!off.due(true, false, 0));
-        assert!(!off.due(false, false, 100 * after));
+        assert!(!off.due(Some(true), false, 0));
+        assert!(!off.due(Some(false), false, 100 * after));
     }
 
     // Updates are an online build's: the offline one has no updater.

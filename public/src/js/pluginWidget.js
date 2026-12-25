@@ -7,6 +7,7 @@
   const { invoke, convertFileSrc } = window.__TAURI__.core;
   const id = window.__A2_PLUGIN_ID__;
   const name = window.__A2_WIDGET__;
+  const preview = window.__A2_WIDGET_PREVIEW__ === true;
   let frame = null;
   let ready = false;
   let lastSeq = 0;
@@ -54,6 +55,7 @@
     if (!msg || msg.a2 !== 1 || !msg.id || typeof msg.call !== "string") return;
     const fn = calls[msg.call];
     try {
+      if (preview && msg.call !== "ready") throw new Error("widget preview is read-only");
       if (!fn) throw new Error(`unknown call ${msg.call}`);
       send({ id: msg.id, result: await fn(Array.isArray(msg.args) ? msg.args : []) });
     } catch (e) {
@@ -65,9 +67,9 @@
   let gameMenu;
   // Only events sent to this window: a plain `listen` hears every window's.
   const current = window.__TAURI__.webviewWindow.getCurrentWebviewWindow();
-  current.listen("plugin-event", (event) => {
+  const listening = current.listen("plugin-event", (event) => {
     const payload = event.payload || {};
-    if (payload.plugin !== id || typeof payload.event !== "string") return;
+    if (preview || payload.plugin !== id || typeof payload.event !== "string") return;
     // The plugin's messages are numbered: one already heard from hello
     // (below) isn't delivered twice, nor an older one after it.
     if (payload.event === "widget" && typeof payload.seq === "number") {
@@ -85,6 +87,9 @@
     }
     if (payload.event === "widget" || payload.event === "locked" || payload.event === "language" || payload.event === "clock") {
       deliver(payload.event, payload.data);
+    }
+    if (payload.event === "widget-caption") {
+      setCaption(payload.data?.displayName, payload.data?.revision);
     }
     // The outline's lock mark follows the lock, however it changed.
     if (payload.event === "locked" && typeof showLocked === "function") showLocked(!!payload.data);
@@ -118,20 +123,35 @@
   layoutFrame.addEventListener("dblclick", () => {
     invoke("layout_toggle_widget_lock").then((on) => showLocked(!!on)).catch(() => {});
   });
-  let frameTitle = "";
+  let pluginName = id;
+  let displayName = "";
+  let captionRevision = -1;
+  let locked = false;
+  function renderCaption() {
+    const title = `${pluginName} · ${displayName || name}`;
+    layoutName.textContent = locked ? `🔒 ${title}` : title;
+    layoutFrame.title = title;
+  }
+  function setCaption(value, revision) {
+    if (!Number.isSafeInteger(revision) || revision <= captionRevision) return;
+    captionRevision = revision;
+    displayName = typeof value === "string" ? value : "";
+    renderCaption();
+  }
   function showLocked(on) {
-    layoutName.textContent = on ? `🔒 ${frameTitle}` : frameTitle;
+    locked = on;
+    renderCaption();
   }
   document.body.appendChild(layoutFrame);
   function setLayout(on) {
     document.body.classList.toggle("layoutEditing", on);
   }
 
-  invoke("plugin_widget_hello").then((hello) => {
+  listening.catch(() => {}).then(() => invoke("plugin_widget_hello")).then((hello) => {
     document.title = name;
-    frameTitle = `${hello.pluginName || id} · ${name}`;
+    pluginName = hello.pluginName || id;
+    setCaption(hello.displayName, hello.captionRevision);
     showLocked(!!hello.locked);
-    layoutFrame.title = frameTitle;
     setLayout(!!hello.layout);
     deliver("language", hello.language || "en");
     deliver("locked", !!hello.locked);
@@ -144,7 +164,10 @@
     // What the plugin sent before this page was listening (it sends straight
     // after opening the widget), unless a newer one came since.
     const last = hello.last;
-    if (typeof last?.seq === "number" && last.seq > lastSeq) {
+    if (preview) {
+      deliver("widget-preview-start", { at: hello.previewStartedAt });
+      deliver("widget", hello.data);
+    } else if (typeof last?.seq === "number" && last.seq > lastSeq) {
       lastSeq = last.seq;
       deliver("widget", last.data);
     }
@@ -156,7 +179,7 @@
     frame.setAttribute("referrerpolicy", "no-referrer");
     frame.setAttribute("allowtransparency", "true");
     const base = convertFileSrc("", "a2plugin").replace(/\/*$/, "/");
-    frame.src = `${base}${encodeURIComponent(id)}/widget.html?name=${encodeURIComponent(name)}`;
+    frame.src = `${base}${encodeURIComponent(id)}/widget.html?name=${encodeURIComponent(name)}${preview ? "&preview=1" : ""}`;
     document.body.appendChild(frame);
   }).catch(() => {});
 })();

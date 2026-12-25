@@ -1660,6 +1660,7 @@ class DpsApp {
     const previousTargetName = this.lastTargetName;
     const previousTargetMode = this.lastTargetMode;
     const previousTargetId = this.lastTargetId;
+    const previousBattleTimeMs = this._lastBattleTimeMs;
     const {
       rows,
       targetName,
@@ -1758,7 +1759,10 @@ class DpsApp {
 
       this.resetPending = false;
     }
-    const isOutOfCombat = this.isOutOfCombatState();
+    // A resumed fight's first update arrives while the timer still says
+    // the fight ended. Take its rows now, even if no further update changes.
+    const combatResumed = targetMode !== "trainTargets" && battleTimeMs > previousBattleTimeMs;
+    const isOutOfCombat = !combatResumed && this.isOutOfCombatState();
     // Someone joined or left, or the party ended: the rows kept from the last
     // fight name the old party, so they give way to what the backend sends.
     // An empty update then clears the meter (the party ended, its fights
@@ -8786,6 +8790,16 @@ class DpsApp {
     const nameInput = group.querySelector(".streamOverlayNameInput");
     const sourcesEl = group.querySelector(".streamOverlaySources");
     const sourcesBlock = group.querySelector(".streamOverlaySourcesBlock");
+    const appBlock = group.querySelector(".streamOverlayAppBlock");
+    const appQr = group.querySelector(".streamOverlayAppQr");
+    const appConnected = group.querySelector(".streamOverlayAppConnected");
+    const appHide = group.querySelector(".streamOverlayAppHideCheckbox");
+    const appPair = group.querySelector(".streamOverlayAppPair");
+    const appPairBtn = group.querySelector(".streamOverlayAppPairBtn");
+    // The QR code holds the key: shown only when asked for (it could end up
+    // on a stream otherwise), and hidden again when Settings goes away.
+    let pairShown = false;
+    let pairCode = "";
     if (!checkbox || !details || !portInput || !newKeyBtn || !urlsEl || !statusEl) return;
     const t = (key, fallback) => window.i18n?.t?.(key, fallback) ?? fallback;
     let lastPort = 18731;
@@ -8872,6 +8886,24 @@ class DpsApp {
         if (sourcesBlock) sourcesBlock.style.display = enabled && sources.length ? "" : "none";
       }
 
+      // The companion app: how many apps read the feed now, and, when asked
+      // for, a QR code holding the pairing link (showPair).
+      if (appBlock) {
+        const up = enabled && !!status.running;
+        appBlock.style.display = up ? "" : "none";
+        if (!up && pairShown) {
+          pairShown = false;
+          showPair();
+        }
+        if (appConnected) {
+          const count = Number(status.appsConnected) || 0;
+          appConnected.textContent = count > 0
+            ? window.i18n?.format?.("settings.streamOverlay.appConnected", { count }, `Connected: ${count}`)
+              ?? `Connected: ${count}`
+            : "";
+        }
+      }
+
       let message = "";
       if (enabled && status.error) {
         message =
@@ -8953,8 +8985,71 @@ class DpsApp {
       });
     }
     newKeyBtn.addEventListener("click", () => {
+      // A shown pairing code holds the old key.
+      if (pairShown) {
+        pairShown = false;
+        showPair();
+      }
       request(() => bridge.streamOverlayNewKey(), { mutate: true });
     });
+    // Off the game's screen while the app shows the meter; the meter reads
+    // it every half second.
+    function showPair() {
+      if (!pairShown) pairCode = "";
+      if (!appPair || !appQr) return;
+      const src = pairShown && pairCode ? `data:image/svg+xml;charset=utf-8,${encodeURIComponent(pairCode)}` : "";
+      if (appQr.getAttribute("src") !== src) {
+        if (src) appQr.setAttribute("src", src);
+        else appQr.removeAttribute("src");
+      }
+      appPair.style.display = src ? "" : "none";
+      if (appPairBtn) {
+        const key = pairShown ? "settings.streamOverlay.appHideCode" : "settings.streamOverlay.appShowCode";
+        const fallback = pairShown ? "Hide pairing code" : "Show pairing code";
+        appPairBtn.textContent = window.i18n?.t?.(key, fallback) ?? fallback;
+        appPairBtn.setAttribute("data-i18n", key);
+      }
+    }
+    // The code is made when asked for, never sent with the status.
+    appPairBtn?.addEventListener("click", async () => {
+      if (pairShown) {
+        pairShown = false;
+        showPair();
+        return;
+      }
+      let code = null;
+      try {
+        code = await bridge.streamOverlayPairCode();
+      } catch {
+        code = null;
+      }
+      pairShown = typeof code === "string" && code.length > 0;
+      pairCode = pairShown ? code : "";
+      showPair();
+    });
+    const hidePair = () => {
+      if (!pairShown) return;
+      pairShown = false;
+      showPair();
+    };
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) hidePair();
+    });
+    // Closing Settings, however it closes (its X, Esc, a hotkey), hides the
+    // code too, so it isn't up again on reopening while the meter window may
+    // be on a stream.
+    if (this.settingsPanel && typeof MutationObserver === "function") {
+      new MutationObserver(() => {
+        if (!this.settingsPanel.classList.contains("isOpen")) hidePair();
+      }).observe(this.settingsPanel, { attributes: true, attributeFilter: ["class"] });
+    }
+
+    if (appHide) {
+      appHide.checked = this.safeGetSetting("dpsMeter.streamOverlayHideForApp") === "true";
+      appHide.addEventListener("change", () => {
+        this.safeSetSetting("dpsMeter.streamOverlayHideForApp", appHide.checked ? "true" : "false");
+      });
+    }
 
     this.refreshStreamOverlaySettings();
   }
