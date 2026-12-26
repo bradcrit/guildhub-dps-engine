@@ -4764,12 +4764,7 @@ impl DataStorage {
     pub fn append_damage(&self, pdp: ParsedDamagePacket) {
         // A monster's first hit after its cast: how long the cast took.
         if let Ok(skill) = u32::try_from(pdp.skill_code()) {
-            let own = pdp.damage() > 0 && self.local_player_id() == Some(i64::from(pdp.actor_id()));
-            let mut timers = self.skill_timers.lock();
-            timers.note_hit(pdp.actor_id(), skill, now_ms());
-            if own {
-                timers.note_own_hit(skill, now_ms());
-            }
+            self.skill_timers.lock().note_hit(pdp.actor_id(), skill, now_ms());
         }
         self.note_nearby_damage(pdp.actor_id(), pdp.target_id(), if pdp.heal_amount() > 0 { 0 } else { pdp.damage() }, pdp.skill_code());
         if let Some(hook) = self.on_any_damage.read().as_ref() {

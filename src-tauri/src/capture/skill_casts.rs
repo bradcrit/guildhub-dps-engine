@@ -8,6 +8,8 @@
 //!             <speed varint> <u8> [flags & 2: <varint>] <cooldown ms varint>
 //!             [flags & 4: <charges left u8>] [flags & 8: <next charge ms varint>]   a skill used
 //! <len> 47 38 <n u8> n × (<skill u32> <ms left varint>)                         your cooldowns moved
+//! <len> 22 38 <flags u8> <skill u32> [flags & 1: <charges left u8>] [flags & 2: <next charge ms varint>]
+//!                                                                                your charges moved
 //! <len> 21 8d <entity> <varint> <in combat varint 0/1> [<deadline u64>]          in or out of combat
 //! ```
 //!
@@ -27,8 +29,13 @@
 //!   byte (2026-12-18 and 19).
 //! - `47 38` is only ever about your own skills: the cooldowns the server
 //!   moved (a reduction, a reset, a cooldown running when you log in).
-//!   Not every one: what Rending Blow's hits take off Ruinous Blow's charges
-//!   it doesn't say (`combat::skill_timers`, HIT_CUTS).
+//! - `22 38` is the same for your skills with charges, which `47 38` leaves
+//!   out: sent as anything takes time off the load running (each hit of
+//!   Rending Blow 1 s off Ruinous Blow, each block 0.1 s off Focused Block),
+//!   as a charge comes back, and with every charge there as you enter the
+//!   world. No count: none left; no time: nothing loading. With the last
+//!   charge back by a cut, a `1` without a time comes right before the `2`.
+//!   1894 of them read to their last byte (Gladiators, 2026-12-16 to 26).
 //! - `21 8d` carries a `deadline` (unix ms) when a boss with a time limit is
 //!   pulled (Ferocious Horn Nuakum: 5 minutes).
 //!
@@ -42,6 +49,7 @@ use super::stream_processor::read_varint;
 
 const CAST: [u8; 2] = [0x02, 0x38];
 const COOLDOWNS: [u8; 2] = [0x47, 0x38];
+const CHARGES: [u8; 2] = [0x22, 0x38];
 const BATTLE: [u8; 2] = [0x21, 0x8D];
 
 /// Longer is not a cooldown: the record was misread.
@@ -64,6 +72,9 @@ pub enum Record {
     Cast(Cast),
     /// Your own skills: (skill, ms left).
     Cooldowns(Vec<(u32, u32)>),
+    /// A skill of yours with charges: how many are left and when the next one
+    /// is back (None: nothing loading).
+    Charges { skill: u32, left: u8, next_ms: Option<u32> },
     Battle { entity: i32, on: bool, deadline_ms: Option<i64> },
 }
 
@@ -130,6 +141,7 @@ pub fn parse(packet: &[u8]) -> Option<Record> {
     match packet.get(at..at + 2)? {
         op if op == CAST => cast(&mut r).map(Record::Cast),
         op if op == COOLDOWNS => cooldowns(&mut r),
+        op if op == CHARGES => charges(&mut r),
         op if op == BATTLE => battle(&mut r),
         _ => None,
     }
@@ -162,6 +174,14 @@ fn cast(r: &mut Reader) -> Option<Cast> {
     let next_ms = if flags & 0x08 != 0 { r.varint().filter(|ms| (1..=MAX_COOLDOWN_MS).contains(ms)) } else { None };
     let charges = left.zip(next_ms).map(|(left, ms)| (left, ms as u32));
     Some(Cast { actor, skill, target, cooldown_ms, speed, charges })
+}
+
+fn charges(r: &mut Reader) -> Option<Record> {
+    let flags = r.u8().filter(|f| f & !0x03 == 0)?;
+    let skill = r.u32().filter(|&s| is_skill(s))?;
+    let left = if flags & 0x01 != 0 { r.u8()? } else { 0 };
+    let next_ms = if flags & 0x02 != 0 { Some(r.varint().filter(|ms| (0..=MAX_COOLDOWN_MS).contains(ms))? as u32) } else { None };
+    (r.rest() == 0).then_some(Record::Charges { skill, left, next_ms })
 }
 
 fn cooldowns(r: &mut Reader) -> Option<Record> {
@@ -247,6 +267,17 @@ mod tests {
         for len in 0..body.len() - 1 {
             assert_eq!(parse(&framed(CAST, &body[..len])), None, "length {len}");
         }
+    }
+
+    #[test]
+    fn charges_moved() {
+        let read = |body: &[u8]| parse(&framed(CHARGES, body));
+        let ruinous = 11_103_450;
+        assert_eq!(read(&[0x03, 0xDA, 0x6C, 0xA9, 0x00, 0x01, 0xD2, 0x6A]), Some(Record::Charges { skill: ruinous, left: 1, next_ms: Some(13_650) }));
+        assert_eq!(read(&[0x02, 0xDA, 0x6C, 0xA9, 0x00, 0xFE, 0xB7, 0x01]), Some(Record::Charges { skill: ruinous, left: 0, next_ms: Some(23_550) }));
+        assert_eq!(read(&[0x01, 0xDA, 0x6C, 0xA9, 0x00, 0x02]), Some(Record::Charges { skill: ruinous, left: 2, next_ms: None }));
+        assert_eq!(read(&[0x01, 0xDA, 0x6C, 0xA9, 0x00, 0x02, 0x00]), None);
+        assert_eq!(read(&[0x03, 0xDA, 0x6C, 0xA9, 0x00, 0x01]), None);
     }
 
     #[test]

@@ -22,16 +22,10 @@ const UNKNOWN_CAST_SHOWN_MS: i64 = 3_000;
 /// A skill thought full this long that then has fewer charges left than one
 /// use takes has a lower maximum now (another speciality).
 const SURELY_FULL_MS: i64 = 2_000;
+/// A load ending this much later than it was to is a new one.
+const NEW_LOAD_MS: i64 = 300;
 /// Most skills whose cast times are kept.
 const MAX_LEARNED: usize = 5_000;
-/// Your hits that take time off a skill with charges, as (skill hitting,
-/// skill cut, ms): the game says nothing of these (no `47 38`), only the next
-/// use's time shows them. Rending Blow, 1 s off Ruinous Blow a hit, what is
-/// left over counting for the next charge: 127 uses of 2026-12-25, of 103
-/// from full 99 then read full before, against 26 without; none too early.
-/// Keen, Rupture and Wrathful Strike (`specialities/en.json` says so of them)
-/// don't: with them it read full too early.
-const HIT_CUTS: [(u32, u32, i64); 1] = [(11_010_000, 11_100_000, 1_000)];
 /// Casts held per monster, oldest dropped: an open-world fight has dozens.
 const MAX_CASTERS: usize = 512;
 
@@ -46,8 +40,8 @@ pub struct Cooldown {
     pub charges: Option<(u8, u8)>,
 }
 
-/// A skill with charges. The game says how many are left only as it's used;
-/// in between they are counted up here.
+/// A skill with charges. The game says how many are left as it's used and as
+/// anything moves them (`22 38`); in between they are counted up here.
 #[derive(Debug, Clone)]
 struct Charges {
     left: u8,
@@ -83,18 +77,6 @@ impl Charges {
         }
     }
 
-    /// `ms` off the load running at `now_ms`. Its start moves along, so its
-    /// length stays the one learned, and what's left over goes to the next.
-    fn cut(&mut self, ms: i64, now_ms: i64) {
-        self.advance(now_ms);
-        if self.full() {
-            return;
-        }
-        self.since_ms -= ms;
-        self.next_ms -= ms;
-        self.advance(now_ms);
-    }
-
     /// Used at `now_ms`: `left` charges after it, the next one in `ms`.
     fn used(&mut self, left: u8, ms: i64, now_ms: i64) {
         self.advance(now_ms);
@@ -110,6 +92,43 @@ impl Charges {
         self.left = left;
         self.next_ms = now_ms + ms;
         self.loads.insert(left, self.next_ms - self.since_ms);
+    }
+}
+
+impl Charges {
+    fn full_of(max: u8, now_ms: i64) -> Self {
+        Charges { left: max, max, since_ms: now_ms, next_ms: now_ms, loads: HashMap::new() }
+    }
+
+    /// The game says `left` are there at `now_ms` and the next is back in
+    /// `ms` (None: nothing loading).
+    fn told(&mut self, left: u8, ms: Option<i64>, now_ms: i64) {
+        self.advance(now_ms);
+        let (was_full, before) = (self.full(), self.left);
+        self.left = left;
+        let Some(ms) = ms else {
+            self.max = self.max.max(left);
+            if !(was_full && self.full()) {
+                self.since_ms = now_ms;
+            }
+            // The last but one without a time: the last follows at once.
+            self.next_ms = now_ms;
+            self.advance(now_ms);
+            return;
+        };
+        self.max = self.max.max(left.saturating_add(1));
+        let next_ms = now_ms + ms;
+        if !was_full && left < before {
+            // Used, its `02 38` still to come: the load runs on.
+        } else if !was_full && left == before && next_ms <= self.next_ms + NEW_LOAD_MS {
+            // The load running, cut: its start moves along, so the bar keeps
+            // the length it had.
+            self.since_ms = (self.since_ms + next_ms - self.next_ms).min(now_ms);
+        } else {
+            // A new load, begun before now if a cut went into it.
+            self.since_ms = next_ms - self.loads.get(&left).copied().unwrap_or(ms).max(ms);
+        }
+        self.next_ms = next_ms;
     }
 }
 
@@ -150,7 +169,7 @@ impl SkillTimers {
                         let max = left.saturating_add(1).max(2);
                         self.charges
                             .entry(skill)
-                            .or_insert_with(|| Charges { left: max, max, since_ms: now_ms, next_ms: now_ms, loads: HashMap::new() })
+                            .or_insert_with(|| Charges::full_of(max, now_ms))
                             .used(left, i64::from(ms), now_ms);
                     } else if cast.cooldown_ms > 0 {
                         // Its speciality with the charges is off.
@@ -197,6 +216,14 @@ impl SkillTimers {
                     self.cooldowns.insert(skill, Cooldown { skill, ends_ms: now_ms + i64::from(left), total_ms, charges: None });
                 }
             }
+            Record::Charges { skill, left, next_ms } => {
+                let skill = base_skill(skill);
+                self.cooldowns.remove(&skill);
+                self.charges
+                    .entry(skill)
+                    .or_insert_with(|| Charges::full_of(left.max(2), now_ms))
+                    .told(left, next_ms.map(i64::from), now_ms);
+            }
             Record::Battle { entity, on, deadline_ms } => match (on, deadline_ms) {
                 (true, Some(deadline)) => {
                     self.deadlines.insert(entity, deadline);
@@ -232,17 +259,6 @@ impl SkillTimers {
         self.seq += 1;
     }
 
-    /// A hit of yours that did damage with `skill` at `now_ms`: what it takes
-    /// off your skills with charges (`HIT_CUTS`).
-    pub fn note_own_hit(&mut self, skill: u32, now_ms: i64) {
-        let by = base_skill(skill);
-        for (_, cut, ms) in HIT_CUTS.iter().filter(|c| c.0 == by) {
-            if let Some(c) = self.charges.get_mut(cut) {
-                c.cut(*ms, now_ms);
-            }
-        }
-    }
-
     /// The learned cast time of a monster skill: the median of its samples.
     pub fn cast_time(&self, skill: u32) -> Option<u32> {
         let samples = self.samples.get(&skill)?;
@@ -268,7 +284,7 @@ impl SkillTimers {
     }
 
     /// Your skills with every charge there at `now_ms`, as (skill, charges).
-    /// Only those used since the login: the game doesn't say before.
+    /// Only those the game has named since the login.
     pub fn charged(&mut self, now_ms: i64) -> Vec<(u32, u8)> {
         let mut out = Vec::new();
         for (&skill, c) in &mut self.charges {
@@ -408,36 +424,51 @@ mod tests {
         assert_eq!(loading(&mut t, 3_000), Some((1, 21_000, 18_000)));
     }
 
-    /// A Gladiator's of 2026-12-25: 25.0 s to go, used again 12.501 s and 23
-    /// hits of Rending Blow later — the game said 24.5 s.
+    fn told(skill: u32, left: u8, next_ms: Option<u32>) -> Record {
+        Record::Charges { skill, left, next_ms }
+    }
+
+    /// Ruinous Blow as captured on 2026-12-25, Rending Blow's hits taking
+    /// time off it.
     #[test]
-    fn rending_blow_takes_a_second_off_ruinous_blow_a_hit() {
+    fn the_game_moves_the_charges() {
         const RUINOUS: u32 = 11_103_450;
-        const RENDING: u32 = 11_013_450;
         let mut t = SkillTimers::default();
-        t.note(charge(RUINOUS, 1, 17_500), 0, Some(7));
-        for at in [3_000, 4_000, 5_000] {
-            t.note_own_hit(RENDING, at);
-        }
-        assert_eq!(loading(&mut t, 5_000), Some((1, 14_500, 17_500)));
-        t.note_own_hit(11_020_140, 5_000); // Keen Strike: nothing
-        t.note(charge(RUINOUS, 0, 25_000), 7_000, Some(7));
-        assert_eq!(loading(&mut t, 7_000), Some((0, 32_000, 35_000)), "the load's whole length, cuts and all");
-        for i in 0..23 {
-            t.note_own_hit(RENDING, 7_500 + i * 500);
-        }
-        // 25.0 - 12.501 - 23 s: 10.501 s into the second load.
-        assert_eq!(loading(&mut t, 19_501), Some((1, 26_500, 17_500)));
-        t.note(charge(RUINOUS, 0, 24_500), 19_501, Some(7));
-        assert_eq!(loading(&mut t, 19_501).map(|(left, _, total)| (left, total)), Some((0, 35_001)));
-        // Full: hits do nothing, the next load runs whole.
-        for i in 0..60 {
-            t.note_own_hit(RENDING, 20_000 + i * 500);
-        }
-        assert_eq!(t.charged(50_000), [(11_100_000, 2)]);
-        t.note_own_hit(RENDING, 50_100);
-        t.note(charge(RUINOUS, 1, 17_500), 60_000, Some(7));
-        assert_eq!(loading(&mut t, 60_000), Some((1, 77_500, 17_500)));
+        t.note(charge(RUINOUS, 1, 15_500), 0, Some(7));
+        t.note(told(RUINOUS, 1, Some(13_650)), 848, Some(7));
+        assert_eq!(loading(&mut t, 848), Some((1, 14_498, 15_500)), "shorter by a second, the bar as long");
+        t.note(told(RUINOUS, 1, Some(550)), 4_950, Some(7));
+        // The rest cut: a 1 without a time, then the 2.
+        t.note(told(RUINOUS, 1, None), 5_350, Some(7));
+        t.note(told(RUINOUS, 2, None), 5_350, Some(7));
+        assert!(t.cooldowns(5_350).is_empty());
+        assert_eq!(t.charged(5_350), [(11_100_000, 2)]);
+
+        // Both used, the record a moment before the use's own.
+        t.note(charge(RUINOUS, 1, 17_500), 10_000, Some(7));
+        t.note(told(RUINOUS, 1, Some(11_200)), 13_300, Some(7));
+        t.note(told(RUINOUS, 0, Some(28_200)), 13_800, Some(7));
+        t.note(charge(RUINOUS, 0, 28_200), 13_800, Some(7));
+        assert_eq!(loading(&mut t, 13_800), Some((0, 42_000, 35_000)));
+        // A charge back by a cut, what was left over in the next load.
+        t.note(told(RUINOUS, 0, Some(700)), 20_000, Some(7));
+        t.note(told(RUINOUS, 1, Some(16_900)), 20_302, Some(7));
+        let (left, ends, total) = loading(&mut t, 20_302).unwrap();
+        assert_eq!((left, ends), (1, 37_202));
+        assert_eq!(total, 17_500);
+    }
+
+    /// As you enter the world: every charge there, without a use so far; or
+    /// one missing.
+    #[test]
+    fn charges_are_known_from_the_login() {
+        let mut t = SkillTimers::default();
+        t.note(told(11_110_030, 2, None), 0, None);
+        assert_eq!(t.charged(0), [(11_110_000, 2)]);
+        t.note(told(11_110_030, 0, Some(5_950)), 1_000, None);
+        assert_eq!(loading(&mut t, 1_000), Some((0, 6_950, 5_950)));
+        t.note(told(11_110_030, 1, Some(17_500)), 6_948, None);
+        assert_eq!(loading(&mut t, 6_948), Some((1, 24_448, 17_500)));
     }
 
     #[test]
