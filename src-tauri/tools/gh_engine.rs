@@ -246,11 +246,11 @@
 //! "plain", "better" (the material a grade up) or "failed" (`item` then the
 //! material it would have been, `count` 0); `count` with the `bonus` on top
 //! in it; `node` the node's object code and `map` the map (null: not known).
-//! `gatherStart` (`{"at","round","up","bonus","node"}`) at once as a round of
+//! `gatherStart` (`{"at","round","up","bonus","fail","node"}`) at once as a round of
 //! your own gathering starts (`capture::gathering::start`), which says the
 //! result already: `up` how many grades better the material comes out (0:
 //! the plain one), `bonus` whether there's more of it on top, `round` the
-//! node's (1 to 3). A failure isn't told (not known to show).
+//! node's (1 to 3), `fail` that nothing comes out at all.
 //! `nodes` (`{"nodes":[{"code","x","y","left"}]}`) on every change and once on
 //! connecting: the gathering nodes in range with rounds left — the node's
 //! object code, its spot on the ground (metres) and `left`, how many of its
@@ -1732,8 +1732,8 @@ async fn run(args: Args, token: String) -> std::process::ExitCode {
             // At once: a round takes seconds, its start is all the warning there is.
             if let Some(start) = gathering::start(packet) {
                 let node = i32::try_from(start.node).ok().and_then(|id| storage.gathered_node_code(id));
-                tracing::info!("Gathering round {} started: {} grade(s) up, bonus {} (node {node:?}, flags {:#04x})", start.round, start.grades_up(), start.plentiful, start.flags);
-                let body = serde_json::json!({ "at": a2tools_dps_meter_lib::clock::now_ms(), "round": start.round, "up": start.grades_up(), "bonus": start.plentiful, "node": node });
+                tracing::info!("Gathering round {} started: {} grade(s) up, bonus {}, fails {} (node {node:?}, flags {:#04x})", start.round, start.grades_up(), start.plentiful, start.fails(), start.flags);
+                let body = serde_json::json!({ "at": a2tools_dps_meter_lib::clock::now_ms(), "round": start.round, "up": start.grades_up(), "bonus": start.plentiful, "fail": start.fails(), "node": node });
                 let _ = events.send(("gatherStart", body.to_string()));
             }
             if let Some(round) = gather_round::read(packet) {

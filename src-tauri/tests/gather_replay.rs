@@ -57,14 +57,16 @@ fn starts_say_the_results() {
                 nodes = now;
             }
         }
+        eprintln!("you: {:?}, gathering since {:?}", storage.local_player_id(), storage.gathering_since());
         frame_tap::set(None);
         a2tools_dps_meter_lib::clock::set_override(None);
         for (start, result) in &seen.lock().1 {
-            let right = result.outcome == Outcome::Failed
-                || ((start.grades_up() > 0) == (result.outcome == Outcome::Better) && start.plentiful == (result.bonus > 0));
+            let failed = result.outcome == Outcome::Failed;
+            let right = start.fails() == failed
+                && (failed || (start.grades_up() > 0) == (result.outcome == Outcome::Better) && start.plentiful == (result.bonus > 0));
             rounds += 1;
             wrong += usize::from(!right);
-            eprintln!("{} round {}: {} up, bonus {} -> {} {} x{} (bonus {})", if right { "ok " } else { "BAD" }, start.round, start.grades_up(), start.plentiful, result.outcome.as_str(), result.item, result.count, result.bonus);
+            eprintln!("{} flags {:#04x} round {}: {} up, bonus {} -> {} {} x{} (bonus {})", if right { "ok " } else { "BAD" }, start.flags, start.round, start.grades_up(), start.plentiful, result.outcome.as_str(), result.item, result.count, result.bonus);
         }
     }
     eprintln!("{rounds} rounds, {wrong} not as their start said");

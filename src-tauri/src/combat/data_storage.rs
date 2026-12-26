@@ -5690,6 +5690,24 @@ impl DataStorage {
     }
 
     pub fn note_gather_start(&self, start: crate::capture::gathering::StartOutcome) {
+        // The game sends your own starts only: you're gathering, also when it
+        // isn't known (yet) which entity you are — a meter started without a
+        // map load since, where `note_object` can't tell (2026-12-26).
+        if let Ok(id) = i32::try_from(start.node) {
+            let mut inner = self.inner.write();
+            if inner.gathering_since.is_none() {
+                inner.gathering_since = Some(now_ms());
+                tracing::info!("Gathering started (your round on node {id})");
+            }
+            note_at_object(&mut inner, id);
+            if let Some(&(code, _)) = inner.objects_in_range.get(&id) {
+                inner.gathered_nodes.retain(|&(node, _)| node != id);
+                inner.gathered_nodes.push_back((id, code));
+                if inner.gathered_nodes.len() > GATHERED_NODES_KEPT {
+                    inner.gathered_nodes.pop_front();
+                }
+            }
+        }
         self.gathering.lock().started(crate::clock::now_ms(), start);
     }
 
@@ -8398,6 +8416,20 @@ mod tests {
         assert_eq!(storage.mob_kills_since(0), vec![(777, spot(12_000.0, -3_000.0), 5_000)]);
         assert!(storage.mob_kills_since(5_001).is_empty());
         assert!(storage.mob_spots().is_empty());
+        crate::clock::set_override(None);
+    }
+
+    #[test]
+    fn a_gather_start_says_you_are_gathering() {
+        let storage = DataStorage::new();
+        crate::clock::set_override(Some(5_000));
+        // Which entity you are isn't known: the opening alone doesn't tell.
+        storage.note_object(ObjectRecord::InRange(80, 1_550_004, Position { x: 1.0, y: 2.0, z: 3.0 }, None));
+        storage.note_object(ObjectRecord::Opening(80, 7));
+        assert_eq!(storage.gathering_since(), None);
+        storage.note_gather_start(crate::capture::gathering::StartOutcome { node: 80, ..Default::default() });
+        assert_eq!(storage.gathering_since(), Some(5_000));
+        assert_eq!(storage.gathered_node_code(80), Some(1_550_004));
         crate::clock::set_override(None);
     }
 

@@ -24,7 +24,8 @@
 //!         m x ( <skill u32> 01 <skill level id u32> ) <4 x u32 gauge values> )
 //! ```
 //!
-//! - flags: 0x02 it comes out upgraded (the result's status 1); 0x04 it was
+//! - flags: 0x01 it succeeds (there in 32 of 32 that did on 2026-12-26, not
+//!   in the one that failed); 0x02 it comes out upgraded (the result's status 1); 0x04 it was
 //!   upgraded as it started. Upgraded but not at the start: the Appraiser
 //!   did it (265 gathers of 265). 0x08 << step marks the step of that, up to
 //!   the fifth only, so it isn't read.
@@ -35,7 +36,7 @@
 //! - n is the node's round (1 to 3), grade the result's: 1 the plain
 //!   material, 2 a grade up, 3 two up. 19 of 19 rounds of 2026-12-26 came out
 //!   so (ore), and the two with Plentiful Harvest in a record were the two
-//!   with a bonus. Whether a failure shows here too isn't known.
+//!   with a bonus.
 
 /// A change to the player's gathering skills.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -68,6 +69,11 @@ pub struct StartOutcome {
 }
 
 impl StartOutcome {
+    /// It fails: nothing comes out.
+    pub fn fails(&self) -> bool {
+        self.flags & 0x01 == 0
+    }
+
     /// How many grades up it comes out (0: the plain material).
     pub fn grades_up(&self) -> u32 {
         if self.flags & 0x02 == 0 { 0 } else { self.grade.saturating_sub(1).clamp(1, 9) }
@@ -338,6 +344,15 @@ mod tests {
         let eighth = start(&hex("f701318d00008cd101030000000300000200000008040120030000012a03000032000000640000000000000000000000060164000000016e00000000000000000000006000000010000000060164000000016e00000000000000000000006000000010000000050164000000016e00000000000000000000009000000040000000040120030000012a0300003200000064000000000000000000000004040120030000012a03000032000000640000000000000000000000060164000000016e00000000000000000000006000000010000000010200c800000102c8000038c70000013ac700003c0000003c0000000000000000000000")).unwrap();
         assert!(eighth.appraised() && eighth.instant);
         assert_eq!(start(&hex("15 318d043a978402000000000000000000000000")), None, "refused");
+    }
+
+    #[test]
+    fn a_start_without_the_success_flag_fails() {
+        // 0x06 was the failed round of 2026-12-26 01:18, upgraded at its start.
+        assert!(StartOutcome { flags: 0x06, ..Default::default() }.fails());
+        for flags in [0x01, 0x03, 0x07, 0x83] {
+            assert!(!StartOutcome { flags, ..Default::default() }.fails());
+        }
     }
 
     /// The three rounds of one node, 2026-12-26 00:43: what each start said, and
