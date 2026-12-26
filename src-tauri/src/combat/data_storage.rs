@@ -1636,6 +1636,9 @@ struct Inner {
     /// self record has not named that one yet: a name from the window title
     /// or Settings would be the last character's, so none is taken.
     name_awaits_game: bool,
+    /// Your name before that. Only for finding you on the party's roster
+    /// (`DataStorage::party_member_id`): on it, you are still that character.
+    name_before_move: Option<String>,
     /// The Daily Duty board. See `parse_daily_duty_packet`.
     daily_duty: Option<DutyBoard>,
     /// The entry list's time entries (kind `01`) by id: the time and when it
@@ -1863,6 +1866,7 @@ impl DataStorage {
                 login_combat_power: None,
                 login_started: None,
                 name_awaits_game: false,
+                name_before_move: None,
                 daily_duty: None,
                 content_times: Default::default(),
                 content_added: Default::default(),
@@ -6637,7 +6641,14 @@ impl DataStorage {
     /// else by the id `1b 92` named last — their old ids keep the name.
     pub fn party_member_id(&self, name: &str) -> Option<i32> {
         let inner = self.inner.read();
-        if inner.local_player_id.is_some() && inner.local_character_name.as_deref() == Some(name) {
+        // Moved to a new entity on a map load, you have no name until the next
+        // self record, and the one on the roster is still tied to your old id:
+        // your row before a fight was not marked as you (2026-12-25).
+        let own = match inner.local_character_name.as_deref() {
+            None if inner.name_awaits_game => inner.name_before_move.as_deref(),
+            own => own,
+        };
+        if inner.local_player_id.is_some() && own == Some(name) {
             return inner.local_player_id.and_then(|id| i32::try_from(id).ok());
         }
         inner
@@ -7650,7 +7661,10 @@ fn bind_unnamed_self(inner: &mut Inner, entity_id: i32) {
     // character's gear score and stats went on the last one's sheet). A
     // meter's first id keeps it: then it is most likely the one playing.
     if inner.local_player_id.is_some() {
-        inner.local_character_name = None;
+        // A second move before the name came keeps the one from before the first.
+        if let Some(name) = inner.local_character_name.take() {
+            inner.name_before_move = Some(name);
+        }
         inner.name_awaits_game = true;
     }
     inner.local_player_id = Some(entity_id as i64);

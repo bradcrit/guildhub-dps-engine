@@ -918,15 +918,22 @@ impl DpsCalculator {
             .values()
             .map(|d| d.nickname.trim().to_string())
             .collect();
-        for (name, member) in &party_members {
+        // An id each by their place in this order, not by their slot: an
+        // open-world party has none (all 0), so whoever had not been in sight
+        // shared one id and only one of them showed (2026-12-25).
+        let mut members: Vec<_> = party_members.iter().collect();
+        members.sort_by_key(|(name, m)| (m.slot, name.as_str()));
+        for (place, (name, member)) in members.into_iter().enumerate() {
             if present.contains(name.trim()) {
                 continue;
             }
+            // Yours is the id you have now, even while your name is still tied
+            // to the last map's: by it the UI knows the row is you.
             let uid = self
                 .data_storage
-                .find_id_by_nickname(name)
+                .party_member_id(name)
                 .filter(|id| !dps_data.map.contains_key(id))
-                .unwrap_or(PARTY_ROW_ID_BASE + member.slot.min(64) as i32);
+                .unwrap_or(PARTY_ROW_ID_BASE + place as i32);
             let mut entry = PersonalData::new(name.clone());
             // The row filter drops anything without a job. These have not
             // attacked yet: their class from the roster, else from earlier
@@ -3076,6 +3083,43 @@ mod tests {
         let record = calc.snapshot_boss_fights_force().pop().unwrap();
         assert_eq!(record.world_boss_observed_damage, Some(500_500));
         assert_eq!(record.total_damage, 1_500);
+    }
+
+    /// An open-world party's records give no slot: four of them, three on
+    /// another map, showed as two rows (2026-12-25).
+    #[test]
+    fn an_open_world_party_shows_every_member() {
+        use crate::combat::data_storage::PartyMember;
+        let storage = Arc::new(DataStorage::new());
+        let names = ["Bradcrit", "Jayna", "Mottii", "xlWinnie"];
+        storage.set_party_roster(names.iter().map(|n| (n.to_string(), PartyMember::default())).collect(), true);
+        let shown = meter(&storage).get_dps();
+        let mut rows: Vec<&str> = shown.map.values().map(|d| d.nickname.as_str()).collect();
+        rows.sort_unstable();
+        assert_eq!(rows, names);
+    }
+
+    /// After a map load the game tells your new id before your name, which
+    /// is still tied to the old one: your row before a fight has the id you
+    /// have now, by which the UI knows it is you.
+    #[test]
+    fn your_party_row_has_your_current_id() {
+        use crate::combat::data_storage::PartyMember;
+        let storage = Arc::new(DataStorage::new());
+        storage.append_nickname_authoritative(4_000, "Bradcrit");
+        storage.set_local_identity_from_game(4_000, Some("Bradcrit".into()));
+        for _ in 0..3 {
+            storage.note_self_stats(5_000);
+        }
+        assert_eq!(storage.local_character_name(), None);
+        storage.set_party_roster(
+            vec![("Bradcrit".into(), PartyMember::default()), ("Jayna".into(), PartyMember::default())],
+            true,
+        );
+        let shown = meter(&storage).get_dps();
+        assert_eq!(shown.local_player_id, Some(5_000));
+        assert_eq!(shown.map.get(&5_000).map(|d| d.nickname.as_str()), Some("Bradcrit"));
+        assert_eq!(shown.map.len(), 2);
     }
 
     /// Someone joining between fights shows at once, not at the next hit:
