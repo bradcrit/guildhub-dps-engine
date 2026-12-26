@@ -27,6 +27,8 @@
 //!   byte (2026-12-18 and 19).
 //! - `47 38` is only ever about your own skills: the cooldowns the server
 //!   moved (a reduction, a reset, a cooldown running when you log in).
+//!   Not every one: what Rending Blow's hits take off Ruinous Blow's charges
+//!   it doesn't say (`combat::skill_timers`, HIT_CUTS).
 //! - `21 8d` carries a `deadline` (unix ms) when a boss with a time limit is
 //!   pulled (Ferocious Horn Nuakum: 5 minutes).
 //!

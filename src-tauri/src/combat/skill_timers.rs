@@ -24,6 +24,14 @@ const UNKNOWN_CAST_SHOWN_MS: i64 = 3_000;
 const SURELY_FULL_MS: i64 = 2_000;
 /// Most skills whose cast times are kept.
 const MAX_LEARNED: usize = 5_000;
+/// Your hits that take time off a skill with charges, as (skill hitting,
+/// skill cut, ms): the game says nothing of these (no `47 38`), only the next
+/// use's time shows them. Rending Blow, 1 s off Ruinous Blow a hit, what is
+/// left over counting for the next charge: 127 uses of 2026-12-25, of 103
+/// from full 99 then read full before, against 26 without; none too early.
+/// Keen, Rupture and Wrathful Strike (`specialities/en.json` says so of them)
+/// don't: with them it read full too early.
+const HIT_CUTS: [(u32, u32, i64); 1] = [(11_010_000, 11_100_000, 1_000)];
 /// Casts held per monster, oldest dropped: an open-world fight has dozens.
 const MAX_CASTERS: usize = 512;
 
@@ -73,6 +81,18 @@ impl Charges {
         if !self.full() {
             self.next_ms = at_ms + self.loads.get(&self.left).copied().unwrap_or(last).max(1);
         }
+    }
+
+    /// `ms` off the load running at `now_ms`. Its start moves along, so its
+    /// length stays the one learned, and what's left over goes to the next.
+    fn cut(&mut self, ms: i64, now_ms: i64) {
+        self.advance(now_ms);
+        if self.full() {
+            return;
+        }
+        self.since_ms -= ms;
+        self.next_ms -= ms;
+        self.advance(now_ms);
     }
 
     /// Used at `now_ms`: `left` charges after it, the next one in `ms`.
@@ -210,6 +230,17 @@ impl SkillTimers {
             samples.pop_front();
         }
         self.seq += 1;
+    }
+
+    /// A hit of yours that did damage with `skill` at `now_ms`: what it takes
+    /// off your skills with charges (`HIT_CUTS`).
+    pub fn note_own_hit(&mut self, skill: u32, now_ms: i64) {
+        let by = base_skill(skill);
+        for (_, cut, ms) in HIT_CUTS.iter().filter(|c| c.0 == by) {
+            if let Some(c) = self.charges.get_mut(cut) {
+                c.cut(*ms, now_ms);
+            }
+        }
     }
 
     /// The learned cast time of a monster skill: the median of its samples.
@@ -375,6 +406,38 @@ mod tests {
         assert_eq!(loading(&mut t, 2_000).map(|l| (l.0, l.1)), Some((0, 7_000)));
         t.note(Record::Cooldowns(vec![(11_110_000, 0)]), 3_000, Some(7));
         assert_eq!(loading(&mut t, 3_000), Some((1, 21_000, 18_000)));
+    }
+
+    /// A Gladiator's of 2026-12-25: 25.0 s to go, used again 12.501 s and 23
+    /// hits of Rending Blow later — the game said 24.5 s.
+    #[test]
+    fn rending_blow_takes_a_second_off_ruinous_blow_a_hit() {
+        const RUINOUS: u32 = 11_103_450;
+        const RENDING: u32 = 11_013_450;
+        let mut t = SkillTimers::default();
+        t.note(charge(RUINOUS, 1, 17_500), 0, Some(7));
+        for at in [3_000, 4_000, 5_000] {
+            t.note_own_hit(RENDING, at);
+        }
+        assert_eq!(loading(&mut t, 5_000), Some((1, 14_500, 17_500)));
+        t.note_own_hit(11_020_140, 5_000); // Keen Strike: nothing
+        t.note(charge(RUINOUS, 0, 25_000), 7_000, Some(7));
+        assert_eq!(loading(&mut t, 7_000), Some((0, 32_000, 35_000)), "the load's whole length, cuts and all");
+        for i in 0..23 {
+            t.note_own_hit(RENDING, 7_500 + i * 500);
+        }
+        // 25.0 - 12.501 - 23 s: 10.501 s into the second load.
+        assert_eq!(loading(&mut t, 19_501), Some((1, 26_500, 17_500)));
+        t.note(charge(RUINOUS, 0, 24_500), 19_501, Some(7));
+        assert_eq!(loading(&mut t, 19_501).map(|(left, _, total)| (left, total)), Some((0, 35_001)));
+        // Full: hits do nothing, the next load runs whole.
+        for i in 0..60 {
+            t.note_own_hit(RENDING, 20_000 + i * 500);
+        }
+        assert_eq!(t.charged(50_000), [(11_100_000, 2)]);
+        t.note_own_hit(RENDING, 50_100);
+        t.note(charge(RUINOUS, 1, 17_500), 60_000, Some(7));
+        assert_eq!(loading(&mut t, 60_000), Some((1, 77_500, 17_500)));
     }
 
     #[test]
