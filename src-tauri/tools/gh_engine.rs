@@ -311,6 +311,10 @@ const VERSION: &str = env!("CARGO_PKG_VERSION");
 const DPS_RATE: Duration = Duration::from_millis(200);
 /// How often open boss fights are written to history (as upstream does).
 const SAVE_EVERY: Duration = Duration::from_secs(30);
+/// How many fights are kept. Upstream's 500 were a week and a half for someone
+/// running dungeons daily, and past it their runs showed with bosses missing
+/// (pruning spares personal bests). About 500 MB at 250 KB a fight.
+const HISTORY_FIGHTS: usize = 2000;
 /// Train mode: this long without a direct hit of yours on a dummy ends the
 /// fight (saved then); your next hit starts a new one. The history's own
 /// "ended" mark is 10 s too. `/v1/config?trainReset=<ms>` changes it, 0: off.
@@ -1657,7 +1661,11 @@ async fn run(args: Args, token: String) -> std::process::ExitCode {
         token,
         storage: storage.clone(),
         calculator: Mutex::new(calculator),
-        history: FightHistoryManager::new(args.data_dir.clone()),
+        history: {
+            let history = FightHistoryManager::new(args.data_dir.clone());
+            history.set_limit(HISTORY_FIGHTS);
+            history
+        },
         port_detector: port_detector.clone(),
         npcap: AtomicBool::new(false),
         capturer: PcapCapturer::new(tx, port_detector.clone()),

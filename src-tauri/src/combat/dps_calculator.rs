@@ -1309,7 +1309,10 @@ impl DpsCalculator {
             };
 
             let battle_time = (target_data.last_damage_time - target_data.first_damage_time).max(0);
-            if battle_time < 5_000 || target_data.total_damage <= 0 {
+            // Under 5 s only a dungeon boss that died: an easy dungeon's fall in
+            // three, and their runs were missing from History (2026-12-27).
+            let quick_kill = battle_time >= 500 && self.target_dungeon(target_id) > 0 && self.data_storage.is_dead(target_id);
+            if (battle_time < 5_000 && !quick_kill) || target_data.total_damage <= 0 {
                 continue;
             }
             if !self.is_our_fight(target_data) {
@@ -2754,6 +2757,28 @@ mod tests {
         storage.append_damage(hit(7983, 44_090, 1_000));
         storage.append_damage(hit(7983, 51_473, 2_000));
         assert_eq!(calc.get_dps().target_id, 44_090);
+    }
+
+    /// A dungeon boss that died within 5 s is kept in the history; one that
+    /// hasn't died, or an open-world one, is not.
+    #[test]
+    fn a_dungeon_boss_killed_in_three_seconds_is_kept() {
+        let _clock = pin_clock(20_000);
+        let saved = |dungeon: i32, dies: bool| {
+            let storage = Arc::new(DataStorage::new());
+            storage.set_local_player_id(Some(7983));
+            storage.set_current_dungeon(dungeon);
+            let mut calc = boss_meter(&storage);
+            storage.append_damage(hit(7983, 44_090, 1_000));
+            storage.append_damage(hit(7983, 44_090, 4_000));
+            if dies {
+                storage.mark_entity_dead(44_090);
+            }
+            calc.snapshot_boss_fights().len()
+        };
+        assert_eq!(saved(600_011, true), 1);
+        assert_eq!(saved(600_011, false), 0);
+        assert_eq!(saved(0, true), 0);
     }
 
     /// A Boss-mode meter over `storage`, with 2100708 a boss (open world)
