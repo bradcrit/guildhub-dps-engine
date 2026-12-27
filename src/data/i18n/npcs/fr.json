@@ -9820,15 +9820,24 @@
   },
   "2300045": {
     "name": "Emon englouti",
-    "isBoss": true
+    "isBoss": true,
+    "category": "Transcendance",
+    "dungeonId": 610014,
+    "tier": "Niveau 1"
   },
   "2300046": {
     "name": "Pydeon des profondeurs",
-    "isBoss": true
+    "isBoss": true,
+    "category": "Transcendance",
+    "dungeonId": 610014,
+    "tier": "Niveau 1"
   },
   "2300047": {
     "name": "Ellyde chantant",
-    "isBoss": true
+    "isBoss": true,
+    "category": "Transcendance",
+    "dungeonId": 610014,
+    "tier": "Niveau 1"
   },
   "2300048": {
     "name": "Slime des profondeurs",
@@ -9880,15 +9889,24 @@
   },
   "2300060": {
     "name": "Emon englouti",
-    "isBoss": true
+    "isBoss": true,
+    "category": "Transcendance",
+    "dungeonId": 610015,
+    "tier": "Niveau 2"
   },
   "2300061": {
     "name": "Pydeon des profondeurs",
-    "isBoss": true
+    "isBoss": true,
+    "category": "Transcendance",
+    "dungeonId": 610015,
+    "tier": "Niveau 2"
   },
   "2300062": {
     "name": "Ellyde chantant",
-    "isBoss": true
+    "isBoss": true,
+    "category": "Transcendance",
+    "dungeonId": 610015,
+    "tier": "Niveau 2"
   },
   "2300063": {
     "name": "Slime des profondeurs",
@@ -9940,15 +9958,24 @@
   },
   "2300075": {
     "name": "Emon englouti",
-    "isBoss": true
+    "isBoss": true,
+    "category": "Transcendance",
+    "dungeonId": 610016,
+    "tier": "Niveau 3"
   },
   "2300076": {
     "name": "Pydeon des profondeurs",
-    "isBoss": true
+    "isBoss": true,
+    "category": "Transcendance",
+    "dungeonId": 610016,
+    "tier": "Niveau 3"
   },
   "2300077": {
     "name": "Ellyde chantant",
-    "isBoss": true
+    "isBoss": true,
+    "category": "Transcendance",
+    "dungeonId": 610016,
+    "tier": "Niveau 3"
   },
   "2300078": {
     "name": "Slime des profondeurs",
@@ -10000,15 +10027,24 @@
   },
   "2300090": {
     "name": "Emon englouti",
-    "isBoss": true
+    "isBoss": true,
+    "category": "Transcendance",
+    "dungeonId": 610017,
+    "tier": "Niveau 4"
   },
   "2300091": {
     "name": "Pydeon des profondeurs",
-    "isBoss": true
+    "isBoss": true,
+    "category": "Transcendance",
+    "dungeonId": 610017,
+    "tier": "Niveau 4"
   },
   "2300092": {
     "name": "Ellyde chantant",
-    "isBoss": true
+    "isBoss": true,
+    "category": "Transcendance",
+    "dungeonId": 610017,
+    "tier": "Niveau 4"
   },
   "2300093": {
     "name": "Slime des profondeurs",
@@ -11518,85 +11554,85 @@
   "2300436": {
     "name": "Askran",
     "isBoss": true,
-    "category": "Transcendence",
+    "category": "Transcendance",
     "tier": "Niveau 1",
     "dungeonId": 610030
   },
   "2300437": {
     "name": "Incomplete Braunt",
     "isBoss": true,
-    "category": "Transcendence",
+    "category": "Transcendance",
     "tier": "Niveau 1",
     "dungeonId": 610030
   },
   "2300438": {
     "name": "Mad Klominster",
     "isBoss": true,
-    "category": "Transcendence",
+    "category": "Transcendance",
     "tier": "Niveau 1",
     "dungeonId": 610030
   },
   "2300439": {
     "name": "Askran",
     "isBoss": true,
-    "category": "Transcendence",
+    "category": "Transcendance",
     "tier": "Niveau 2",
     "dungeonId": 610031
   },
   "2300440": {
     "name": "Incomplete Braunt",
     "isBoss": true,
-    "category": "Transcendence",
+    "category": "Transcendance",
     "tier": "Niveau 2",
     "dungeonId": 610031
   },
   "2300441": {
     "name": "Mad Klominster",
     "isBoss": true,
-    "category": "Transcendence",
+    "category": "Transcendance",
     "tier": "Niveau 2",
     "dungeonId": 610031
   },
   "2300442": {
     "name": "Askran",
     "isBoss": true,
-    "category": "Transcendence",
-    "tier": "Niveau 3",
+    "category": "Transcendance",
+    "tier": "Niveau 2",
     "dungeonId": 610032
   },
   "2300443": {
     "name": "Incomplete Braunt",
     "isBoss": true,
-    "category": "Transcendence",
-    "tier": "Niveau 3",
+    "category": "Transcendance",
+    "tier": "Niveau 2",
     "dungeonId": 610032
   },
   "2300444": {
     "name": "Mad Klominster",
     "isBoss": true,
-    "category": "Transcendence",
-    "tier": "Niveau 3",
+    "category": "Transcendance",
+    "tier": "Niveau 2",
     "dungeonId": 610032
   },
   "2300445": {
     "name": "Askran",
     "isBoss": true,
-    "category": "Transcendence",
-    "tier": "Niveau 4",
+    "category": "Transcendance",
+    "tier": "Niveau 3",
     "dungeonId": 610033
   },
   "2300446": {
     "name": "Incomplete Braunt",
     "isBoss": true,
-    "category": "Transcendence",
-    "tier": "Niveau 4",
+    "category": "Transcendance",
+    "tier": "Niveau 3",
     "dungeonId": 610033
   },
   "2300447": {
     "name": "Mad Klominster",
     "isBoss": true,
-    "category": "Transcendence",
-    "tier": "Niveau 4",
+    "category": "Transcendance",
+    "tier": "Niveau 3",
     "dungeonId": 610033
   },
   "2300448": {
@@ -13484,17 +13520,23 @@
   "2301071": {
     "name": "Rahu de la disjonction",
     "isBoss": true,
-    "category": "Zone sacrée"
+    "category": "Zone sacrée",
+    "dungeonId": 600084,
+    "tier": "Défi"
   },
   "2301072": {
     "name": "Ketu aux ailes d'Abîme",
     "isBoss": true,
-    "category": "Zone sacrée"
+    "category": "Zone sacrée",
+    "dungeonId": 600084,
+    "tier": "Défi"
   },
   "2301073": {
     "name": "Réacteur à fusion central d'Abîme",
     "isBoss": true,
-    "category": "Zone sacrée"
+    "category": "Zone sacrée",
+    "dungeonId": 600084,
+    "tier": "Défi"
   },
   "2301074": {
     "name": "Réacteur à fusion auxiliaire d'Abîme",
@@ -13519,7 +13561,9 @@
   "2301079": {
     "name": "Ludra de perpétuité",
     "isBoss": true,
-    "category": "Zone sacrée"
+    "category": "Zone sacrée",
+    "dungeonId": 600084,
+    "tier": "Défi"
   },
   "2301080": {
     "name": "Commandant d'élite mutant",
@@ -15904,7 +15948,10 @@
   },
   "2320502": {
     "name": "Décomposé Durvati (spécimen)",
-    "isBoss": true
+    "isBoss": true,
+    "category": "Transcendance",
+    "dungeonId": 600043,
+    "tier": "Niveau 1"
   },
   "2320503": {
     "name": "Œuf de Dratona",
@@ -15924,15 +15971,24 @@
   },
   "2320507": {
     "name": "Administrateur Nasium",
-    "isBoss": true
+    "isBoss": true,
+    "category": "Transcendance",
+    "dungeonId": 600043,
+    "tier": "Niveau 1"
   },
   "2320508": {
     "name": "Nayatman d'éclosion",
-    "isBoss": true
+    "isBoss": true,
+    "category": "Transcendance",
+    "dungeonId": 600043,
+    "tier": "Niveau 1"
   },
   "2320509": {
     "name": "Durvati décomposée",
-    "isBoss": true
+    "isBoss": true,
+    "category": "Transcendance",
+    "dungeonId": 600043,
+    "tier": "Niveau 1"
   },
   "2320510": {
     "name": "Papis de grotte",
@@ -15956,7 +16012,10 @@
   },
   "2320515": {
     "name": "Décomposé Durvati (spécimen)",
-    "isBoss": true
+    "isBoss": true,
+    "category": "Transcendance",
+    "dungeonId": 600043,
+    "tier": "Niveau 1"
   },
   "2320516": {
     "name": "Décomposé Durvati (spécimen)",
@@ -15964,7 +16023,10 @@
   },
   "2320517": {
     "name": "Décomposé Durvati (spécimen)",
-    "isBoss": true
+    "isBoss": true,
+    "category": "Transcendance",
+    "dungeonId": 600043,
+    "tier": "Niveau 1"
   },
   "2320518": {
     "name": "Jeune Driton aquatique",
@@ -16414,7 +16476,10 @@
   },
   "2321502": {
     "name": "Décomposé Durvati (spécimen)",
-    "isBoss": true
+    "isBoss": true,
+    "category": "Transcendance",
+    "dungeonId": 600044,
+    "tier": "Niveau 2"
   },
   "2321503": {
     "name": "Œuf de Dratona",
@@ -16434,15 +16499,24 @@
   },
   "2321507": {
     "name": "Administrateur Nasium",
-    "isBoss": true
+    "isBoss": true,
+    "category": "Transcendance",
+    "dungeonId": 600044,
+    "tier": "Niveau 2"
   },
   "2321508": {
     "name": "Nayatman d'éclosion",
-    "isBoss": true
+    "isBoss": true,
+    "category": "Transcendance",
+    "dungeonId": 600044,
+    "tier": "Niveau 2"
   },
   "2321509": {
     "name": "Durvati décomposée",
-    "isBoss": true
+    "isBoss": true,
+    "category": "Transcendance",
+    "dungeonId": 600044,
+    "tier": "Niveau 2"
   },
   "2321510": {
     "name": "Papis de grotte",
@@ -16466,7 +16540,10 @@
   },
   "2321515": {
     "name": "Décomposé Durvati (spécimen)",
-    "isBoss": true
+    "isBoss": true,
+    "category": "Transcendance",
+    "dungeonId": 600044,
+    "tier": "Niveau 2"
   },
   "2321516": {
     "name": "Décomposé Durvati (spécimen)",
@@ -16474,7 +16551,10 @@
   },
   "2321517": {
     "name": "Décomposé Durvati (spécimen)",
-    "isBoss": true
+    "isBoss": true,
+    "category": "Transcendance",
+    "dungeonId": 600044,
+    "tier": "Niveau 2"
   },
   "2321518": {
     "name": "Jeune Driton aquatique",
@@ -16494,7 +16574,10 @@
   },
   "2322502": {
     "name": "Décomposé Durvati (spécimen)",
-    "isBoss": true
+    "isBoss": true,
+    "category": "Transcendance",
+    "dungeonId": 600045,
+    "tier": "Niveau 3"
   },
   "2322503": {
     "name": "Œuf de Dratona",
@@ -16514,15 +16597,24 @@
   },
   "2322507": {
     "name": "Administrateur Nasium",
-    "isBoss": true
+    "isBoss": true,
+    "category": "Transcendance",
+    "dungeonId": 600045,
+    "tier": "Niveau 3"
   },
   "2322508": {
     "name": "Nayatman d'éclosion",
-    "isBoss": true
+    "isBoss": true,
+    "category": "Transcendance",
+    "dungeonId": 600045,
+    "tier": "Niveau 3"
   },
   "2322509": {
     "name": "Durvati décomposée",
-    "isBoss": true
+    "isBoss": true,
+    "category": "Transcendance",
+    "dungeonId": 600045,
+    "tier": "Niveau 3"
   },
   "2322510": {
     "name": "Papis de grotte",
@@ -16546,7 +16638,10 @@
   },
   "2322515": {
     "name": "Décomposé Durvati (spécimen)",
-    "isBoss": true
+    "isBoss": true,
+    "category": "Transcendance",
+    "dungeonId": 600045,
+    "tier": "Niveau 3"
   },
   "2322516": {
     "name": "Décomposé Durvati (spécimen)",
@@ -16554,7 +16649,10 @@
   },
   "2322517": {
     "name": "Décomposé Durvati (spécimen)",
-    "isBoss": true
+    "isBoss": true,
+    "category": "Transcendance",
+    "dungeonId": 600045,
+    "tier": "Niveau 3"
   },
   "2322518": {
     "name": "Jeune Driton aquatique",
@@ -16574,7 +16672,10 @@
   },
   "2323502": {
     "name": "Décomposé Durvati (spécimen)",
-    "isBoss": true
+    "isBoss": true,
+    "category": "Transcendance",
+    "dungeonId": 600046,
+    "tier": "Niveau 4"
   },
   "2323503": {
     "name": "Œuf de Dratona",
@@ -16594,15 +16695,24 @@
   },
   "2323507": {
     "name": "Administrateur Nasium",
-    "isBoss": true
+    "isBoss": true,
+    "category": "Transcendance",
+    "dungeonId": 600046,
+    "tier": "Niveau 4"
   },
   "2323508": {
     "name": "Nayatman d'éclosion",
-    "isBoss": true
+    "isBoss": true,
+    "category": "Transcendance",
+    "dungeonId": 600046,
+    "tier": "Niveau 4"
   },
   "2323509": {
     "name": "Durvati décomposée",
-    "isBoss": true
+    "isBoss": true,
+    "category": "Transcendance",
+    "dungeonId": 600046,
+    "tier": "Niveau 4"
   },
   "2323510": {
     "name": "Papis de grotte",
@@ -16626,7 +16736,10 @@
   },
   "2323515": {
     "name": "Décomposé Durvati (spécimen)",
-    "isBoss": true
+    "isBoss": true,
+    "category": "Transcendance",
+    "dungeonId": 600046,
+    "tier": "Niveau 4"
   },
   "2323516": {
     "name": "Décomposé Durvati (spécimen)",
@@ -16634,7 +16747,10 @@
   },
   "2323517": {
     "name": "Décomposé Durvati (spécimen)",
-    "isBoss": true
+    "isBoss": true,
+    "category": "Transcendance",
+    "dungeonId": 600046,
+    "tier": "Niveau 4"
   },
   "2323518": {
     "name": "Jeune Driton aquatique",
@@ -16658,7 +16774,10 @@
   },
   "2324502": {
     "name": "Décomposé Durvati (spécimen)",
-    "isBoss": true
+    "isBoss": true,
+    "category": "Transcendance",
+    "dungeonId": 600047,
+    "tier": "Niveau 5"
   },
   "2324503": {
     "name": "Œuf de Dratona",
@@ -16678,15 +16797,24 @@
   },
   "2324507": {
     "name": "Administrateur Nasium",
-    "isBoss": true
+    "isBoss": true,
+    "category": "Transcendance",
+    "dungeonId": 600047,
+    "tier": "Niveau 5"
   },
   "2324508": {
     "name": "Nayatman d'éclosion",
-    "isBoss": true
+    "isBoss": true,
+    "category": "Transcendance",
+    "dungeonId": 600047,
+    "tier": "Niveau 5"
   },
   "2324509": {
     "name": "Durvati décomposée",
-    "isBoss": true
+    "isBoss": true,
+    "category": "Transcendance",
+    "dungeonId": 600047,
+    "tier": "Niveau 5"
   },
   "2324510": {
     "name": "Papis de grotte",
@@ -16710,7 +16838,10 @@
   },
   "2324515": {
     "name": "Décomposé Durvati (spécimen)",
-    "isBoss": true
+    "isBoss": true,
+    "category": "Transcendance",
+    "dungeonId": 600047,
+    "tier": "Niveau 5"
   },
   "2324516": {
     "name": "Décomposé Durvati (spécimen)",
@@ -16718,7 +16849,10 @@
   },
   "2324517": {
     "name": "Décomposé Durvati (spécimen)",
-    "isBoss": true
+    "isBoss": true,
+    "category": "Transcendance",
+    "dungeonId": 600047,
+    "tier": "Niveau 5"
   },
   "2324518": {
     "name": "Jeune Driton aquatique",
@@ -16742,7 +16876,10 @@
   },
   "2325502": {
     "name": "Décomposé Durvati (spécimen)",
-    "isBoss": true
+    "isBoss": true,
+    "category": "Transcendance",
+    "dungeonId": 600048,
+    "tier": "Niveau 6"
   },
   "2325503": {
     "name": "Œuf de Dratona",
@@ -16762,15 +16899,24 @@
   },
   "2325507": {
     "name": "Administrateur Nasium",
-    "isBoss": true
+    "isBoss": true,
+    "category": "Transcendance",
+    "dungeonId": 600048,
+    "tier": "Niveau 6"
   },
   "2325508": {
     "name": "Nayatman d'éclosion",
-    "isBoss": true
+    "isBoss": true,
+    "category": "Transcendance",
+    "dungeonId": 600048,
+    "tier": "Niveau 6"
   },
   "2325509": {
     "name": "Durvati décomposée",
-    "isBoss": true
+    "isBoss": true,
+    "category": "Transcendance",
+    "dungeonId": 600048,
+    "tier": "Niveau 6"
   },
   "2325510": {
     "name": "Papis de grotte",
@@ -16794,7 +16940,10 @@
   },
   "2325515": {
     "name": "Décomposé Durvati (spécimen)",
-    "isBoss": true
+    "isBoss": true,
+    "category": "Transcendance",
+    "dungeonId": 600048,
+    "tier": "Niveau 6"
   },
   "2325516": {
     "name": "Décomposé Durvati (spécimen)",
@@ -16802,7 +16951,10 @@
   },
   "2325517": {
     "name": "Décomposé Durvati (spécimen)",
-    "isBoss": true
+    "isBoss": true,
+    "category": "Transcendance",
+    "dungeonId": 600048,
+    "tier": "Niveau 6"
   },
   "2325518": {
     "name": "Jeune Driton aquatique",
@@ -16826,7 +16978,10 @@
   },
   "2326502": {
     "name": "Décomposé Durvati (spécimen)",
-    "isBoss": true
+    "isBoss": true,
+    "category": "Transcendance",
+    "dungeonId": 600049,
+    "tier": "Niveau 7"
   },
   "2326503": {
     "name": "Œuf de Dratona",
@@ -16846,15 +17001,24 @@
   },
   "2326507": {
     "name": "Administrateur Nasium",
-    "isBoss": true
+    "isBoss": true,
+    "category": "Transcendance",
+    "dungeonId": 600049,
+    "tier": "Niveau 7"
   },
   "2326508": {
     "name": "Nayatman d'éclosion",
-    "isBoss": true
+    "isBoss": true,
+    "category": "Transcendance",
+    "dungeonId": 600049,
+    "tier": "Niveau 7"
   },
   "2326509": {
     "name": "Durvati décomposée",
-    "isBoss": true
+    "isBoss": true,
+    "category": "Transcendance",
+    "dungeonId": 600049,
+    "tier": "Niveau 7"
   },
   "2326510": {
     "name": "Papis de grotte",
@@ -16878,7 +17042,10 @@
   },
   "2326515": {
     "name": "Décomposé Durvati (spécimen)",
-    "isBoss": true
+    "isBoss": true,
+    "category": "Transcendance",
+    "dungeonId": 600049,
+    "tier": "Niveau 7"
   },
   "2326516": {
     "name": "Décomposé Durvati (spécimen)",
@@ -16886,7 +17053,10 @@
   },
   "2326517": {
     "name": "Décomposé Durvati (spécimen)",
-    "isBoss": true
+    "isBoss": true,
+    "category": "Transcendance",
+    "dungeonId": 600049,
+    "tier": "Niveau 7"
   },
   "2326518": {
     "name": "Jeune Driton aquatique",
@@ -16914,7 +17084,10 @@
   },
   "2327502": {
     "name": "Décomposé Durvati (spécimen)",
-    "isBoss": true
+    "isBoss": true,
+    "category": "Transcendance",
+    "dungeonId": 610041,
+    "tier": "Niveau 8"
   },
   "2327503": {
     "name": "Œuf de Dratona",
@@ -16934,15 +17107,24 @@
   },
   "2327507": {
     "name": "Administrateur Nasium",
-    "isBoss": true
+    "isBoss": true,
+    "category": "Transcendance",
+    "dungeonId": 610041,
+    "tier": "Niveau 8"
   },
   "2327508": {
     "name": "Nayatman d'éclosion",
-    "isBoss": true
+    "isBoss": true,
+    "category": "Transcendance",
+    "dungeonId": 610041,
+    "tier": "Niveau 8"
   },
   "2327509": {
     "name": "Durvati décomposée",
-    "isBoss": true
+    "isBoss": true,
+    "category": "Transcendance",
+    "dungeonId": 610041,
+    "tier": "Niveau 8"
   },
   "2327510": {
     "name": "Papis de grotte",
@@ -16966,7 +17148,10 @@
   },
   "2327515": {
     "name": "Décomposé Durvati (spécimen)",
-    "isBoss": true
+    "isBoss": true,
+    "category": "Transcendance",
+    "dungeonId": 610041,
+    "tier": "Niveau 8"
   },
   "2327516": {
     "name": "Décomposé Durvati (spécimen)",
@@ -16974,7 +17159,10 @@
   },
   "2327517": {
     "name": "Décomposé Durvati (spécimen)",
-    "isBoss": true
+    "isBoss": true,
+    "category": "Transcendance",
+    "dungeonId": 610041,
+    "tier": "Niveau 8"
   },
   "2327518": {
     "name": "Jeune Driton aquatique",
@@ -17002,7 +17190,10 @@
   },
   "2328502": {
     "name": "Décomposé Durvati (spécimen)",
-    "isBoss": true
+    "isBoss": true,
+    "category": "Transcendance",
+    "dungeonId": 610042,
+    "tier": "Niveau 9"
   },
   "2328503": {
     "name": "Œuf de Dratona",
@@ -17022,15 +17213,24 @@
   },
   "2328507": {
     "name": "Administrateur Nasium",
-    "isBoss": true
+    "isBoss": true,
+    "category": "Transcendance",
+    "dungeonId": 610042,
+    "tier": "Niveau 9"
   },
   "2328508": {
     "name": "Nayatman d'éclosion",
-    "isBoss": true
+    "isBoss": true,
+    "category": "Transcendance",
+    "dungeonId": 610042,
+    "tier": "Niveau 9"
   },
   "2328509": {
     "name": "Durvati décomposée",
-    "isBoss": true
+    "isBoss": true,
+    "category": "Transcendance",
+    "dungeonId": 610042,
+    "tier": "Niveau 9"
   },
   "2328510": {
     "name": "Papis de grotte",
@@ -17054,7 +17254,10 @@
   },
   "2328515": {
     "name": "Décomposé Durvati (spécimen)",
-    "isBoss": true
+    "isBoss": true,
+    "category": "Transcendance",
+    "dungeonId": 610042,
+    "tier": "Niveau 9"
   },
   "2328516": {
     "name": "Décomposé Durvati (spécimen)",
@@ -17062,7 +17265,10 @@
   },
   "2328517": {
     "name": "Décomposé Durvati (spécimen)",
-    "isBoss": true
+    "isBoss": true,
+    "category": "Transcendance",
+    "dungeonId": 610042,
+    "tier": "Niveau 9"
   },
   "2328518": {
     "name": "Jeune Driton aquatique",
@@ -17090,7 +17296,10 @@
   },
   "2329502": {
     "name": "Décomposé Durvati (spécimen)",
-    "isBoss": true
+    "isBoss": true,
+    "category": "Transcendance",
+    "dungeonId": 610043,
+    "tier": "Niveau 10"
   },
   "2329503": {
     "name": "Œuf de Dratona",
@@ -17110,15 +17319,24 @@
   },
   "2329507": {
     "name": "Administrateur Nasium",
-    "isBoss": true
+    "isBoss": true,
+    "category": "Transcendance",
+    "dungeonId": 610043,
+    "tier": "Niveau 10"
   },
   "2329508": {
     "name": "Nayatman d'éclosion",
-    "isBoss": true
+    "isBoss": true,
+    "category": "Transcendance",
+    "dungeonId": 610043,
+    "tier": "Niveau 10"
   },
   "2329509": {
     "name": "Durvati décomposée",
-    "isBoss": true
+    "isBoss": true,
+    "category": "Transcendance",
+    "dungeonId": 610043,
+    "tier": "Niveau 10"
   },
   "2329510": {
     "name": "Papis de grotte",
@@ -17142,7 +17360,10 @@
   },
   "2329515": {
     "name": "Décomposé Durvati (spécimen)",
-    "isBoss": true
+    "isBoss": true,
+    "category": "Transcendance",
+    "dungeonId": 610043,
+    "tier": "Niveau 10"
   },
   "2329516": {
     "name": "Décomposé Durvati (spécimen)",
@@ -17150,7 +17371,10 @@
   },
   "2329517": {
     "name": "Décomposé Durvati (spécimen)",
-    "isBoss": true
+    "isBoss": true,
+    "category": "Transcendance",
+    "dungeonId": 610043,
+    "tier": "Niveau 10"
   },
   "2329518": {
     "name": "Jeune Driton aquatique",
@@ -18037,7 +18261,7 @@
     "name": "Atiel",
     "isBoss": true,
     "category": "Transcendance",
-    "tier": "Niveau 3",
+    "tier": "Niveau 2",
     "dungeonId": 600055
   },
   "2340602": {
@@ -18096,14 +18320,14 @@
     "name": "Nazmun",
     "isBoss": true,
     "category": "Transcendance",
-    "tier": "Niveau 3",
+    "tier": "Niveau 2",
     "dungeonId": 600055
   },
   "2340616": {
     "name": "Gelcos",
     "isBoss": true,
     "category": "Transcendance",
-    "tier": "Niveau 3",
+    "tier": "Niveau 2",
     "dungeonId": 600055
   },
   "2340617": {
@@ -18306,7 +18530,7 @@
     "name": "Atiel",
     "isBoss": true,
     "category": "Transcendance",
-    "tier": "Niveau 6",
+    "tier": "Niveau 3",
     "dungeonId": 600058
   },
   "2343602": {
@@ -18365,14 +18589,14 @@
     "name": "Nazmun",
     "isBoss": true,
     "category": "Transcendance",
-    "tier": "Niveau 6",
+    "tier": "Niveau 3",
     "dungeonId": 600058
   },
   "2343616": {
     "name": "Gelcos",
     "isBoss": true,
     "category": "Transcendance",
-    "tier": "Niveau 6",
+    "tier": "Niveau 3",
     "dungeonId": 600058
   },
   "2343617": {
@@ -18619,7 +18843,7 @@
     "name": "Atiel",
     "isBoss": true,
     "category": "Transcendance",
-    "tier": "Niveau 9",
+    "tier": "Niveau 4",
     "dungeonId": 610052
   },
   "2346602": {
@@ -18678,14 +18902,14 @@
     "name": "Nazmun",
     "isBoss": true,
     "category": "Transcendance",
-    "tier": "Niveau 9",
+    "tier": "Niveau 4",
     "dungeonId": 610052
   },
   "2346616": {
     "name": "Gelcos",
     "isBoss": true,
     "category": "Transcendance",
-    "tier": "Niveau 9",
+    "tier": "Niveau 4",
     "dungeonId": 610052
   },
   "2346617": {
@@ -18864,21 +19088,21 @@
     "name": "Siliator du mensonge",
     "isBoss": true,
     "category": "Transcendance",
-    "tier": "Niveau 3",
+    "tier": "Niveau 2",
     "dungeonId": 600065
   },
   "2350708": {
     "name": "Ruthilis de la douleur",
     "isBoss": true,
     "category": "Transcendance",
-    "tier": "Niveau 3",
+    "tier": "Niveau 2",
     "dungeonId": 600065
   },
   "2350709": {
     "name": "Talisra du Néant",
     "isBoss": true,
     "category": "Transcendance",
-    "tier": "Niveau 3",
+    "tier": "Niveau 2",
     "dungeonId": 600065
   },
   "2350710": {
@@ -19001,21 +19225,21 @@
     "name": "Siliator du mensonge",
     "isBoss": true,
     "category": "Transcendance",
-    "tier": "Niveau 6",
+    "tier": "Niveau 3",
     "dungeonId": 600068
   },
   "2353708": {
     "name": "Ruthilis de la douleur",
     "isBoss": true,
     "category": "Transcendance",
-    "tier": "Niveau 6",
+    "tier": "Niveau 3",
     "dungeonId": 600068
   },
   "2353709": {
     "name": "Talisra du Néant",
     "isBoss": true,
     "category": "Transcendance",
-    "tier": "Niveau 6",
+    "tier": "Niveau 3",
     "dungeonId": 600068
   },
   "2353710": {
@@ -19142,21 +19366,21 @@
     "name": "Siliator du mensonge",
     "isBoss": true,
     "category": "Transcendance",
-    "tier": "Niveau 9",
+    "tier": "Niveau 4",
     "dungeonId": 610062
   },
   "2356708": {
     "name": "Ruthilis de la douleur",
     "isBoss": true,
     "category": "Transcendance",
-    "tier": "Niveau 9",
+    "tier": "Niveau 4",
     "dungeonId": 610062
   },
   "2356709": {
     "name": "Talisra du Néant",
     "isBoss": true,
     "category": "Transcendance",
-    "tier": "Niveau 9",
+    "tier": "Niveau 4",
     "dungeonId": 610062
   },
   "2356710": {
