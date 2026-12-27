@@ -377,6 +377,15 @@ impl DpsCalculator {
                 snapshot.train_limit_reached = train_limit_reached;
                 snapshot.target_mob_code = target_mob_code;
                 snapshot.dungeon_id = dps_data.dungeon_id;
+                // Your new id after a map load, unless a fight kept here has
+                // your row by the old one: it stays yours.
+                let your_row_kept = snapshot
+                    .local_player_id
+                    .and_then(|id| i32::try_from(id).ok())
+                    .is_some_and(|id| snapshot.map.contains_key(&id));
+                if !your_row_kept {
+                    snapshot.local_player_id = current_local_id;
+                }
                 let mut snap = snapshot.clone();
                 self.finalize_rows(&mut snap);
                 return snap;
@@ -3120,6 +3129,32 @@ mod tests {
         assert_eq!(shown.local_player_id, Some(5_000));
         assert_eq!(shown.map.get(&5_000).map(|d| d.nickname.as_str()), Some("Bradcrit"));
         assert_eq!(shown.map.len(), 2);
+    }
+
+    /// The same with a meter that was running before the load: its empty
+    /// result is kept, and with it stayed your old id, so your row (by the
+    /// new one) was not marked as you until the first hit (2026-12-27).
+    #[test]
+    fn a_kept_empty_result_follows_you_to_your_new_id() {
+        use crate::combat::data_storage::PartyMember;
+        let storage = Arc::new(DataStorage::new());
+        storage.append_nickname_authoritative(4_000, "Bradcrit");
+        storage.set_local_identity_from_game(4_000, Some("Bradcrit".into()));
+        storage.set_party_roster(
+            vec![("Bradcrit".into(), PartyMember::default()), ("Jayna".into(), PartyMember::default())],
+            true,
+        );
+        let mut calc = meter(&storage);
+        assert_eq!(calc.get_dps().local_player_id, Some(4_000));
+        for _ in 0..3 {
+            storage.note_self_stats(5_000);
+        }
+        // The fresh result, then the cached one.
+        for _ in 0..2 {
+            let shown = calc.get_dps();
+            assert_eq!(shown.local_player_id, Some(5_000));
+            assert_eq!(shown.map.get(&5_000).map(|d| d.nickname.as_str()), Some("Bradcrit"));
+        }
     }
 
     /// Someone joining between fights shows at once, not at the next hit:
