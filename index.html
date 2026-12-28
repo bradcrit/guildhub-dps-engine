@@ -1404,6 +1404,13 @@
                       <span class="settingsToggleTrack" aria-hidden="true"></span>
                     </span>
                   </label>
+                  <label class="settingsToggle">
+                    <span class="settingsToggleLabel settingsLabel" data-i18n="settings.keepPartyNames" title="Saved fights keep your party members' names on this PC, and their Details show them. The names are never uploaded or put in backups. Turned off, fights show them hidden again (N****) and the names kept so far are deleted." data-i18n-title="settings.tips.keepPartyNames">Keep party members' names in History</span>
+                    <span class="settingsToggleControl">
+                      <input type="checkbox" class="keepPartyNamesCheckbox" />
+                      <span class="settingsToggleTrack" aria-hidden="true"></span>
+                    </span>
+                  </label>
                 </div>
                 <div class="privacyNever" data-i18n="privacy.never">Never sent: chat, your PC's name, your character's full name. Send Logs to Dev (Advanced) sends logs only when you press it.</div>
                 <div class="privacyLinks"><button class="settingsAction privacyPolicyBtn" type="button" data-i18n="privacy.policy">Full privacy policy</button></div>
@@ -1703,6 +1710,10 @@
               <select class="historyFilterSort historyFilterSelect"></select>
             </label>
             <label class="historyKillsOnly"><input type="checkbox" class="historyKillsOnlyBox" /> <span data-i18n="history.killsOnly">Kills only</span></label>
+          </div>
+          <div class="historyHidden" hidden>
+            <span class="historyHiddenText"></span>
+            <button type="button" class="historyHiddenClear" data-i18n="history.clearFilters">Clear filters</button>
           </div>
           <div class="historyBody">
             <div class="historyEmpty" data-i18n="history.empty" style="display:none">No boss fights recorded yet.</div>

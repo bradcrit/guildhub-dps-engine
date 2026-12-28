@@ -78,8 +78,11 @@ Request boards current for everyone, the meter reports game state it sees on
 your server: the field bosses on a map you open, the ones you see killed and
 their health (every few seconds while one is being fought), who holds the Abyss
 artifacts, the Abyss's Dimensional Cores (up, killed, their health, and which side
-killed them), and the Supply Request boards after each reset
-(`src-tauri/src/boss_report.rs`, `src-tauri/src/supply_report.rs`). **Nothing
+killed them), the Supply Request boards after each reset, and (since 2.1.31)
+the Abyss pairing the game names for your server when A2Tools' published list
+says otherwise: the two servers, their sides and when it was seen, at most
+once every 6 hours per pairing (`src-tauri/src/boss_report.rs`,
+`src-tauri/src/supply_report.rs`, `src-tauri/src/pairings.rs`). **Nothing
 about your character** is in these reports.
 
 Under the same setting (since 2.1.0), the meter shares your gathers, so
@@ -118,8 +121,17 @@ everything, copy the `history` folder (on Linux,
 
 Party members' names are **masked at the moment the record is created**, not when
 it is displayed: `obscure_nickname` in `src-tauri/src/entity/fight_record.rs`
-keeps the first and last character and masks the middle, so a saved file contains
-`Ta****x`, not the real name. Your own character's name is not masked.
+keeps the first character and masks the rest, so a saved file contains
+`T****`, not the real name. Your own character's name is not masked.
+
+So that a saved fight's Details can show who you played with, the meter keeps
+the party members' real names **beside** the history, in
+`%APPDATA%\com.a2tools.dps-meter\history-names\<fight>.json` (since 2.1.31).
+They stay on this PC: uploads, shares and settings backups read the masked
+record and never this folder (an Export JSON you save from Details holds the
+names it shows). *Settings → Privacy → Keep party members' names
+in History* is on unless you turn it off; turned off, the folder is deleted and
+saved fights show the masked names again.
 
 ### Recent traffic, in memory only
 

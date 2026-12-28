@@ -679,10 +679,13 @@ async fn get_personal_bests(app: tauri::AppHandle) -> Result<Vec<crate::history:
     }).await
 }
 
-/// The history limit the player chose (Settings → Advanced), for the next prune.
+/// The history limit the player chose (Settings → Advanced), for the next
+/// prune, and whether party members' names are kept (Settings → Privacy).
 fn apply_history_limit(state: &AppState) {
-    let setting = state.settings.get(crate::history::fight_history::HISTORY_LIMIT_KEY);
-    state.fight_history.set_limit(crate::history::fight_history::history_limit(setting.as_deref()));
+    use crate::history::fight_history as fh;
+    let setting = state.settings.get(fh::HISTORY_LIMIT_KEY);
+    state.fight_history.set_limit(fh::history_limit(setting.as_deref()));
+    state.fight_history.set_keep_names(fh::keeps_names(state.settings.get(fh::KEEP_NAMES_KEY).as_deref()));
 }
 
 #[tauri::command]
@@ -699,7 +702,17 @@ async fn save_fight(app: tauri::AppHandle, record: FightRecord) -> Result<(), St
 async fn load_fight(app: tauri::AppHandle, id: String) -> Result<FightRecord, String> {
     crate::blocking::HISTORY.run(move || {
         let state = app.state::<AppState>();
+        apply_history_limit(&state);
         let mut record = state.fight_history.load_fight(&id)?;
+        // The party members' names kept on this PC (Settings → Privacy),
+        // over the masked ones the record holds: only for this window, as
+        // uploads and shares read the record from disk.
+        let names = state.fight_history.local_names(&id);
+        for actor in &mut record.actors {
+            if let Some(name) = names.get(&actor.actor_id) {
+                actor.nickname = name.clone();
+            }
+        }
 
         // Re-resolve supporter status against the roster as it is *now*, rather
         // than trusting the flag written when the fight was saved. Supporter status
@@ -1643,6 +1656,10 @@ fn update_settings(
         }
         if key == crate::damage_numbers::ENABLED_KEY {
             crate::damage_numbers::sync(&app);
+        }
+        // Turned off, the party members' names kept so far go at once.
+        if key == crate::history::fight_history::KEEP_NAMES_KEY {
+            state.fight_history.set_keep_names(crate::history::fight_history::keeps_names(Some(&value)));
         }
         if key == crate::game_menus::ENABLED_KEY {
             crate::game_menus::apply(&app);
@@ -5022,9 +5039,15 @@ pub fn run() {
             dispatcher.set_dot_skill_ids(dot_ids);
             dispatcher.use_suspend_flag(capture_suspended);
 
-            // Run dispatcher in background
-            tauri::async_runtime::spawn(async move {
-                dispatcher.run(rx).await;
+            // The parser, on a thread of its own above normal priority
+            // (platform::priority). As a task on the async runtime's workers
+            // it ran at normal priority beside the game's threads, and in a
+            // crowded fight waited for a core so often that it fell up to
+            // 9 s behind (2026-12-29, an Abyss boss).
+            let _ = std::thread::Builder::new().name("parser".into()).spawn(move || {
+                let raised = platform::priority::raise_current_thread();
+                tracing::info!("Parser: on its own thread, above normal priority: {raised}");
+                tauri::async_runtime::block_on(dispatcher.run(rx));
             });
 
             // Global hotkeys, unless turned off (or, on Linux, not yet on).
@@ -5066,8 +5089,13 @@ pub fn run() {
             // calculator returns its cached result; with it, replaying a
             // 36-minute fight took at most 0.86 ms per update. Most of the
             // cost is the windows redrawing, which is why the rate is a choice.
+            //
+            // On a thread of its own above normal priority, as the parser: it
+            // reads the combat data the parser writes, and at normal priority
+            // beside a busy game each update took 200-500 ms of waiting for a
+            // core while handing that data back and forth (2026-12-29).
             let handle_dps = app.handle().clone();
-            tauri::async_runtime::spawn(async move {
+            let meter_update = async move {
                 let handle = handle_dps;
                 let mut rate_ms = DPS_RATE_DEFAULT_MS;
                 let mut interval = tokio::time::interval(Duration::from_millis(rate_ms));
@@ -5086,42 +5114,46 @@ pub fn run() {
                             interval.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
                         }
                         let t0 = std::time::Instant::now();
-                        let calculation_handle = handle.clone();
-                        let result = crate::blocking::DPS_TICK.run(move || {
-                            let state = calculation_handle.state::<AppState>();
+                        // On this thread: it is the update's own. A panic
+                        // skips this update, as the pool's task did, rather
+                        // than ending the updates for good.
+                        let calculated = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
                             let started = std::time::Instant::now();
                             let mut calc = state.dps_calculator.lock();
                             let lock_ms = started.elapsed().as_millis();
                             let calculating = std::time::Instant::now();
                             let dps = calc.get_dps();
                             (dps, lock_ms, calculating.elapsed().as_millis())
-                        }).await;
-                        match result {
-                            Ok((dps, lock_ms, calc_ms)) => {
-                                let emitting = std::time::Instant::now();
-                                // Every window copies the update and turns it into
-                                // text; idle, it was the same each time. Sent when
-                                // it changed, else every few seconds, and a window
-                                // asks for the current one as it opens.
-                                let dps = serde_json::to_value(&dps).unwrap_or_default();
-                                if last_dps.as_ref() != Some(&dps) || last_dps_at.elapsed() >= DPS_RESEND {
-                                    let _ = handle.emit("dps-update", &dps);
-                                    last_dps = Some(dps);
-                                    last_dps_at = std::time::Instant::now();
-                                }
-                                let emit_ms = emitting.elapsed().as_millis();
-                                let total_ms = t0.elapsed().as_millis();
-                                if total_ms > 200 {
-                                    tracing::warn!("Slow: lock={}ms calc={}ms emit={}ms total={}ms gen={}",
-                                        lock_ms, calc_ms, emit_ms, total_ms,
-                                        state.data_storage.damage_generation());
-                                }
-                            }
-                            Err(error) => tracing::warn!("DPS update failed: {error}"),
+                        }));
+                        let Ok((dps, lock_ms, calc_ms)) = calculated else {
+                            tracing::warn!("DPS update failed: the calculation panicked");
+                            continue;
+                        };
+                        let emitting = std::time::Instant::now();
+                        // Every window copies the update and turns it into
+                        // text; idle, it was the same each time. Sent when
+                        // it changed, else every few seconds, and a window
+                        // asks for the current one as it opens.
+                        let dps = serde_json::to_value(&dps).unwrap_or_default();
+                        if last_dps.as_ref() != Some(&dps) || last_dps_at.elapsed() >= DPS_RESEND {
+                            let _ = handle.emit("dps-update", &dps);
+                            last_dps = Some(dps);
+                            last_dps_at = std::time::Instant::now();
                         }
-
+                        let emit_ms = emitting.elapsed().as_millis();
+                        let total_ms = t0.elapsed().as_millis();
+                        if total_ms > 200 {
+                            tracing::warn!("Slow: lock={}ms calc={}ms emit={}ms total={}ms gen={}",
+                                lock_ms, calc_ms, emit_ms, total_ms,
+                                state.data_storage.damage_generation());
+                        }
                     }
                 }
+            };
+            let _ = std::thread::Builder::new().name("meter-update".into()).spawn(move || {
+                let raised = platform::priority::raise_current_thread();
+                tracing::info!("Meter update: on its own thread, above normal priority: {raised}");
+                tauri::async_runtime::block_on(meter_update);
             });
 
             // Housekeeping every 500 ms: ping, auto-hide, window positions.
@@ -5494,6 +5526,9 @@ pub fn run() {
             // Each server's Abyss and Spacetime Rift opponents (a2tools.app).
             #[cfg(feature = "online")]
             crate::pairings::spawn(app.state::<AppState>().http.clone());
+            // The game's own Abyss pairing, to a2tools.app when the list differs.
+            #[cfg(feature = "online")]
+            crate::pairings::spawn_reports(app.handle().clone());
 
             // The parse pools (crate::ranks): the copy on disk at once, then
             // the CDN's at start and every 6 hours.

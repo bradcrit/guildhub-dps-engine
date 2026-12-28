@@ -1664,6 +1664,9 @@ async fn run(args: Args, token: String) -> std::process::ExitCode {
         history: {
             let history = FightHistoryManager::new(args.data_dir.clone());
             history.set_limit(HISTORY_FIGHTS);
+            // Upstream's second copy of the party's names (history-names/): nothing
+            // here reads it, and the Companion's own clean-up wouldn't know of it.
+            history.set_keep_names(false);
             history
         },
         port_detector: port_detector.clone(),
@@ -1811,7 +1814,12 @@ async fn run(args: Args, token: String) -> std::process::ExitCode {
     let mut dispatcher = CaptureDispatcher::new(storage, skills, npcs, port_detector, ping);
     dispatcher.set_dot_skill_ids(dot_ids);
     dispatcher.use_net_health(engine.capturer.net_health());
-    tokio::spawn(async move { dispatcher.run(rx).await });
+    // The parser and the meter's view on threads of their own above normal
+    // priority, as upstream's (app.rs): beside a game that keeps every core
+    // busy, both waited for one again and again. Ended before the runtime is.
+    let (stop_tx, stop_rx) = watch::channel(false);
+    let parser = on_own_thread("parser", stop_rx.clone(), async move { dispatcher.run(rx).await });
+    let meter_view;
 
     // The meter's view, published when it changes.
     {
@@ -1826,14 +1834,15 @@ async fn run(args: Args, token: String) -> std::process::ExitCode {
                 npcs.load_from_json(&text);
                 Arc::new(npcs)
             });
-        tokio::spawn(async move {
+        meter_view = on_own_thread("meter-view", stop_rx, async move {
             let mut interval = tokio::time::interval(DPS_RATE);
             interval.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
             loop {
                 interval.tick().await;
                 let calc = engine.clone();
                 let npcs_en = npcs_en.clone();
-                let json = tokio::task::spawn_blocking(move || {
+                // On this thread: it is the view's own. A panic skips one view.
+                let json = std::panic::catch_unwind(std::panic::AssertUnwindSafe(move || {
                     let dps = calc.calculator.lock().get_dps();
                     calc.target.store(dps.target_id, Ordering::Relaxed);
                     // The game sends no HP after the killing blow: the view
@@ -1875,8 +1884,7 @@ async fn run(args: Args, token: String) -> std::process::ExitCode {
                         }
                     }
                     serde_json::to_string(&view).unwrap_or_default()
-                })
-                .await
+                }))
                 .unwrap_or_default();
                 if !json.is_empty() && **engine.dps.borrow() != *json {
                     engine.dps.send_replace(Arc::from(json));
@@ -2170,7 +2178,39 @@ async fn run(args: Args, token: String) -> std::process::ExitCode {
     engine.capturer.stop();
     let saving = engine.clone();
     let _ = tokio::task::spawn_blocking(move || saving.save_all_fights()).await;
+    let _ = stop_tx.send(true);
+    let _ = tokio::task::spawn_blocking(move || {
+        for thread in [parser, meter_view].into_iter().flatten() {
+            let _ = thread.join();
+        }
+    })
+    .await;
     std::process::ExitCode::SUCCESS
+}
+
+/// Runs `work` on a thread of its own above normal priority
+/// (`platform::priority`) until it ends or `stop` says so. Refused a thread,
+/// the engine couldn't do its job: it says so and goes on without.
+fn on_own_thread(
+    name: &str,
+    mut stop: watch::Receiver<bool>,
+    work: impl std::future::Future<Output = ()> + Send + 'static,
+) -> Option<std::thread::JoinHandle<()>> {
+    let runtime = tokio::runtime::Handle::current();
+    std::thread::Builder::new()
+        .name(name.into())
+        .spawn(move || {
+            let raised = platform::priority::raise_current_thread();
+            tracing::info!("{}: on its own thread, above normal priority: {raised}", std::thread::current().name().unwrap_or_default());
+            runtime.block_on(async move {
+                tokio::select! {
+                    _ = stop.changed() => {}
+                    _ = work => {}
+                }
+            });
+        })
+        .inspect_err(|e| tracing::error!("No thread for {name}: {e}"))
+        .ok()
 }
 
 // ── HTTP ────────────────────────────────────────────────────────────────────
