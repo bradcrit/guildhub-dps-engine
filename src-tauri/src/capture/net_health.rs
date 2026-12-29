@@ -20,7 +20,9 @@
 //! - **Resent share**: segments sent again, either way. TCP loses nothing for
 //!   good: what the player feels as loss is the wait for the second copy. A
 //!   hole in what was captured does not count, as the capture can cause that
-//!   itself; a copy of what was already seen can't be its doing.
+//!   itself. A copy of what was already seen is its doing only while a filter
+//!   change has two handles open, each catching the same segments: copies then
+//!   don't count (`two_handles`).
 //! - **Stall**: how long our oldest segment has gone unacknowledged: the line.
 //!   Acknowledgements come from the server machine's TCP stack, not the game
 //!   server, so all of the above stays clean while the game server hangs.
@@ -49,6 +51,9 @@ const SPIKE_ABOVE_MS: i64 = 60;
 const RESENT_SECONDS: usize = 30;
 /// Fewer segments than this say nothing about a share.
 const MIN_SEGMENTS: u32 = 100;
+/// How long after two handles were last open a copy can still be the second
+/// handle's.
+const TWO_HANDLES_SETTLE_MS: i64 = 1_000;
 /// No segment for this long: the game is gone. A blackout still has our own
 /// resends in it, TCP's backoff keeping them under this.
 const GONE_AFTER_MS: i64 = 15_000;
@@ -175,6 +180,8 @@ struct Inner {
     client_high: Option<u32>,
     server_high: Option<u32>,
     last_seen_ms: i64,
+    /// Until then (wall clock) a copy is the capture's, not the line's.
+    copies_from_capture_until_ms: i64,
     /// The last heartbeat's stamp, and when it came. No stamp after a hole in
     /// the stream: what is missing could have been the line's doing.
     last_stamp: Option<i64>,
@@ -244,6 +251,13 @@ impl Inner {
         self.seconds.back_mut().expect("just pushed")
     }
 
+    /// A copy of what was already seen: sent again, or caught twice.
+    fn take_copy(&mut self, s: &Segment) {
+        if s.now_ms >= self.copies_from_capture_until_ms {
+            self.second(s.at_ms).resent += 1;
+        }
+    }
+
     fn take_heartbeats(&mut self, stamps: &[i64], in_order: bool, now_ms: i64) {
         if !in_order {
             self.last_stamp = None;
@@ -303,7 +317,7 @@ impl Inner {
                 }
             }
             None => {
-                self.second(s.at_ms).resent += 1;
+                self.take_copy(s);
                 for u in self.unacked.iter_mut().take_while(|u| distance(u.end, end) >= 0) {
                     u.resent = true;
                 }
@@ -319,6 +333,14 @@ impl NetHealth {
         let mut inner = self.inner.lock();
         if inner.connection.as_ref().is_none_or(|(port, name)| *port != client_port || name != device) {
             *inner = Inner { connection: Some((client_port, device.to_string())), ..Inner::default() };
+        }
+    }
+
+    /// `device` is being read through two handles (a filter change).
+    pub fn two_handles(&self, device: &str, now_ms: i64) {
+        let mut inner = self.inner.lock();
+        if inner.connection.as_ref().is_some_and(|(_, name)| name == device) {
+            inner.copies_from_capture_until_ms = now_ms + TWO_HANDLES_SETTLE_MS;
         }
     }
 
@@ -341,7 +363,7 @@ impl NetHealth {
             let end = s.seq.wrapping_add(s.payload);
             let in_order = inner.server_high.is_none_or(|high| high == s.seq);
             if advance(&mut inner.server_high, end).is_none() {
-                inner.second(s.at_ms).resent += 1;
+                inner.take_copy(&s);
             } else {
                 inner.take_heartbeats(stamps, in_order, s.now_ms);
             }
@@ -630,6 +652,34 @@ mod tests {
         feed(&h, seg(false, 100, 500, 10, 0));
         feed(&h, seg(false, 100, 500, 10, 200));
         assert_eq!(h.snapshot(T0 + 300).unwrap().resent_pct, 0.0);
+    }
+
+    #[test]
+    fn a_segment_caught_through_two_handles_is_not_resent() {
+        let h = health();
+        for i in 0..100u32 {
+            feed(&h, seg(false, 100 + i * 10, 500, 10, i64::from(i)));
+        }
+        feed(&h, seg(true, 500, 1100, 20, 100));
+        h.two_handles("Other", T0 + 110);
+        h.two_handles(DEVICE, T0 + 110);
+        feed(&h, seg(false, 1090, 500, 10, 111));
+        feed(&h, seg(true, 500, 1100, 20, 112));
+        assert_eq!(h.snapshot(T0 + 200).unwrap().resent_pct, 0.0);
+        // Back on one handle, a copy is the line's again.
+        feed(&h, seg(false, 1090, 500, 10, 1_200));
+        assert!(h.snapshot(T0 + 1_300).unwrap().resent_pct > 0.0);
+    }
+
+    #[test]
+    fn two_handles_on_another_device_change_nothing() {
+        let h = health();
+        for i in 0..100u32 {
+            feed(&h, seg(false, 100 + i * 10, 500, 10, i64::from(i)));
+        }
+        h.two_handles("Other", T0 + 110);
+        feed(&h, seg(false, 1090, 500, 10, 111));
+        assert!(h.snapshot(T0 + 200).unwrap().resent_pct > 0.0);
     }
 
     #[test]

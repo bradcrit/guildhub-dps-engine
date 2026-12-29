@@ -776,6 +776,8 @@ fn start_capture_thread(
             // old one has read up to its first packet, or at once on a quiet
             // port.
             if let Some(h) = handover.as_mut() {
+                // What both catch is no segment sent again.
+                shared.net_health.two_handles(&label, now);
                 while let Ok(ts) = read(h.handle) {
                     h.first_at.get_or_insert(ts);
                 }
