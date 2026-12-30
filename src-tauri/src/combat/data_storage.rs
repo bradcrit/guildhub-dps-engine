@@ -2387,7 +2387,7 @@ impl DataStorage {
                 let by_you = inner.local_player_id == Some(actor as i64);
                 if by_you {
                     note_at_object(&mut inner, id);
-                    if let Some(&(code, _)) = inner.objects_in_range.get(&id).filter(|(code, _)| !is_cube_code(&inner, *code)) {
+                    if let Some(&(code, _)) = inner.objects_in_range.get(&id).filter(|(code, _)| is_gather_node(*code)) {
                         if inner.gathering_since.is_none() {
                             inner.gathering_since = Some(now_ms());
                             tracing::info!("Gathering started (node {code})");
@@ -8581,15 +8581,18 @@ mod tests {
         let spot = Position { x: 1.0, y: 2.0, z: 3.0 };
         storage.set_local_player_id(Some(14159));
         crate::clock::set_override(Some(1_000));
-        storage.note_object(ObjectRecord::InRange(80, 4_100_001, spot, None));
+        storage.note_object(ObjectRecord::InRange(80, 1_550_004, spot, None));
         storage.note_object(ObjectRecord::InRange(81, 1_301_199, spot, None));
-        // Someone else gathering, or you opening a Hidden Cube: not you gathering.
+        // What parties open all over Middle Reshanta (2026-12-30: 53 times in 5 min).
+        storage.note_object(ObjectRecord::InRange(82, 1_100_230, spot, None));
+        // Someone else gathering, or you opening a Hidden Cube or any other object: not you gathering.
         storage.note_object(ObjectRecord::Opening(80, 999));
         storage.note_object(ObjectRecord::Opening(81, 14159));
+        storage.note_object(ObjectRecord::Opening(82, 14159));
         assert_eq!(storage.gathering_since(), None);
         storage.note_object(ObjectRecord::Opening(80, 14159));
         assert_eq!(storage.gathering_since(), Some(1_000));
-        assert_eq!(storage.gathered_node_code(80), Some(4_100_001));
+        assert_eq!(storage.gathered_node_code(80), Some(1_550_004));
         // The next node keeps the start.
         crate::clock::set_override(Some(9_000));
         storage.note_object(ObjectRecord::Opening(80, 14159));
