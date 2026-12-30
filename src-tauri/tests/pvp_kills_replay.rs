@@ -86,3 +86,34 @@ fn kills_and_points_of_a_meter_started_in_a_pairing_of_one_race() {
         assert_eq!(ranks, [200, 30, 196]);
     }
 }
+
+/// `packets_20261230_134442.txt` (A2_KILL_MIDDLE_CAPTURE), 2026-12-30, the day
+/// Middle Reshanta (map 22) opened: Bradcrit (2313, against 2314) kills Malefic
+/// there (13:56:01). A kill there is one in the Abyss, as in Lower Reshanta.
+#[test]
+fn a_kill_in_middle_reshanta_is_one_in_the_abyss() {
+    let Ok(path) = std::env::var("A2_KILL_MIDDLE_CAPTURE") else {
+        eprintln!("A2_KILL_MIDDLE_CAPTURE unset; skipping");
+        return;
+    };
+    let storage = Arc::new(DataStorage::new());
+    let mut processor =
+        StreamProcessor::new(storage.clone(), Arc::new(SkillLookup::new()), Arc::new(NpcLookup::new()));
+    let mut acc = PacketAccumulator::new();
+    for p in read_capture(std::path::Path::new(&path)).unwrap() {
+        a2tools_dps_meter_lib::clock::set_override(Some(p.captured_at_ms));
+        processor.set_override_timestamp(Some(p.captured_at_ms));
+        acc.append(&p.bytes);
+        let used = processor.consume_stream(acc.snapshot());
+        if used > 0 {
+            acc.discard_bytes(used);
+        }
+    }
+    let kills = storage.pvp_kills();
+    let in_abyss = storage.in_abyss();
+    a2tools_dps_meter_lib::clock::set_override(None);
+
+    let rows: Vec<_> = kills.iter().map(|k| (k.name.as_str(), k.killing_blow, k.abyss)).collect();
+    assert_eq!(rows, [("Malefic", true, true)], "{kills:#?}");
+    assert!(in_abyss, "still there when the capture ends");
+}
