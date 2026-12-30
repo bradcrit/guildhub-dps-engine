@@ -227,13 +227,15 @@
 //! party before a fight — false after ↻ until the next roster, and ten minutes
 //! after the last roster.
 //! `selected` (`{"player":{"id","name","class","itemLevel","combatPower",
-//! "serverId","enemy"},"npc"}`, every 100 ms at most, on a change, and once on
+//! "serverId","enemy"},"npc","immune"}`, every 100 ms at most, on a change, and once on
 //! connecting): what you selected (Tab or a click; `34 38`). `player` a player
 //! of either faction — null when you selected nothing, a mob or a player not in
 //! sight. `itemLevel` and `combatPower` as their spawn told them (null: not
 //! read; no combat power in the 10v10 battleground, where everybody has the
 //! same), `enemy` of the other faction (null: yours not known). `npc` the NPC
 //! code of the mob you selected (the pet tracker's monsters), else null.
+//! `immune` (`{"abnormal","endsAt","totalMs"}`) while what you selected
+//! takes no damage (`invulnerable`), a player not in sight's too — else null.
 //! `loot` (`{"at","source","dungeon","runAt","items":[{"item","count"}]}`)
 //! as you loot (`capture::own_loot`): `source` "cube" — a cube's whole reward
 //! list — or "item", one item that went into your inventory (a boss's soul,
@@ -826,10 +828,11 @@ impl Engine {
     /// The player you have selected (see the top of this file).
     fn selected_json(&self) -> String {
         let selected = self.storage.selected_target();
+        let immune = selected.and_then(|id| immune_json(&self.storage, id));
         let player = selected.and_then(|id| self.storage.nearby_player(id));
         let Some(p) = player else {
             let npc = selected.and_then(|id| self.storage.mob_code(id));
-            return serde_json::json!({ "player": null, "npc": npc }).to_string();
+            return serde_json::json!({ "player": null, "npc": npc, "immune": immune }).to_string();
         };
         // Your side in an Abyss pairing of one race, not the race.
         let enemy = self.storage.self_side().map(|mine| mine != p.faction);
@@ -844,6 +847,7 @@ impl Engine {
                 "enemy": enemy,
             },
             "npc": null,
+            "immune": immune,
         })
         .to_string()
     }
@@ -2612,6 +2616,33 @@ async fn events(mut stream: TcpStream, engine: Arc<Engine>) {
     }
 }
 
+/// Whether this abnormal lets no damage through: the Gladiator's Tenaciousness
+/// (its first 3 s) and the Cleric's Salvation. Read off a capture of ours
+/// (2026-12-30, Middle Reshanta): 8 Tenaciousness (113800301, 113800401) took
+/// 2 hits with a value, both in the last 0.35 s of one, against 185 in the 3 s
+/// before and after; 5 Salvation (172700001, 172700201) none against 175.
+/// Tenaciousness' second 3 s (113800091) take full damage, and so do Survival
+/// Willpower (1179, 1779) and most hits into Shield of Protection (1211). The
+/// other specialities' ids (…101, …501) are taken to be alike.
+fn invulnerable(abnormal: u32) -> bool {
+    matches!(abnormal / 100_000, 1138 | 1727) && abnormal % 100_000 < 1_000 && abnormal % 100 == 1
+}
+
+/// What makes `entity` take no damage now, the longest one — None: it takes damage.
+fn immune_json(storage: &DataStorage, entity: i32) -> Option<serde_json::Value> {
+    let now = a2tools_dps_meter_lib::clock::now_ms();
+    let (instance, end) = storage
+        .abnormals_on(entity)
+        .into_iter()
+        .filter_map(|(i, end)| end.filter(|&end| end > now && invulnerable(i.abnormal)).map(|end| (i, end)))
+        .max_by_key(|(_, end)| *end)?;
+    Some(serde_json::json!({
+        "abnormal": instance.abnormal,
+        "endsAt": end,
+        "totalMs": end - instance.timer_start_ms,
+    }))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -2688,6 +2719,39 @@ mod tests {
         assert_eq!(offers[0], serde_json::json!({ "item": 534760081, "count": 1, "tier": 2, "price": 70000, "original": 100000 }));
         assert_eq!(offers[9]["item"], 534760051);
         assert!(shop_event(&body[..20]).is_none());
+    }
+
+    /// Tenaciousness' first phase and Salvation let nothing through; the
+    /// second phase and the buffs that only look alike do.
+    #[test]
+    fn only_the_real_ones_are_invulnerable() {
+        for id in [113800301, 113800401, 172700001, 172700201] {
+            assert!(invulnerable(id), "{id}");
+        }
+        for id in [113800071, 113800081, 113800091, 113800481, 117900081, 177900021, 121100001, 172701471, 172702481] {
+            assert!(!invulnerable(id), "{id}");
+        }
+    }
+
+    /// The buff counts for the one who has it, until the server takes it off.
+    #[test]
+    fn a_target_is_immune_while_the_buff_is_on() {
+        let storage = DataStorage::new();
+        let end = a2tools_dps_meter_lib::clock::now_ms() + 3_000;
+        // Entity 300, instance 5, caster 300, level 1, the add's tail.
+        let mut body = vec![0x2A, 0x38, 0xAC, 0x02, 1, 0, 5];
+        body.extend(113800401_u32.to_le_bytes());
+        body.extend(3_000_i64.to_le_bytes());
+        body.extend(end.to_le_bytes());
+        body.extend([0xAC, 0x02, 1, 1]);
+        body.extend([0; 12]);
+        let framed = |body: &[u8]| [&[body.len() as u8 + 4][..], body].concat();
+        assert!(immune_json(&storage, 300).is_none());
+        storage.note_abnormal_packet(&framed(&body));
+        let immune = immune_json(&storage, 300).expect("immune");
+        assert_eq!(immune["abnormal"], 113800401);
+        assert!((2_900..=3_100).contains(&immune["totalMs"].as_i64().unwrap()), "{immune}");
+        assert!(immune_json(&storage, 301).is_none());
     }
 
     /// Lunge Stance's and Zikel's Blessing's abnormals show the icon the
