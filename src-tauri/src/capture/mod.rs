@@ -38,6 +38,7 @@ pub mod resources;
 pub mod skill_casts;
 pub mod stream_assembler;
 pub mod stream_processor;
+pub(crate) mod party_requests;
 pub mod servers;
 pub mod tcp_order;
 pub mod tunnel;

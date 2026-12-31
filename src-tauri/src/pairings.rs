@@ -162,16 +162,24 @@ const RETRY_SECS: [u64; 5] = [15, 30, 60, 120, 300];
 
 /// Read the list now, then every `EVERY`. A failed read keeps the last list
 /// and tries again after `RETRY_SECS`, then hourly.
+///
+/// Each answer's `Date` also says how far this PC's clock is off
+/// (`crate::server_clock`), as the boss feed's do: without it, a meter whose
+/// plugins read no boss feed never knew, and sent boss reports and judged
+/// party applications' deadlines by a clock that may be off.
 #[cfg(feature = "online")]
-pub fn spawn(client: reqwest::Client) {
+pub fn spawn(app: tauri::AppHandle, client: reqwest::Client) {
     tauri::async_runtime::spawn(async move {
         let mut failures = 0usize;
         loop {
             let read = async {
                 for url in URLS {
                     let text = async {
-                        client.get(url).timeout(std::time::Duration::from_secs(30)).send().await.ok()?
-                            .error_for_status().ok()?.text().await.ok()
+                        let (sent, started) = (crate::clock::now_ms(), std::time::Instant::now());
+                        let res = client.get(url).timeout(std::time::Duration::from_secs(30)).send().await.ok()?;
+                        let date = res.headers().get(reqwest::header::DATE).and_then(|d| d.to_str().ok());
+                        crate::server_clock::note_answer(&app, date, sent, crate::clock::now_ms(), started.elapsed());
+                        res.error_for_status().ok()?.text().await.ok()
                     };
                     // A challenge page is HTML, not the list: parse refuses it.
                     if let Some(feed) = text.await.as_deref().and_then(parse) {
@@ -207,17 +215,10 @@ mod tests {
     #[test]
     fn the_published_list_is_read() {
         let feed = parse(include_str!("../../feeds/pairings.json")).expect("feeds/pairings.json");
-        // 16 December: Kaisinel and Triniel have each other in the Abyss and
-        // the rift; Ariel (Europe) has Kromede in the rift, no longer
-        // Marchutan (2305, 25 November), which GitHub's copy still said.
-        assert_eq!(feed.servers["1304"], Opponents { abyss: Some(2303), rift: Some(2303) });
-        assert_eq!(feed.servers["2303"], Opponents { abyss: Some(1304), rift: Some(1304) });
-        assert_eq!(feed.servers["1306"].rift, Some(2316));
-        // 16 December (Europe): Ariel has Yustiel (both Elyos) in the Abyss
-        // and Kromede in the rift (Mirin: Event Timers still said Marchutan);
-        // Kromede has Phernos in the Abyss.
-        assert_eq!(feed.servers["1306"], Opponents { abyss: Some(1305), rift: Some(2316) });
-        assert_eq!(feed.servers["2316"], Opponents { abyss: Some(1313), rift: Some(1306) });
+        // 30 December (Europe): Ariel has Tahavatha (both Elyos) in the Abyss
+        // and Baba in the rift; Baba has Phernos in the Abyss.
+        assert_eq!(feed.servers["1306"], Opponents { abyss: Some(1311), rift: Some(2318) });
+        assert_eq!(feed.servers["2318"], Opponents { abyss: Some(1313), rift: Some(1306) });
         // Every pairing goes both ways.
         for (server, o) in &feed.servers {
             for (kind, other) in [("abyss", o.abyss), ("rift", o.rift)] {
@@ -232,17 +233,17 @@ mod tests {
     #[test]
     fn the_games_pairing_is_reported_only_where_the_list_differs() {
         set(parse(include_str!("../../feeds/pairings.json")).unwrap());
-        // 16 December: Kaisinel (1304) against Triniel (2303), as the game says.
-        assert_eq!(report(1304, &[(1304, 1), (2303, 2)], 1), None);
-        assert_eq!(report(2303, &[(1304, 1), (2303, 2)], 1), None, "from either side");
-        // A new round: Kaisinel against Lumiel (2304).
-        let body = report(1304, &[(2304, 2), (1304, 1)], 1_800_000_000).unwrap();
+        // 30 December: Kaisinel (1304) against Lumiel (2304), as the game says.
+        assert_eq!(report(1304, &[(1304, 1), (2304, 2)], 1), None);
+        assert_eq!(report(2304, &[(1304, 1), (2304, 2)], 1), None, "from either side");
+        // A new round: Kaisinel against Triniel (2303).
+        let body = report(1304, &[(2303, 2), (1304, 1)], 1_800_000_000).unwrap();
         assert_eq!(body["server"], 1304);
-        assert_eq!(body["abyss"], 2304);
-        assert_eq!(body["listed"]["abyss"], 2303);
+        assert_eq!(body["abyss"], 2303);
+        assert_eq!(body["listed"]["abyss"], 2304);
         assert_eq!(body["observedAt"], 1_800_000_000);
         // Not this server's pairing, or not a pair: nothing.
-        assert_eq!(report(1305, &[(1304, 1), (2303, 2)], 1), None);
+        assert_eq!(report(1305, &[(1304, 1), (2304, 2)], 1), None);
         assert_eq!(abyss_opponent(1304, &[(1304, 1)]), None);
         assert_eq!(abyss_opponent(1304, &[(1304, 1), (2303, 2), (2304, 2)]), None);
     }
