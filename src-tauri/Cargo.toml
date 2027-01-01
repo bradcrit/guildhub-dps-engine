@@ -253,6 +253,14 @@ ruzstd = "0.9.1"
 [profile.release]
 strip = "symbols"
 
+# Smaller dev builds: line numbers in backtraces stay, full debug info (the
+# .pdb files that grew target/debug to hundreds of GB) goes.
+[profile.dev]
+debug = "line-tables-only"
+
+[profile.dev.package."*"]
+debug = false
+
 # Dev builds hash with an optimised SHA-256: every start checks each installed
 # plugin's files against its signed catalog (some 20 MB), 88 ms in a release
 # build but 10 s unoptimised, and the plugins only open once it is done.
